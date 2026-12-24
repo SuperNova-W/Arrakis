@@ -28,4 +28,18 @@ TEST(NewsCoverageSummaryTest, MonthBlockBootstrapIsPairedAndDeterministic) {
     EXPECT_EQ(first.size(), 128U);
 }
 
+TEST(NewsCoverageSummaryTest, RejectsNonmatchingDatesOrLabels) {
+    const Rows full{{"2023-01-03", 0.0F, 0.2F}};
+    const Rows different_label{{"2023-01-03", 1.0F, 0.8F}};
+    const Rows different_date{{"2023-01-04", 0.0F, 0.2F}};
+    EXPECT_THROW(require_paired_rows(full, different_label), std::runtime_error);
+    EXPECT_THROW(require_paired_rows(full, different_date), std::runtime_error);
+}
+
+TEST(NewsCoverageSummaryTest, RequiresAllRegisteredCalendarMonths) {
+    const Rows partial{{"2023-01-03", 0.0F, 0.2F}, {"2023-02-03", 1.0F, 0.8F}};
+    const auto months = group_months(partial);
+    EXPECT_THROW(require_twelve_month_blocks(months, months), std::runtime_error);
+}
+
 }  // namespace

@@ -154,6 +154,22 @@ struct Summary final {
     return grouped;
 }
 
+void require_paired_rows(const Rows& full, const Rows& capped) {
+    if (full.size() != capped.size()) throw std::runtime_error{"Full and capped prediction row counts differ"};
+    for (std::size_t index = 0; index < full.size(); ++index) {
+        if (full[index].date != capped[index].date || full[index].label != capped[index].label) {
+            throw std::runtime_error{"Full and capped predictions do not share identical dates and labels"};
+        }
+    }
+}
+
+void require_twelve_month_blocks(const std::map<std::string, Rows>& full,
+                                 const std::map<std::string, Rows>& capped) {
+    if (full.size() != 12 || capped.size() != 12) {
+        throw std::runtime_error{"The registered holdout protocol requires all twelve 2023 month blocks"};
+    }
+}
+
 }  // namespace
 
 #ifndef ARRAKIS_SUMMARIZE_NEWS_COVERAGE_NO_MAIN
@@ -164,21 +180,14 @@ int main(int argc, char** argv) {
         }
         const auto full = load(argv[1]);
         const auto capped = load(argv[2]);
-        if (full.size() != capped.size()) throw std::runtime_error{"Full and capped prediction row counts differ"};
-        for (std::size_t index = 0; index < full.size(); ++index) {
-            if (full[index].date != capped[index].date || full[index].label != capped[index].label) {
-                throw std::runtime_error{"Full and capped predictions do not share identical dates and labels"};
-            }
-        }
+        require_paired_rows(full, capped);
         const auto full_rate = std::stod(argv[3]);
         const auto capped_rate = std::stod(argv[4]);
         const auto full_summary = summarize(full, full_rate);
         const auto capped_summary = summarize(capped, capped_rate);
         const auto full_months = group_months(full);
         const auto capped_months = group_months(capped);
-        if (full_months.size() != 12 || capped_months.size() != 12) {
-            throw std::runtime_error{"The registered holdout protocol requires all twelve 2023 month blocks"};
-        }
+        require_twelve_month_blocks(full_months, capped_months);
         auto auc_ci = bootstrap_delta(full_months, capped_months, full_rate, capped_rate, 0);
         auto loss_ci = bootstrap_delta(full_months, capped_months, full_rate, capped_rate, 1, 10000, 20261225);
         auto brier_ci = bootstrap_delta(full_months, capped_months, full_rate, capped_rate, 2, 10000, 20261226);
