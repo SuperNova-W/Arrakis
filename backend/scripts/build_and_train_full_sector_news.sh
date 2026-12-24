@@ -17,7 +17,9 @@ fi
 
 cd "$backend_root"
 if [[ "${ARRAKIS_SKIP_BUILD:-0}" != 1 ]]; then
-  cmake --build "$build_dir" --target arrakis-build-full-sector-training arrakis-train-xgboost arrakis-build-sector-finbert-embedding-cache -j 4
+  cmake --build "$build_dir" --target arrakis-build-full-sector-training arrakis-train-xgboost \
+    arrakis-build-sector-finbert-embedding-cache arrakis-summarize-news-coverage \
+    arrakis-research-backtest -j 4
 fi
 ARRAKIS_FULL_SECTOR_UNCAPPED=1 ./scripts/build_full_sector_finbert_cache.sh
 ARRAKIS_COMPARISON_ARTIFACT_DIR="$artifact_dir" \

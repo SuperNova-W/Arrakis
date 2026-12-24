@@ -9,9 +9,11 @@ market_dir=${ARRAKIS_MARKET_TRAINING_DIR:-"$backend_root/data/fnspid/sector_trai
 artifact_dir=${ARRAKIS_COMPARISON_ARTIFACT_DIR:-"$backend_root/artifacts/full-sector-news-comparison-$(date +%Y%m%d-%H%M%S)"}
 builder="$build_dir/services/news_nlp/arrakis-build-full-sector-training"
 trainer="$build_dir/arrakis-train-xgboost"
+summarizer="$build_dir/arrakis-summarize-news-coverage"
+backtester="$build_dir/arrakis-research-backtest"
 sectors=(XLB XLC XLE XLF XLI XLK XLP XLRE XLU XLV XLY)
 
-for path in "$builder" "$trainer" "$full_cache/index.csv" "$capped_cache/index.csv"; do
+for path in "$builder" "$trainer" "$summarizer" "$backtester" "$full_cache/index.csv" "$capped_cache/index.csv"; do
   [[ -e "$path" ]] || { echo "Required comparison input is missing: $path" >&2; exit 1; }
 done
 [[ ! -e "$artifact_dir" ]] || { echo "Refusing to overwrite comparison directory: $artifact_dir" >&2; exit 1; }
@@ -24,8 +26,12 @@ normalized=${ARRAKIS_FNSPID_NORMALIZED:-"$backend_root/data/fnspid/normalized/se
 "$builder" "$normalized" "$capped_cache" "$market_dir" "$artifact_dir/panels/capped"
 
 summary="$artifact_dir/before_after_2023.tsv"
-printf 'ETF\tpanel\t2023_test_rows\tnews_days_covered\tROC_AUC\tbalanced_accuracy\tlog_loss\tbase_rate_log_loss\tlog_loss_minus_base_rate\ttree_count\n' > "$summary"
+coverage="$artifact_dir/news_days_covered.tsv"
+printf 'ETF\tpanel\tnews_days_covered\n' > "$coverage"
+summary_header_written=0
 for symbol in "${sectors[@]}"; do
+  full_base_rate=''
+  capped_base_rate=''
   for panel in full capped; do
     dataset="$artifact_dir/panels/$panel/$symbol.csv"
     model="$artifact_dir/models/$panel/$symbol.ubj"
@@ -43,16 +49,31 @@ for symbol in "${sectors[@]}"; do
       }
     fi
     news_days=$(awk -F, 'NR==1{for(i=1;i<=NF;i++)if($i=="article_count")c=i;next} $1>="2023-01-01"&&$1<="2023-12-31"&&c>0&&$c+0>0{n++} END{print n+0}' "$dataset")
-    balanced=$(awk -F, 'NR>1{if($2==1){p++;if($3>=0.5)tp++}else{n++;if($3<0.5)tn++}} END{if(p&&n)printf "%.9f",(tp/p+tn/n)/2;else print "nan"}' "$predictions")
-    base_loss=$(awk -F, 'NR>1{if($2==1)p++; rows++} END{if(rows){q=p/rows;if(q<=0)q=1e-15;if(q>=1)q=1-1e-15;printf "%.9f",-(q*log(q)+(1-q)*log(1-q))}else print "nan"}' "$predictions")
-    auc=$(jq -r '.roc_auc' "$metrics")
-    loss=$(jq -r '.log_loss' "$metrics")
-    rounds=$(jq -r '.rounds_run' "$metrics")
-    delta=$(awk -v l="$loss" -v b="$base_loss" 'BEGIN{printf "%.9f",l-b}')
-    rows=$(jq -r '.test_rows' "$metrics")
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
-      "$symbol" "$panel" "$rows" "$news_days" "$auc" "$balanced" "$loss" "$base_loss" "$delta" "$rounds" >> "$summary"
+    train_base_rate=$(awk -F, -v end='2020-12-31' '
+      NR==1 { for(i=1;i<=NF;i++) if($i=="target_next_close_up") label=i; next }
+      $1<=end && label>0 { if($label==1) positive++; rows++ }
+      END { if(rows==0 || positive==0 || positive==rows) exit 2; printf "%.12f",positive/rows }
+    ' "$dataset")
+    if [[ "$panel" == full ]]; then full_base_rate=$train_base_rate; else capped_base_rate=$train_base_rate; fi
+    printf '%s\t%s\t%s\n' "$symbol" "$panel" "$news_days" >> "$coverage"
+    "$backtester" --symbol "$symbol" --predictions "$predictions" \
+      --prices "$backend_root/data/history/$symbol.csv" --output "$model.strategy.json" \
+      --returns-output "$model.strategy_returns.csv" --target-name target_next_close_up \
+      --execution-delay-sessions 1 --position-hold intraday --probability-source raw \
+      --threshold 0.5 --fee-bps 1 --half-spread-bps 2 --slippage-bps 2 \
+      --bootstrap-block-sessions 20 --bootstrap-samples 10000 --bootstrap-seed 42
   done
+  full_predictions="$artifact_dir/models/full/$symbol.ubj.test_predictions.csv"
+  capped_predictions="$artifact_dir/models/capped/$symbol.ubj.test_predictions.csv"
+  sector_summary="$artifact_dir/models/$symbol.coverage_summary.tsv"
+  "$build_dir/arrakis-summarize-news-coverage" "$full_predictions" "$capped_predictions" \
+    "$full_base_rate" "$capped_base_rate" "$sector_summary"
+  if [[ "$summary_header_written" == 0 ]]; then
+    awk -F '\t' 'BEGIN{OFS="\t"} NR==1{printf "ETF\t"; for(i=1;i<=NF;i++) printf "%s%s",$i,(i==NF?ORS:OFS)}' "$sector_summary" > "$summary"
+    summary_header_written=1
+  fi
+  awk -F '\t' -v symbol="$symbol" 'BEGIN{OFS="\t"} NR>1{printf "%s\t",symbol;for(i=1;i<=NF;i++)printf "%s%s",$i,(i==NF?ORS:OFS)}' \
+    "$sector_summary" >> "$summary"
 done
 
 cat > "$artifact_dir/README.md" <<'EOF'
@@ -61,7 +82,10 @@ cat > "$artifact_dir/README.md" <<'EOF'
 - `panels/full/<ETF>.csv` is the uncapped FinBERT occurrence aggregation over the full normalized corpus.
 - `panels/capped/<ETF>.csv` is the capped panel from the cached deterministic evenly spaced per-sector sample.
 - Both panels use the same C++ builder, market rows, label, feature schema, split boundaries, XGBoost options, and seed.
-- `before_after_2023.tsv` reports metrics on matching 2023 test dates and labels. Base-rate log loss uses the held-out label prevalence; the delta is model log loss minus that baseline.
+- `before_after_2023.tsv` reports metrics on matching 2023 test dates and labels. The constant-probability baseline uses each panel's 2019–2020 training-label prevalence; log loss and Brier are reported against that baseline.
+- Paired full-minus-capped confidence intervals for AUC, balanced accuracy, log loss and Brier resample 12 calendar-month blocks with replacement (10,000 draws per metric). The intervals preserve within-month date dependence but are not fold-bootstrap intervals; per-sector results across eleven ETFs are reported without multiplicity adjustment.
+- `news_days_covered.tsv` reports 2023 nonzero-news dates for each panel and ETF.
+- `models/<panel>/<ETF>.ubj.strategy.json` and `.strategy_returns.csv` contain cost-aware next-session strategy metrics with buy-and-hold, momentum-20 and MA20/50 baselines. The return outcome uses next-session open-to-close execution while the classifier target is next-close direction; interpret predictive and strategy metrics separately.
 - `panels/full/<ETF>.csv` has the date and named news columns consumed by the news join in `services/ml_model/src/build_features_v3.cpp`; it is the full-coverage feature input artifact. That existing builder currently selects its news directory in source, so this output is ready for that join when pointed at this directory in an integration change.
 - Article availability remains constrained by the source's date-only/unverified publication timestamps and the 2019 SEC N-PORT coverage boundary.
 EOF
