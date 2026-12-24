@@ -25,6 +25,19 @@ normalized=${ARRAKIS_FNSPID_NORMALIZED:-"$backend_root/data/fnspid/normalized/se
 "$builder" "$normalized" "$full_cache" "$market_dir" "$artifact_dir/panels/full"
 "$builder" "$normalized" "$capped_cache" "$market_dir" "$artifact_dir/panels/capped"
 
+for symbol in "${sectors[@]}"; do
+  project_development_labels() {
+    awk -F, '
+      NR==1 { for(i=1;i<=NF;i++) if($i=="target_next_close_up") label=i; if(label==0) exit 2; next }
+      $1<="2022-12-31" { print $1 "," $label }
+    ' "$1"
+  }
+  cmp <(project_development_labels "$artifact_dir/panels/full/$symbol.csv") \
+      <(project_development_labels "$artifact_dir/panels/capped/$symbol.csv") >/dev/null || {
+    echo "$symbol: full and capped development dates/labels differ" >&2; exit 1;
+  }
+done
+
 summary="$artifact_dir/before_after_2023.tsv"
 coverage="$artifact_dir/news_days_covered.tsv"
 printf 'ETF\tpanel\tnews_days_covered\n' > "$coverage"

@@ -176,6 +176,9 @@ int main(int argc, char** argv) {
         const auto capped_summary = summarize(capped, capped_rate);
         const auto full_months = group_months(full);
         const auto capped_months = group_months(capped);
+        if (full_months.size() != 12 || capped_months.size() != 12) {
+            throw std::runtime_error{"The registered holdout protocol requires all twelve 2023 month blocks"};
+        }
         auto auc_ci = bootstrap_delta(full_months, capped_months, full_rate, capped_rate, 0);
         auto loss_ci = bootstrap_delta(full_months, capped_months, full_rate, capped_rate, 1, 10000, 20261225);
         auto brier_ci = bootstrap_delta(full_months, capped_months, full_rate, capped_rate, 2, 10000, 20261226);
