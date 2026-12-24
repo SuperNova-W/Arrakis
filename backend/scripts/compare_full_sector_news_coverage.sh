@@ -102,4 +102,11 @@ cat > "$artifact_dir/README.md" <<'EOF'
 - `panels/full/<ETF>.csv` has the date and named news columns consumed by the news join in `services/ml_model/src/build_features_v3.cpp`; it is the full-coverage feature input artifact. That existing builder currently selects its news directory in source, so this output is ready for that join when pointed at this directory in an integration change.
 - Article availability remains constrained by the source's date-only/unverified publication timestamps and the 2019 SEC N-PORT coverage boundary.
 EOF
+(
+  cd "$artifact_dir"
+  {
+    find panels models -type f -print
+    printf '%s\n' README.md before_after_2023.tsv news_days_covered.tsv
+  } | sort | while IFS= read -r path; do shasum -a 256 "$path"; done
+) > "$artifact_dir/SHA256SUMS"
 printf 'Comparison outputs: %s\n' "$artifact_dir"
