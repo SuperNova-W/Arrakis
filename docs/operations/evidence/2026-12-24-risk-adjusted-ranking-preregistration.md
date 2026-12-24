@@ -69,3 +69,10 @@ The post-build audit found 11 ETF rows on each date and no rank target after the
 SHA-256 values, the input checksum, schema fingerprint and cutoff details are in the local
 `backend/artifacts/risk-adjusted-ranker-20261224/run-manifest.json`. These are datasets only; no
 model was fit and no 2023 row was used.
+
+The deferred two-horizon run is captured by
+`backend/scripts/run_risk_adjusted_ranking_dev.sh`. It runs 40 expanding monthly folds per horizon
+with the registered 20-session purge, refuses to overwrite reports, verifies that both fold counts
+are 40 and every OOS prediction date is no later than 2022-10-31, then records report and prediction
+SHA-256 values in the local manifest. It must be launched only after the active uncapped FinBERT
+inference job has exited, to preserve its CPU allocation.
