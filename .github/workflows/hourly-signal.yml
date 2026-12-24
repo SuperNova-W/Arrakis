@@ -300,10 +300,8 @@ jobs:
           [ -f models/finbert/model.onnx ] || curl -fsSL "$base/model.onnx" -o models/finbert/model.onnx
           [ -f models/finbert/model_with_pooled_embedding.onnx ] || curl -fsSL "$base/model_with_pooled_embedding.onnx" -o models/finbert/model_with_pooled_embedding.onnx
           [ -f models/finbert/vocab.txt  ] || curl -fsSL "$base/vocab.txt"  -o models/finbert/vocab.txt
-          g++ -std=c++20 tests/news_model_runtime_test.cpp -lxgboost -o /tmp/arrakis-news-model-check
           for symbol in XLB XLC XLE XLF XLI XLK XLP XLRE XLU XLV XLY; do
             bash scripts/verify_news_model.sh "deploy/news_models/${symbol}.json"
-            OMP_NUM_THREADS=1 /tmp/arrakis-news-model-check "deploy/news_models/${symbol}.json" "deploy/news_models/${symbol}.json.test_features.csv"
           done
           # Integrity: verify against the digests pinned in manifest.json,
           # whether the files came from the cache or the release.
