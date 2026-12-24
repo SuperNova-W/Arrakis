@@ -123,6 +123,33 @@ if(ARRAKIS_BUILD_XGBOOST_TRAINER)
         )
     endif()
 
+    add_executable(arrakis-build-forward-return-rank-dataset src/build_forward_return_rank_dataset.cpp)
+    target_compile_features(arrakis-build-forward-return-rank-dataset PRIVATE cxx_std_20)
+    set_target_properties(arrakis-build-forward-return-rank-dataset PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+        target_compile_options(
+            arrakis-build-forward-return-rank-dataset
+            PRIVATE
+                -Wall
+                -Wextra
+                -Wpedantic
+                -Wconversion
+                -Wshadow
+                -Werror
+        )
+    endif()
+
+    add_executable(arrakis-train-forward-return-ranker src/train_forward_return_ranker.cpp)
+    target_compile_features(arrakis-train-forward-return-ranker PRIVATE cxx_std_20)
+    target_link_libraries(arrakis-train-forward-return-ranker PRIVATE xgboost::xgboost)
+    set_target_properties(arrakis-train-forward-return-ranker PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+        target_compile_options(
+            arrakis-train-forward-return-ranker
+            PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror
+        )
+    endif()
+
     add_executable(arrakis-evaluate-volatility src/evaluate_volatility.cpp)
     target_compile_features(arrakis-evaluate-volatility PRIVATE cxx_std_20)
     set_target_properties(arrakis-evaluate-volatility PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
@@ -366,4 +393,38 @@ if(BUILD_TESTING)
     target_include_directories(arrakis_screen_folds_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
     target_link_libraries(arrakis_screen_folds_tests PRIVATE GTest::gtest_main)
     add_test(NAME arrakis_screen_folds_tests COMMAND arrakis_screen_folds_tests)
+
+    if(ARRAKIS_BUILD_XGBOOST_TRAINER)
+        add_executable(arrakis-backtest-forward-rank-portfolio src/backtest_forward_rank_portfolio.cpp)
+        target_compile_features(arrakis-backtest-forward-rank-portfolio PRIVATE cxx_std_20)
+        set_target_properties(arrakis-backtest-forward-rank-portfolio PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+        if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+            target_compile_options(arrakis-backtest-forward-rank-portfolio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
+        endif()
+
+        add_executable(arrakis_backtest_forward_rank_portfolio_tests ${PROJECT_SOURCE_DIR}/tests/backtest_forward_rank_portfolio_test.cpp)
+        target_compile_features(arrakis_backtest_forward_rank_portfolio_tests PRIVATE cxx_std_20)
+        target_link_libraries(arrakis_backtest_forward_rank_portfolio_tests PRIVATE GTest::gtest_main)
+        if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+            target_compile_options(arrakis_backtest_forward_rank_portfolio_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
+        endif()
+        add_test(NAME arrakis_backtest_forward_rank_portfolio_tests COMMAND arrakis_backtest_forward_rank_portfolio_tests)
+
+        add_executable(arrakis_volatility_regression_cutoff_tests ${PROJECT_SOURCE_DIR}/tests/volatility_regression_cutoff_test.cpp)
+        target_compile_features(arrakis_volatility_regression_cutoff_tests PRIVATE cxx_std_20)
+        target_include_directories(arrakis_volatility_regression_cutoff_tests PRIVATE ${PROJECT_SOURCE_DIR}/services/news_nlp/include)
+        target_link_libraries(arrakis_volatility_regression_cutoff_tests PRIVATE xgboost::xgboost OpenSSL::Crypto)
+        if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+            target_compile_options(arrakis_volatility_regression_cutoff_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror -Wno-unused-function)
+        endif()
+        add_test(NAME arrakis_volatility_regression_cutoff_tests COMMAND arrakis_volatility_regression_cutoff_tests)
+
+        add_executable(arrakis_forward_return_ranker_tests ${PROJECT_SOURCE_DIR}/tests/forward_return_ranker_test.cpp)
+        target_compile_features(arrakis_forward_return_ranker_tests PRIVATE cxx_std_20)
+        target_link_libraries(arrakis_forward_return_ranker_tests PRIVATE xgboost::xgboost GTest::gtest_main)
+        if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+            target_compile_options(arrakis_forward_return_ranker_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
+        endif()
+        add_test(NAME arrakis_forward_return_ranker_tests COMMAND arrakis_forward_return_ranker_tests)
+    endif()
 endif()

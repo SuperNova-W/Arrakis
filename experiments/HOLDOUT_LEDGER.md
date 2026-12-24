@@ -1,0 +1,26 @@
+# Final holdout ledger
+
+The 2023 panel is the final research holdout. It has already been opened by several earlier
+experiments before this ledger was created. The entries below are a retrospective inventory from
+the 2026-12-23 evidence notes, followed by prospective registrations. Historical exposure is not
+reversed by recording it here. Selection and tuning must use dates through 2022 only. Every new
+2023 evaluation requires a frozen candidate, a new row below, and one named decision.
+
+| ID | Registered / discovered | Candidate and question | Holdout look | Result reference | Status |
+|---|---|---|---|---|---|
+| H001 | 2026-12-23, retrospective | v3.1 feature-set screen; apply the predeclared smallest-set-within-0.01-AUC rule, selecting `full_minus_context_regime` (81 features) | All 11 ETFs, 2023; 2,750 sector-day rows. Includes the previously exposed strategy comparison. | `docs/operations/evidence/2026-12-23-feature-screening.md`; AUC 0.5107, balanced accuracy 0.4983, log loss 0.6907, Brier 0.2488; net long/flat Sharpe -0.892 vs equal-weight intraday 1.362. | Spent; weak directional result and poor strategy result. |
+| H002 | 2026-12-23, retrospective | Pooled-sector XGBoost vs fold-local base rate and existing per-sector model | All 11 ETFs, 2023; 2,739 rows. | `docs/operations/evidence/2026-12-23-pooled-sector-xgboost.md`; pooled AUC 0.4986; existing per-sector AUC 0.5094. | Spent; no promotion evidence. |
+| H003 | 2026-12-23, retrospective | One-session SPY-relative direction across 11 ETF models | 11 parallel ETF comparisons, 249 rows each. | `docs/operations/evidence/2026-12-23-target-study.md`; XLK 0.5574 and XLRE 0.5372 were isolated findings; multiplicity was not adjusted. | Spent; exploratory only. |
+| H004 | 2026-12-23, retrospective | XLK target comparison: next close, open-to-close, 5-session and 5-session SPY-excess | Four target variants, 249 rows each. | `docs/operations/evidence/2026-12-23-target-study-preliminary.md`; pooled holdout AUC 0.476–0.503. | Spent; no target change supported. |
+| H005 | 2026-12-23, retrospective | Existing deployed per-sector news models; capped FinBERT coverage | 11 sector models, 2023 test rows. | `docs/operations/evidence/2026-12-23-fnspid-full-coverage-cap-audit.md` and `docs/operations/evidence/2026-12-23-pooled-sector-xgboost.md`; model AUCs 0.43–0.55. | Spent; predictions near base-rate behavior. |
+| H006 | 2026-12-24, registered before evaluation | Compare the frozen capped and uncapped full-sector news panels built by the same C++ aggregation path, then train the predeclared per-sector XGBoost configuration on identical windows. The uncapped FinBERT inference job is already running. | Once, on identical 2023 test rows, after the cache and both panels are complete. No feature/model selection may be based on the holdout result. | Planned output: `backend/artifacts/finbert-full-run-20261224T021753Z/comparison/`; evidence note `docs/operations/evidence/2026-12-23-fnspid-full-coverage-cap-audit.md`. | Registered; inference/comparison pending. |
+| H007 | 2026-12-24, registered before evaluation | Test one frozen 5-session cross-sectional forward-return XGBoost ranker on the same 2023 rows, only if its development folds through 2022 pass the predeclared gates in `docs/operations/evidence/2026-12-24-forward-return-ranking-preregistration.md`. It uses market/context features and excludes news until publication-time provenance is verified. | One 2023 holdout evaluation after development candidate, feature order/hash, hyperparameters and cost-aware rebalance rule are frozen. The 20-session horizon was development-only and is not a second holdout look. | `docs/operations/evidence/2026-12-24-forward-return-ranking-development.md`; local artifacts under `backend/artifacts/forward-return-ranker-20261224/`. | Closed before holdout: 5-session mean rank IC was -0.000504 (95% fold CI [-0.041844, 0.040315]) and uncosted top-3 excess vs equal weight was -0.000393 ([-0.001535, 0.000715]). The costed portfolio had net Sharpe 0.275 (block CI [-0.817, 1.365]) and mean interval net excess vs equal weight -0.000416 (block CI [-0.002166, 0.001333]). H007 2023 data was not opened. |
+| H008 | 2026-12-24, registered before evaluation | Evaluate one XLK next-session realized-variance XGBoost regression candidate against rolling-variance and EWMA baselines. Features and validation fit must stop at the feature-row cutoff. | One 2023 QLIKE/volatility evaluation only if the predeclared development gate passes. | `docs/operations/evidence/2026-12-24-volatility-regression-development.md`. | Closed before training: the registered trainer expects legacy `ret_1`/`volatility_6` inputs, which are absent from the available v3.1 feature panel. Did not substitute a differently sampled legacy news panel after preregistration. No training run and no 2023 look. |
+
+## Rules for future entries
+
+Before opening 2023, record the candidate ID, fixed schema hash and feature order, target,
+training/validation windows, fold-local tuning rule, comparison set, primary metrics, strategy
+costs, and artifact path. Report all registered comparisons, fold-bootstrap intervals, and the
+number of related looks. Do not use the final holdout to pick features, thresholds, parameters,
+models, or ETFs. A failed or inconclusive look remains in this ledger.

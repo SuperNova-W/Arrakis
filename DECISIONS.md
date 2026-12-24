@@ -198,3 +198,36 @@ measured evidence before any related checklist item is checked.
   and point-in-time SEC holding weights in the new C++ builder. Compare capped and uncapped panels
   built by that same implementation on identical 2023 test rows. This is a research baseline, not
   evidence of predictive edge.
+
+## D017 — Cross-sectional return ranking before direction promotion (2026-12-24)
+
+- Choice: prioritize a development-only cross-sectional ranking experiment over another isolated
+  next-close classifier sweep. Rank sector ETFs by a predeclared forward-return horizon and score
+  within-date rank IC/Spearman, top-k return, turnover and cost-aware portfolio metrics. Keep the
+  next-close direction probability as a separate secondary output.
+- Holdout rule: all target, objective, feature and rebalance choices must be made with data through
+  2022. The 2023 holdout is opened only after a frozen candidate and full protocol are added to
+  `experiments/HOLDOUT_LEDGER.md`.
+- Why: the best current selection AUC point estimates are weak, deployed direction models are near
+  chance, and the 2023 long/flat strategy lost to equal-weight. The suggested multi-week
+  cross-sectional question better matches the strongest observed momentum features and avoids
+  treating a noisy next-session binary label as a portfolio-ranking objective.
+- Status: implementation/evaluation pending. The current `train_xgboost_ranker.cpp` ranks binary
+  next-close labels, not forward-return magnitude, and its output metrics are insufficient for a
+  promotion decision. It must not be treated as evidence for this choice.
+- What would change my mind: a frozen multi-week ranker that fails to improve development-period
+  rank IC and net top-k portfolio outcomes over equal-weight, momentum and moving-average baselines,
+  or a better leakage-safe objective established on the same pre-2023 folds.
+
+## D018 — No promotion after the 2026-12-24 ranking development run
+
+- Choice: keep deployed experimental models unchanged and do not open H007's 2023 holdout. The
+  5-session ranker missed the development gate and its costed top-three portfolio trailed
+  equal-weight with an interval spanning zero. Treat the positive 20-session point estimate as
+  exploratory because its fold and strategy intervals include zero.
+- Volatility follow-up: close H008 without training because the preregistered input schema was not
+  available in the v3.1 feature panel. A future run needs a separately preregistered input adapter
+  and complete date coverage.
+- Evidence: `docs/operations/evidence/2026-12-24-forward-return-ranking-development.md`,
+  `docs/operations/evidence/2026-12-24-volatility-regression-development.md`, and
+  `experiments/HOLDOUT_LEDGER.md`.

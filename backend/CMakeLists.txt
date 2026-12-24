@@ -541,4 +541,13 @@ if(BUILD_TESTING)
     target_include_directories(arrakis_target_derivation_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/services/ml_model/include)
     target_link_libraries(arrakis_target_derivation_tests PRIVATE GTest::gtest_main)
     add_test(NAME arrakis_target_derivation_tests COMMAND arrakis_target_derivation_tests)
+    add_executable(arrakis_forward_return_rank_dataset_tests tests/forward_return_rank_dataset_test.cpp)
+    target_compile_features(arrakis_forward_return_rank_dataset_tests PRIVATE cxx_std_20)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+        target_compile_options(
+            arrakis_forward_return_rank_dataset_tests
+            PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror
+        )
+    endif()
+    add_test(NAME arrakis_forward_return_rank_dataset_tests COMMAND arrakis_forward_return_rank_dataset_tests)
 endif()
