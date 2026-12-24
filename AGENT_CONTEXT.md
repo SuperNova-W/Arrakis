@@ -1,5 +1,13 @@
 # ML Trade Signal Mentorship Context
 
+> **Historical context only (2026-12-04):** Most of this file records the 2026-07 through
+> 2026-09 Python-notebook/frontend/deployment learning plan and status. It is retained as history,
+> not as the active architecture or current repository status. The current C++20 / Kafka /
+> FinBERT-plus-XGBoost direction and evidence limits are defined in `AGENTS.md`,
+> `handoff/ARRAKIS_V2_HANDOFF.md` (Verified evidence), `README.md`, and
+> `docs/arrakis-v2-scope.md`. Later dated sections below describe historical events and must not
+> be read as current deployment, validation, or CI claims.
+
 > **Direction changed on 2026-07-21:** `AGENTS.md` is now the authoritative project specification.
 > The target system is an end-to-end C++20 market-signal and backtesting platform using Kafka,
 > Protobuf, Eigen, XGBoost, PostgreSQL, Docker, AWS, Prometheus, and Grafana. The Python notebook and

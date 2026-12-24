@@ -3,8 +3,12 @@
 #include "arrakis/news/feature_schema.hpp"
 #include "arrakis/news/finbert.hpp"
 #include "arrakis/news/market_features.hpp"
+#include "arrakis/news/model_runtime.hpp"
+#include "arrakis/news/sector_membership.hpp"
+#include "arrakis/news/themes.hpp"
 #include "arrakis/serialization/serialization.hpp"
 #include "arrakis/streaming/kafka.hpp"
+#include "arrakis/streaming/offset_frontier.hpp"
 
 #include <boost/asio.hpp>
 #include <boost/beast/core.hpp>
@@ -12,6 +16,7 @@
 #include <boost/beast/websocket.hpp>
 #include <boost/json.hpp>
 #include <xgboost/c_api.h>
+#include <openssl/evp.h>
 
 #include <algorithm>
 #include <array>
@@ -34,6 +39,7 @@
 #include <fstream>
 #include <limits>
 #include <memory>
+#include <map>
 #include <span>
 #include <thread>
 #include <unordered_map>
@@ -50,10 +56,15 @@ namespace {
 
 std::atomic<std::uint64_t> request_sequence{0};
 
+std::string live_bar_key(std::string_view symbol, std::uint64_t start_ms) {
+    return std::string(symbol) + ":5m:" + std::to_string(start_ms);
+}
+
 struct RuntimeState {
     std::atomic<bool> kafka_consumer_running{false};
     std::atomic<std::uint64_t> kafka_records{0};
     std::atomic<std::uint64_t> kafka_rejected_records{0};
+    std::atomic<std::uint64_t> kafka_commit_deferrals{0};
     std::atomic<std::uint64_t> api_requests{0};
     std::atomic<std::uint64_t> connection_errors{0};
 };
@@ -68,68 +79,37 @@ bool env_true(const char* name) {
     return value == "1" || value == "true" || value == "TRUE" || value == "yes";
 }
 
-class NewsXGBoostModel final {
-public:
-    NewsXGBoostModel(const std::filesystem::path& path, const std::string& symbol) {
-        if (!std::filesystem::exists(path)) throw std::runtime_error("Local XGBoost artifact is missing: " + path.string());
-        std::ifstream manifest_input(path.string() + ".manifest.json");
-        const std::string manifest_text((std::istreambuf_iterator<char>(manifest_input)), std::istreambuf_iterator<char>());
-        const auto manifest = boost::json::parse(manifest_text).as_object();
-        const auto expected_names = arrakis::news::combined_feature_names();
-        const auto& names = manifest.at("feature_names").as_array();
-        const auto* runtime_schema = manifest.if_contains("runtime_feature_schema_hash");
-        const auto schema_value = runtime_schema != nullptr ? runtime_schema->as_string() : manifest.at("feature_schema_hash").as_string();
-        if (manifest.at("symbol").as_string() != symbol ||
-            manifest.at("target").as_string() != "target_next_close_up" ||
-            schema_value != arrakis::news::kCombinedFeatureSchemaHash ||
-            names.size() != expected_names.size()) {
-            throw std::runtime_error(symbol + " news model manifest does not match the active inference contract");
-        }
-        for (std::size_t i = 0; i < names.size(); ++i) {
-            if (names[i].as_string() != expected_names[i]) throw std::runtime_error(symbol + " news model feature order mismatch");
-        }
-        model_id_ = std::string(manifest.at("model_id").as_string());
-        threshold_ = manifest.at("classification_threshold").to_number<double>();
-        if (!std::isfinite(threshold_) || threshold_ <= 0.0 || threshold_ >= 1.0) {
-            throw std::runtime_error(symbol + " news model classification threshold is invalid");
-        }
-        if (XGBoosterCreate(nullptr, 0, &booster_) != 0 || XGBoosterLoadModel(booster_, path.c_str()) != 0) {
-            if (booster_ != nullptr) XGBoosterFree(booster_);
-            booster_ = nullptr;
-            throw std::runtime_error("Local XGBoost artifact could not be loaded");
+std::string file_sha256(const std::filesystem::path& path) {
+    std::ifstream input(path, std::ios::binary);
+    if (!input) throw std::runtime_error("Unable to read model artifact for SHA-256: " + path.string());
+    using DigestContext = std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)>;
+    DigestContext context(EVP_MD_CTX_new(), EVP_MD_CTX_free);
+    if (!context || EVP_DigestInit_ex(context.get(), EVP_sha256(), nullptr) != 1) {
+        throw std::runtime_error("Unable to initialize model SHA-256: " + path.string());
+    }
+    std::array<char, 64U * 1024U> buffer{};
+    while (input) {
+        input.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
+        const auto count = input.gcount();
+        if (count > 0 && EVP_DigestUpdate(context.get(), buffer.data(), static_cast<std::size_t>(count)) != 1) {
+            throw std::runtime_error("Unable to update model SHA-256: " + path.string());
         }
     }
-    ~NewsXGBoostModel() { if (booster_ != nullptr) XGBoosterFree(booster_); }
-    NewsXGBoostModel(const NewsXGBoostModel&) = delete;
-    NewsXGBoostModel& operator=(const NewsXGBoostModel&) = delete;
-    [[nodiscard]] const std::string& model_id() const { return model_id_; }
-    [[nodiscard]] double threshold() const { return threshold_; }
+    if (input.bad()) throw std::runtime_error("Unable to finish reading model artifact: " + path.string());
+    std::array<unsigned char, EVP_MAX_MD_SIZE> digest{};
+    unsigned int digest_length = 0;
+    if (EVP_DigestFinal_ex(context.get(), digest.data(), &digest_length) != 1) {
+        throw std::runtime_error("Unable to finalize model SHA-256: " + path.string());
+    }
+    std::ostringstream output;
+    output << std::hex << std::setfill('0');
+    for (unsigned int index = 0; index < digest_length; ++index) {
+        output << std::setw(2) << static_cast<unsigned int>(digest[index]);
+    }
+    return output.str();
+}
 
-    [[nodiscard]] double predict(const std::vector<float>& features) const {
-        if (features.size() != arrakis::news::kCombinedFeatureCount ||
-            !std::all_of(features.begin(), features.end(), [](float value) { return std::isfinite(value); }))
-            throw std::runtime_error("XGBoost feature vector has an invalid length or value");
-        DMatrixHandle matrix = nullptr;
-        if (XGDMatrixCreateFromMat(features.data(), 1, features.size(), std::numeric_limits<float>::quiet_NaN(), &matrix) != 0) {
-            throw std::runtime_error("Unable to create XGBoost news feature matrix");
-        }
-        const char* config = R"({"type":0,"training":false,"iteration_begin":0,"iteration_end":0,"strict_shape":true})";
-        const bst_ulong* shape = nullptr;
-        bst_ulong dimensions = 0;
-        const float* predictions = nullptr;
-        const auto result = XGBoosterPredictFromDMatrix(booster_, matrix, config, &shape, &dimensions, &predictions);
-        XGDMatrixFree(matrix);
-        if (result != 0 || dimensions == 0 || shape == nullptr || predictions == nullptr) throw std::runtime_error("XGBoost news prediction failed");
-        const auto probability = static_cast<double>(predictions[0]);
-        if (!std::isfinite(probability) || probability < 0.0 || probability > 1.0)
-            throw std::runtime_error("XGBoost returned an invalid probability");
-        return probability;
-    }
-private:
-    BoosterHandle booster_{nullptr};
-    std::string model_id_;
-    double threshold_{0.5};
-};
+using arrakis::news::NewsXGBoostModel;
 
 struct NewsModelEntry final {
     std::unique_ptr<NewsXGBoostModel> model;
@@ -141,25 +121,27 @@ struct NewsModelEntry final {
 class NewsModelRegistry final {
 public:
     explicit NewsModelRegistry(const std::filesystem::path& model_dir,
-                               const std::vector<arrakis::market_api::LiveEtf>& etfs) {
+                               const std::vector<arrakis::market_api::LiveEtf>& etfs,
+                               const std::string& finbert_runtime_sha256,
+                               const std::string& tokenizer_sha256,
+                               const std::string& finbert_version,
+                               const std::string& tokenizer_version) {
         if (model_dir.empty()) return;
         for (const auto& etf : etfs) {
             if (etf.category != "sector") continue;
             const auto path = model_dir / (etf.symbol + ".json");
             if (!std::filesystem::exists(path)) continue;
             try {
-                const auto manifest_path = path.string() + ".manifest.json";
-                std::ifstream manifest_input(manifest_path);
-                if (!manifest_input) throw std::runtime_error("news model manifest is missing");
-                const std::string text((std::istreambuf_iterator<char>(manifest_input)), std::istreambuf_iterator<char>());
-                boost::system::error_code error;
-                const auto manifest = boost::json::parse(text, error);
-                if (error || !manifest.is_object()) throw std::runtime_error("news model manifest is malformed");
+                if (finbert_runtime_sha256.empty() || tokenizer_sha256.empty())
+                    throw std::runtime_error("news model FinBERT or tokenizer artifact checksum is unavailable");
                 NewsModelEntry entry;
-                entry.model = std::make_unique<NewsXGBoostModel>(path, etf.symbol);
-                if (const auto* value = manifest.as_object().if_contains("model_id"); value != nullptr && value->is_string()) entry.model_id = value->as_string().c_str();
-                if (const auto* value = manifest.as_object().if_contains("classification_threshold"); value != nullptr && value->is_number()) entry.threshold = value->to_number<double>();
-                if (const auto* value = manifest.as_object().if_contains("promotion_eligible"); value != nullptr && value->is_bool()) entry.promotion_eligible = value->as_bool();
+                entry.model = std::make_unique<NewsXGBoostModel>(
+                    path, etf.symbol,
+                    arrakis::news::FinbertArtifactIdentity{
+                        finbert_runtime_sha256, tokenizer_sha256, finbert_version, tokenizer_version});
+                entry.model_id = entry.model->model_id();
+                entry.threshold = entry.model->threshold();
+                entry.promotion_eligible = entry.model->promotion_eligible();
                 if (entry.model_id.empty()) entry.model_id = etf.symbol + "-finbert-xgboost-v1";
                 if (etf.symbol == "XLK" && std::getenv("ARRAKIS_XLK_NEWS_MODEL_PATH") != nullptr) {
                     // Preserve the published identifier for legacy single-XLK
@@ -460,12 +442,100 @@ boost::json::object live_update_json(const LiveUpdate& update) {
 }
 
 boost::json::object article_json(const arrakis::database::NewsArticle& article) {
-    return {{"article_id", article.article_id}, {"url", article.canonical_url}, {"source", article.source_id}, {"headline", article.headline}, {"body", article.body}, {"published_at", iso_time(article.published_at)}, {"retrieved_at", iso_time(article.retrieved_at)}, {"novelty_score", article.novelty_score}, {"positive_probability", article.positive_probability}, {"neutral_probability", article.neutral_probability}, {"negative_probability", article.negative_probability}, {"sentiment_score", article.sentiment_score}};
+    boost::json::array entities;
+    for (const auto& entity : article.entities) entities.emplace_back(std::string_view{entity});
+    return {{"article_id", article.article_id}, {"url", article.canonical_url}, {"source", article.source_id}, {"headline", article.headline}, {"body", article.body}, {"published_at", iso_time(article.published_at)}, {"retrieved_at", iso_time(article.retrieved_at)}, {"novelty_score", article.novelty_score}, {"positive_probability", article.positive_probability}, {"neutral_probability", article.neutral_probability}, {"negative_probability", article.negative_probability}, {"sentiment_score", article.sentiment_score}, {"entities", entities}};
 }
 
-boost::json::object news_json(const arrakis::database::NewsFeatureSnapshot& snapshot) {
+boost::json::object news_json(
+    const arrakis::database::NewsFeatureSnapshot& snapshot,
+    const arrakis::news::SectorMembershipResolver* sector_membership) {
     boost::json::array articles;
-    for (const auto& article : snapshot.articles) articles.push_back(article_json(article));
+    boost::json::array mentioned_companies;
+    boost::json::array affected_companies;
+    boost::json::array affected_holdings;
+    boost::json::array dominant_themes;
+    boost::json::array supporting_themes;
+    std::vector<std::string> unique_companies;
+    std::vector<arrakis::news::NewsThemeArticle> theme_articles;
+    std::map<std::string, std::pair<double, std::vector<std::string>>, std::less<>> matched_holdings;
+    const auto* latest_membership_snapshot = sector_membership == nullptr
+        ? nullptr
+        : sector_membership->latest_snapshot(snapshot.symbol);
+    const auto* membership_snapshot = sector_membership == nullptr
+        ? nullptr
+        : sector_membership->snapshot_available_before(snapshot.symbol, snapshot.trading_date);
+    for (const auto& article : snapshot.articles) {
+        auto serialized_article = article_json(article);
+        auto extracted_themes = arrakis::news::extract_article_themes(article.headline, article.body);
+        boost::json::array article_theme_json;
+        for (const auto& theme : extracted_themes) {
+            boost::json::array terms;
+            for (const auto& term : theme.matched_terms) terms.emplace_back(term);
+            article_theme_json.emplace_back(boost::json::object{
+                {"theme", theme.theme}, {"label", theme.label}, {"matched_terms", std::move(terms)}});
+        }
+        serialized_article["themes"] = std::move(article_theme_json);
+        theme_articles.push_back({article.article_id, article.sentiment_score, std::move(extracted_themes)});
+        articles.push_back(std::move(serialized_article));
+        for (const auto& entity : article.entities) {
+            if (std::find(unique_companies.begin(), unique_companies.end(), entity) == unique_companies.end()) {
+                unique_companies.push_back(entity);
+                mentioned_companies.emplace_back(std::string_view{entity});
+            }
+            if (membership_snapshot == nullptr) continue;
+            const auto holding = std::lower_bound(
+                membership_snapshot->holdings.begin(), membership_snapshot->holdings.end(), entity,
+                [](const arrakis::news::SectorHolding& item, const std::string& symbol) {
+                    return item.symbol < symbol;
+                });
+            if (holding == membership_snapshot->holdings.end() || holding->symbol != entity) continue;
+            auto& match = matched_holdings[holding->symbol];
+            match.first = holding->weight_percent;
+            if (std::find(match.second.begin(), match.second.end(), article.article_id) == match.second.end()) {
+                match.second.push_back(article.article_id);
+            }
+        }
+    }
+    for (const auto& [symbol, match] : matched_holdings) {
+        affected_companies.emplace_back(symbol);
+        boost::json::array article_ids;
+        for (const auto& article_id : match.second) article_ids.emplace_back(article_id);
+        affected_holdings.push_back({
+            {"symbol", symbol}, {"weight_percent", match.first}, {"article_ids", article_ids}});
+    }
+    const auto aggregated_themes = arrakis::news::aggregate_news_themes(theme_articles);
+    for (const auto& theme : aggregated_themes) {
+        dominant_themes.emplace_back(theme.theme);
+        boost::json::array article_ids;
+        for (const auto& article_id : theme.article_ids) article_ids.emplace_back(article_id);
+        boost::json::array matched_terms;
+        for (const auto& term : theme.matched_terms) matched_terms.emplace_back(term);
+        supporting_themes.emplace_back(boost::json::object{
+            {"theme", theme.theme}, {"label", theme.label}, {"article_count", theme.article_ids.size()},
+            {"article_ids", std::move(article_ids)}, {"matched_terms", std::move(matched_terms)},
+            {"mean_sentiment_score", theme.mean_sentiment_score}});
+    }
+    const auto theme_coverage_status = snapshot.articles.empty()
+        ? "no_eligible_articles"
+        : (aggregated_themes.empty() ? "no_keyword_matches" : "available");
+    const bool stale_membership = membership_snapshot == nullptr && latest_membership_snapshot != nullptr &&
+        latest_membership_snapshot->effective_from <= snapshot.trading_date &&
+        latest_membership_snapshot->available_from < snapshot.trading_date;
+    const auto membership_status = sector_membership == nullptr
+        ? "membership_data_unavailable"
+        : (membership_snapshot != nullptr ? "partial_sec_nport_symbol_mapping"
+           : (stale_membership ? "stale_sec_snapshot" : "no_pre_cutoff_sec_snapshot"));
+    boost::json::object holdings_metadata{{"status", membership_status}, {"items", affected_holdings}};
+    if (membership_snapshot != nullptr) {
+        holdings_metadata["source"] = "SEC N-PORT";
+        holdings_metadata["effective_from"] = membership_snapshot->effective_from;
+        holdings_metadata["available_from"] = membership_snapshot->available_from;
+        holdings_metadata["symbol_mapping_complete"] = false;
+    } else if (stale_membership) {
+        holdings_metadata["last_effective_from"] = latest_membership_snapshot->effective_from;
+        holdings_metadata["last_available_from"] = latest_membership_snapshot->available_from;
+    }
     boost::json::value features = boost::json::object{};
     boost::system::error_code error;
     if (!snapshot.features_json.empty()) {
@@ -477,7 +547,31 @@ boost::json::object news_json(const arrakis::database::NewsFeatureSnapshot& snap
         warnings = boost::json::parse(snapshot.missing_source_warnings_json, error);
         if (error) warnings = boost::json::array{};
     }
-    return {{"symbol", snapshot.symbol}, {"date", snapshot.trading_date}, {"publication_cutoff", snapshot.cutoff_timestamp}, {"latest_eligible_article", snapshot.latest_eligible_article_at.empty() ? boost::json::value(nullptr) : boost::json::value(snapshot.latest_eligible_article_at)}, {"coverage_status", snapshot.coverage_status.empty() ? "empty" : snapshot.coverage_status}, {"feature_schema_hash", snapshot.feature_schema_hash}, {"features", features}, {"missing_source_warnings", warnings}, {"articles", articles}, {"affected_companies", boost::json::array{}}, {"estimated_news_contribution", nullptr}, {"model_versions", {{"finbert", "finbert-v1"}, {"tokenizer", "finbert-tokenizer-v1"}, {"aggregation", "sector-combined-features-v1"}, {"xgboost", "sector-finbert-xgboost-v1"}}}, {"research_only_disclaimer", "Research signals only. Not investment advice. No trades are executed by this platform."}};
+    boost::json::value feature_names_hash = nullptr;
+    if (features.is_object()) {
+        if (const auto* hash = features.as_object().if_contains("feature_schema_sha256");
+            hash != nullptr && hash->is_string()) {
+            feature_names_hash = *hash;
+        }
+    }
+    return {
+        {"symbol", snapshot.symbol}, {"date", snapshot.trading_date},
+        {"publication_cutoff", snapshot.cutoff_timestamp},
+        {"latest_eligible_article", snapshot.latest_eligible_article_at.empty()
+            ? boost::json::value(nullptr) : boost::json::value(snapshot.latest_eligible_article_at)},
+        {"coverage_status", snapshot.coverage_status.empty() ? "empty" : snapshot.coverage_status},
+        {"feature_schema_hash", snapshot.feature_schema_hash}, {"feature_schema_sha256", feature_names_hash},
+        {"features", features}, {"missing_source_warnings", warnings}, {"articles", articles},
+        {"mentioned_companies", mentioned_companies}, {"affected_companies", affected_companies},
+        {"affected_holdings", holdings_metadata}, {"dominant_themes", dominant_themes},
+        {"supporting_themes", supporting_themes},
+        {"theme_methodology_version", arrakis::news::kNewsThemeMethodologyVersion},
+        {"theme_coverage_status", theme_coverage_status}, {"estimated_news_contribution", nullptr},
+        {"model_versions", {{"finbert", "finbert-v1"}, {"tokenizer", "finbert-tokenizer-v1"},
+            {"aggregation", "sector-combined-features-v1"},
+            {"themes", arrakis::news::kNewsThemeMethodologyVersion},
+            {"xgboost", "sector-finbert-xgboost-v1"}}},
+        {"research_only_disclaimer", "Research signals only. Not investment advice. No trades are executed by this platform."}};
 }
 
 std::vector<float> news_feature_vector(const arrakis::database::NewsFeatureSnapshot& snapshot) {
@@ -486,6 +580,11 @@ std::vector<float> news_feature_vector(const arrakis::database::NewsFeatureSnaps
     if (error || !parsed.is_object()) throw std::runtime_error("daily news features are missing or malformed");
     const auto* schema = parsed.as_object().if_contains("schema");
     if (schema == nullptr || !schema->is_string() || schema->as_string() != env("ARRAKIS_FEATURE_SCHEMA_HASH", std::string{arrakis::news::kCombinedFeatureSchemaHash})) throw std::runtime_error("daily news feature vector schema is missing or stale");
+    const auto* names_hash = parsed.as_object().if_contains("feature_schema_sha256");
+    if (names_hash == nullptr || !names_hash->is_string() ||
+        names_hash->as_string() != arrakis::news::combined_feature_names_sha256()) {
+        throw std::runtime_error("daily news feature-name SHA-256 is missing or mismatched");
+    }
     const auto* values = parsed.as_object().if_contains("values");
     if (values == nullptr || !values->is_array() || values->as_array().size() != arrakis::news::kCombinedFeatureCount) throw std::runtime_error("daily news feature vector is missing or has the wrong length");
     std::vector<float> result;
@@ -502,6 +601,7 @@ boost::json::value route(
     const LiveMarketStore& market,
     const NewsModelRegistry* news_models,
     const MarketModelRegistry* market_models,
+    const arrakis::news::SectorMembershipResolver* sector_membership,
     bool model_validation_required,
     bool market_model_enabled,
     const arrakis::news::FinbertSession* finbert,
@@ -515,7 +615,11 @@ boost::json::value route(
     const bool market_prediction_requested = query_value(target, "model") == "market";
     const bool database_healthy = database != nullptr && database->healthy();
     const auto* fallback_database = database_healthy ? database : nullptr;
-    if (target == "/health") return {{"status", "ok"}};
+    if (target == "/health") return {
+        {"status", "ok"},
+        {"news_model_count", news_models == nullptr ? 0 : news_models->size()},
+        {"market_model_count", market_models == nullptr ? 0 : market_models->size()},
+    };
     if (target == "/ready") {
         const bool live_data_available = market.sequence() != 0;
         const bool ready = live_data_available || database_healthy;
@@ -595,10 +699,86 @@ boost::json::value route(
             status = 503;
             return error_json("ML_DATABASE_UNAVAILABLE", "The ML feature database is unavailable; live market data is unaffected.");
         }
-        const auto snapshot = database->news_snapshot(symbol, date);
+        const bool latest_on_or_before = query_value(target, "latest") == "true";
+        const auto snapshot = database->news_snapshot(symbol, date, 20, latest_on_or_before);
+        if (latest_on_or_before && snapshot.coverage_status.empty()) {
+            status = 404;
+            return error_json("FEATURES_UNAVAILABLE", "No stored research document exists on or before " + date + " for " + symbol + ".");
+        }
         if (!snapshot.feature_schema_hash.empty() && snapshot.feature_schema_hash != env("ARRAKIS_FEATURE_SCHEMA_HASH", std::string{arrakis::news::kCombinedFeatureSchemaHash})) { status = 409; return error_json("FEATURE_SCHEMA_MISMATCH", "Stored news features do not match the active model schema."); }
-        if (path[4] == "news" || path[4] == "nlp-features") return news_json(snapshot);
+        if (path[4] == "news" || path[4] == "nlp-features") return news_json(snapshot, sector_membership);
         const auto* model_entry = news_models == nullptr ? nullptr : news_models->find(symbol);
+        if (model_entry != nullptr &&
+            (path[4] == "insights" || path[4] == "prediction")) {
+            const auto persisted = database->research_signal(symbol, date, latest_on_or_before);
+            if (persisted && persisted->trading_date == snapshot.trading_date &&
+                persisted->cutoff_timestamp == snapshot.cutoff_timestamp &&
+                persisted->coverage_status == snapshot.coverage_status &&
+                persisted->feature_schema_hash == snapshot.feature_schema_hash) {
+                boost::system::error_code parse_error;
+                const auto document_value = boost::json::parse(persisted->document_json, parse_error);
+                if (parse_error || !document_value.is_object()) {
+                    status = 500;
+                    return error_json("PERSISTED_SIGNAL_INVALID", "The stored stream prediction document is malformed.");
+                }
+                const auto& document = document_value.as_object();
+                const auto* document_symbol = document.if_contains("symbol");
+                const auto* document_date = document.if_contains("date");
+                const auto* prediction_value = document.if_contains("prediction");
+                const auto* document_validated = document.if_contains("model_validated");
+                const auto* document_schema = document.if_contains("feature_schema_hash");
+                const auto* confidence_calibrated = document.if_contains("confidence_calibrated");
+                if (document_symbol == nullptr || !document_symbol->is_string() || document_symbol->as_string() != symbol ||
+                    document_date == nullptr || !document_date->is_string() || document_date->as_string() != snapshot.trading_date ||
+                    prediction_value == nullptr || !prediction_value->is_object() ||
+                    document_validated == nullptr || !document_validated->is_bool() ||
+                    document_validated->as_bool() != persisted->model_validated ||
+                    document_schema == nullptr || !document_schema->is_string() ||
+                    document_schema->as_string() != arrakis::news::kCombinedFeatureSchemaHash) {
+                    status = 500;
+                    return error_json("PERSISTED_SIGNAL_INVALID", "The stored stream prediction does not match its database metadata.");
+                }
+                const auto& prediction = prediction_value->as_object();
+                const auto* direction = prediction.if_contains("direction");
+                const auto* probability = prediction.if_contains("probability_positive_return");
+                const auto* threshold = prediction.if_contains("threshold");
+                const auto* model_id = prediction.if_contains("model_id");
+                if (direction == nullptr || !direction->is_string() ||
+                    (direction->as_string() != "Bullish" && direction->as_string() != "Neutral" && direction->as_string() != "Bearish") ||
+                    probability == nullptr || !probability->is_number() || !std::isfinite(probability->to_number<double>()) ||
+                    probability->to_number<double>() < 0.0 || probability->to_number<double>() > 1.0 ||
+                    threshold == nullptr || !threshold->is_number() ||
+                    std::abs(threshold->to_number<double>() - model_entry->threshold) > 1.0e-12 ||
+                    model_id == nullptr || !model_id->is_string() || model_id->as_string() != model_entry->model_id ||
+                    confidence_calibrated == nullptr || !confidence_calibrated->is_bool() || confidence_calibrated->as_bool()) {
+                    status = 500;
+                    return error_json("PERSISTED_SIGNAL_INVALID", "The stored stream prediction failed model or probability checks.");
+                }
+                auto insight = news_json(snapshot, sector_membership);
+                insight["prediction"] = *prediction_value;
+                insight["model_validated"] = persisted->model_validated;
+                if (const auto* prediction_status = document.if_contains("prediction_status");
+                    prediction_status != nullptr && prediction_status->is_string()) {
+                    insight["prediction_status"] = *prediction_status;
+                }
+                insight["confidence_calibrated"] = false;
+                insight["generated_at"] = persisted->generated_at;
+                insight["source_event_id"] = persisted->source_event_id;
+                insight["prediction_source"] = "persisted_kafka_signal";
+                insight["run_kind"] = persisted->run_kind;
+                insight["signal_of_record"] = persisted->run_kind == "post_close";
+                if (const auto* window_start = document.if_contains("window_start");
+                    window_start != nullptr && window_start->is_string()) {
+                    insight["window_start"] = *window_start;
+                }
+                if (const auto* model_versions = document.if_contains("model_versions");
+                    model_versions != nullptr && model_versions->is_object()) {
+                    insight["model_versions"] = *model_versions;
+                }
+                insight["why_model_moved"] = "The persisted stream model used this point-in-time feature snapshot; no unsupported explanation is generated.";
+                return insight;
+            }
+        }
         if (model_entry == nullptr || finbert == nullptr || !finbert->ready()) {
             status = 503;
             return error_json(
@@ -618,7 +798,7 @@ boost::json::value route(
         const auto probability = model_entry->model->predict(features);
         const auto signal = probability >= model_entry->threshold ? "Bullish" : "Bearish";
         status = 200;
-        auto insight = news_json(snapshot);
+        auto insight = news_json(snapshot, sector_membership);
         insight["prediction"] = {{"direction", signal}, {"probability_positive_return", probability}, {"threshold", model_entry->threshold}, {"model_id", model_entry->model_id}};
         insight["model_validated"] = model_entry->promotion_eligible;
         insight["prediction_status"] = model_entry->promotion_eligible ? "validated" : "experimental";
@@ -690,6 +870,7 @@ http::response<http::string_body> handle(
     const LiveMarketStore& market,
     const NewsModelRegistry* news_models,
     const MarketModelRegistry* market_models,
+    const arrakis::news::SectorMembershipResolver* sector_membership,
     bool model_validation_required,
     bool market_model_enabled,
     const arrakis::news::FinbertSession* finbert,
@@ -725,6 +906,8 @@ http::response<http::string_body> handle(
             std::to_string(runtime.kafka_records.load()) +
             "\n# TYPE market_api_kafka_rejected_records_total counter\nmarket_api_kafka_rejected_records_total " +
             std::to_string(runtime.kafka_rejected_records.load()) +
+            "\n# TYPE market_api_kafka_offset_commit_deferrals_total counter\nmarket_api_kafka_offset_commit_deferrals_total " +
+            std::to_string(runtime.kafka_commit_deferrals.load()) +
             "\n# TYPE market_api_kafka_consumer_running gauge\nmarket_api_kafka_consumer_running " +
             std::to_string(runtime.kafka_consumer_running.load() ? 1 : 0) +
             "\n# TYPE latest_live_market_bar_age_seconds gauge\nlatest_live_market_bar_age_seconds " +
@@ -734,7 +917,7 @@ http::response<http::string_body> handle(
     }
     unsigned status = 200;
     boost::json::value body;
-    try { body = route(database, market, news_models, market_models, model_validation_required, market_model_enabled, finbert, runtime, std::string_view(request.target().data(), request.target().size()), status); }
+    try { body = route(database, market, news_models, market_models, sector_membership, model_validation_required, market_model_enabled, finbert, runtime, std::string_view(request.target().data(), request.target().size()), status); }
     catch (const std::invalid_argument& error) { status = 400; body = error_json("INVALID_REQUEST", error.what()); }
     catch (const std::exception& error) { status = 500; body = error_json("INTERNAL_ERROR", error.what()); }
     http::response<http::string_body> response{static_cast<http::status>(status), request.version()};
@@ -829,30 +1012,106 @@ int main() {
         const auto market_models = std::make_unique<MarketModelRegistry>(
             env("ARRAKIS_MARKET_MODEL_DIR"), market.etfs());
         std::jthread market_consumer([&market, &runtime](std::stop_token stop_token) {
-            try {
+            auto reconnect_delay = std::chrono::milliseconds(1000);
+            while (!stop_token.stop_requested()) {
+              try {
                 arrakis::streaming::KafkaConsumer consumer(
                     env("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092"),
                     env("MARKET_API_CONSUMER_GROUP", "market-api-live-v1"),
                     env("MARKET_RAW_TOPIC", "market.raw.trades"));
+                arrakis::streaming::KafkaProducer dead_letter_producer(
+                    env("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092"), "market-api-live-dlq-v1");
+                arrakis::streaming::OffsetCommitFrontier commit_frontier;
+                std::unordered_map<std::string, std::uint64_t> active_five_minute_starts;
+
+                const auto commit_ready_offsets = [&] {
+                    const auto topic = env("MARKET_RAW_TOPIC", "market.raw.trades");
+                    for (const auto& position : commit_frontier.ready()) {
+                        if (!consumer.commit_position(topic, position.partition, position.next_offset)) {
+                            runtime.kafka_commit_deferrals.fetch_add(1);
+                            continue;
+                        }
+                        commit_frontier.mark_committed(position);
+                    }
+                };
+                const auto dead_letter = [&](const arrakis::streaming::KafkaRecord& record,
+                                             std::string_view code, std::string_view description) {
+                    const auto now = std::chrono::duration_cast<std::chrono::milliseconds>(
+                        std::chrono::system_clock::now().time_since_epoch()).count();
+                    const auto event = arrakis::streaming::serialize_dead_letter(
+                        "market-api", record.payload, code, description, now, record.topic,
+                        record.partition, record.offset, record.key);
+                    const auto event_id = "market-api:dead-letter:" + record.topic + ":" +
+                        std::to_string(record.partition) + ":" + std::to_string(record.offset);
+                    dead_letter_producer.publish("dead-letter.events", event_id, event);
+                    dead_letter_producer.flush(std::chrono::seconds(5));
+                };
+
                 runtime.kafka_consumer_running.store(true);
                 while (!stop_token.stop_requested()) {
                     const auto record = consumer.poll(std::chrono::milliseconds(250));
-                    if (!record) continue;
+                    if (!record) {
+                        commit_ready_offsets();
+                        continue;
+                    }
+                    commit_frontier.observe(*record);
+
+                    arrakis::market::NormalizedTrade trade;
                     try {
-                        const auto trade = arrakis::streaming::deserialize_trade(record->payload);
-                        static_cast<void>(market.apply(trade));
-                        runtime.kafka_records.fetch_add(1);
+                        trade = arrakis::streaming::deserialize_trade(record->payload);
                     } catch (const std::exception& error) {
                         runtime.kafka_rejected_records.fetch_add(1);
-                        std::cerr << "{\"service\":\"market-api\",\"event\":\"live_trade_rejected\",\"error\":\""
-                                  << error.what() << "\"}\n";
+                        dead_letter(*record, "invalid_trade_event", error.what());
+                        commit_ready_offsets();
+                        continue;
                     }
-                    consumer.commit(*record);
+
+                    const auto five_minute_start =
+                        (trade.source_timestamp_unix_ms / 300000U) * 300000U;
+                    const auto active = active_five_minute_starts.find(trade.symbol);
+                    if (active != active_five_minute_starts.end() &&
+                        five_minute_start < active->second) {
+                        runtime.kafka_rejected_records.fetch_add(1);
+                        dead_letter(*record, "late_market_trade",
+                                    "trade arrived after the live five-minute bar advanced");
+                        commit_ready_offsets();
+                        continue;
+                    }
+                    if (!market.supports(trade.symbol) || !std::isfinite(trade.price) ||
+                        trade.price <= 0.0 || !std::isfinite(trade.volume) || trade.volume < 0.0) {
+                        runtime.kafka_rejected_records.fetch_add(1);
+                        dead_letter(*record, "invalid_market_trade",
+                                    "trade failed symbol or numeric validation");
+                        commit_ready_offsets();
+                        continue;
+                    }
+
+                    if (market.apply(trade)) {
+                        runtime.kafka_records.fetch_add(1);
+                    }
+                    if (active != active_five_minute_starts.end() &&
+                        five_minute_start > active->second) {
+                        commit_frontier.release(live_bar_key(trade.symbol, active->second));
+                    }
+                    active_five_minute_starts[trade.symbol] = five_minute_start;
+                    commit_frontier.hold(live_bar_key(trade.symbol, five_minute_start),
+                                         record->partition, record->offset);
+                    commit_ready_offsets();
                 }
-            } catch (const std::exception& error) {
+                dead_letter_producer.flush(std::chrono::seconds(5));
                 runtime.kafka_consumer_running.store(false);
-                std::cerr << "{\"service\":\"market-api\",\"event\":\"live_stream_unavailable\",\"error\":\""
-                          << error.what() << "\"}\n";
+                break;
+              } catch (const std::exception& error) {
+                  runtime.kafka_consumer_running.store(false);
+                  std::cerr << "{\"service\":\"market-api\",\"event\":\"live_stream_unavailable\",\"error\":\""
+                            << error.what() << "\",\"retry_ms\":" << reconnect_delay.count() << "}\n";
+                  for (auto elapsed = std::chrono::milliseconds(0);
+                       elapsed < reconnect_delay && !stop_token.stop_requested();
+                       elapsed += std::chrono::milliseconds(100)) {
+                      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                  }
+                  reconnect_delay = std::min(reconnect_delay * 2, std::chrono::milliseconds(30000));
+              }
             }
         });
         const bool model_validation_required = !env_true("ARRAKIS_NEWS_MODEL_VALIDATED") && !env_true("ARRAKIS_NEWS_MODEL_ENABLED") &&
@@ -869,10 +1128,35 @@ int main() {
                 news_model_dir = std::filesystem::path{legacy_path}.parent_path();
             }
         }
-        const auto news_models = std::make_unique<NewsModelRegistry>(news_model_dir, market.etfs());
+        const auto finbert_model_path = env("ARRAKIS_FINBERT_ONNX_PATH");
+        const auto finbert_vocab_path = env("ARRAKIS_FINBERT_VOCAB_PATH");
+        const auto finbert_version = env("ARRAKIS_FINBERT_VERSION", "finbert-v1");
+        const auto tokenizer_version = env("ARRAKIS_FINBERT_TOKENIZER_VERSION", "finbert-tokenizer-v1");
+        std::string finbert_runtime_sha256;
+        std::string tokenizer_sha256;
+        try {
+            finbert_runtime_sha256 = file_sha256(finbert_model_path);
+            tokenizer_sha256 = file_sha256(finbert_vocab_path);
+        } catch (const std::exception& error) {
+            std::cerr << "{\"service\":\"market-api\",\"event\":\"news_runtime_artifact_unavailable\",\"error\":\""
+                      << error.what() << "\"}\n";
+        }
+        const auto news_models = std::make_unique<NewsModelRegistry>(
+            news_model_dir, market.etfs(), finbert_runtime_sha256, tokenizer_sha256,
+            finbert_version, tokenizer_version);
         std::unique_ptr<arrakis::news::FinbertSession> finbert;
-        try { finbert = std::make_unique<arrakis::news::FinbertSession>(env("ARRAKIS_FINBERT_ONNX_PATH"), env("ARRAKIS_FINBERT_VOCAB_PATH"), env("ARRAKIS_FINBERT_VERSION", "finbert-v1"), env("ARRAKIS_FINBERT_TOKENIZER_VERSION", "finbert-tokenizer-v1"), static_cast<std::size_t>(std::stoul(env("ARRAKIS_FINBERT_MAX_TOKENS", "128")))); }
+        try { finbert = std::make_unique<arrakis::news::FinbertSession>(finbert_model_path, finbert_vocab_path, finbert_version, tokenizer_version, static_cast<std::size_t>(std::stoul(env("ARRAKIS_FINBERT_MAX_TOKENS", "128"))), true); }
         catch (const std::exception& error) { std::cerr << "{\"service\":\"market-api\",\"event\":\"finbert_unavailable\",\"error\":\"" << error.what() << "\"}\n"; }
+        std::unique_ptr<arrakis::news::SectorMembershipResolver> sector_membership;
+        try {
+            sector_membership = std::make_unique<arrakis::news::SectorMembershipResolver>(
+                arrakis::news::SectorMembershipResolver::from_csv(
+                    env("ARRAKIS_SECTOR_HOLDINGS_HISTORY",
+                        "data/metadata/sector_holdings_history.csv")));
+        } catch (const std::exception& error) {
+            std::cerr << "{\"service\":\"market-api\",\"event\":\"sector_membership_unavailable\",\"error\":\""
+                      << error.what() << "\"}\n";
+        }
         net::io_context io;
         tcp::acceptor acceptor(io, {tcp::v4(), static_cast<unsigned short>(std::stoul(env("MARKET_API_PORT", "8080")))});
         std::cerr << "{\"service\":\"market-api\",\"event\":\"started\"}\n";
@@ -919,7 +1203,9 @@ int main() {
             }
             auto response = request.method() == http::verb::options
                 ? http::response<http::string_body>{http::status::no_content, request.version()}
-                : handle(database.get(), market, news_models.get(), market_models.get(), model_validation_required, market_model_enabled, finbert.get(), runtime, request);
+                : handle(database.get(), market, news_models.get(), market_models.get(),
+                         sector_membership.get(), model_validation_required, market_model_enabled,
+                         finbert.get(), runtime, request);
             if (request.method() == http::verb::options) runtime.api_requests.fetch_add(1);
             response.set(http::field::access_control_allow_origin, env("CORS_ALLOWED_ORIGINS", "http://localhost:3000"));
             response.set(http::field::access_control_allow_methods, "GET,OPTIONS");

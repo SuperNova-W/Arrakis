@@ -1,5 +1,7 @@
 # XLK forecast deployment — 2026-09-09
 
+> **Historical deployment record (2026-09-09):** This records a prior personal-project publication. It is not a current research-promotion or deployment authorization. The current XLK v3 next-close result is negative/inconclusive; see `../../handoff/ARRAKIS_V2_HANDOFF.md` (Verified evidence item 7).
+
 The personal project now serves the existing validation-search FinBERT sentiment + XGBoost candidate, `xlk_news_xgboost_rebuilt_v2_hpo.json`, under the distinct deployed ID `xlk-finbert-xgboost-rebuilt-v2-hpo`. The user authorized displaying predictions without warning banners. Enabling inference is separate from research promotion: published documents retain `model_validated: false` and `prediction_status: experimental`. The UI displays direction and estimated probability, without claiming calibrated confidence or investment performance.
 
 ## Selection

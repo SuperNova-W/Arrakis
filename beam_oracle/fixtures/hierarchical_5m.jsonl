@@ -1,0 +1,6 @@
+{"type":"trade","symbol":"XLK","occurrence_id":"fault-fixture:0","event_id":"candidate-0","event_time_ms":1000,"receive_monotonic_ns":100000000,"input_ordinal":0,"price":100.0,"volume":1.25}
+{"type":"trade","symbol":"XLK","occurrence_id":"fault-fixture:1","event_id":"candidate-1","event_time_ms":61000,"receive_monotonic_ns":200000000,"input_ordinal":1,"price":101.0,"volume":0.5}
+{"type":"trade","symbol":"XLK","occurrence_id":"fault-fixture:2","event_id":"candidate-2","event_time_ms":121000,"receive_monotonic_ns":300000000,"input_ordinal":2,"price":99.0,"volume":2.0}
+{"type":"trade","symbol":"XLK","occurrence_id":"fault-fixture:3","event_id":"candidate-3","event_time_ms":181000,"receive_monotonic_ns":400000000,"input_ordinal":3,"price":103.0,"volume":0.25}
+{"type":"trade","symbol":"XLK","occurrence_id":"fault-fixture:4","event_id":"candidate-4","event_time_ms":241000,"receive_monotonic_ns":500000000,"input_ordinal":4,"price":102.0,"volume":3.0}
+{"type":"trade","symbol":"XLK","occurrence_id":"fault-fixture:advance","event_id":"candidate-advance","event_time_ms":310000,"receive_monotonic_ns":600000000,"input_ordinal":5,"price":104.0,"volume":1.0}

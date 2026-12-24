@@ -15,6 +15,7 @@ struct ServiceConfig {
     std::string dead_letter_topic{"dead-letter.events"};
     std::string consumer_group{"feature-engine-v1"};
     std::chrono::seconds context_wait_timeout{10};
+    std::size_t maximum_pending_alignment_buckets{128};
     std::uint16_t metrics_port{9103};
     FeatureConfig features;
 };

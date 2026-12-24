@@ -19,7 +19,8 @@ struct FinbertOutput final {
 class FinbertSession final {
 public:
     FinbertSession(std::string model_path, std::string vocab_path, std::string model_version,
-                   std::string tokenizer_version, std::size_t max_tokens = 128);
+                   std::string tokenizer_version, std::size_t max_tokens = 128,
+                   bool require_embedding_output = false);
     ~FinbertSession();
     FinbertSession(const FinbertSession&) = delete;
     FinbertSession& operator=(const FinbertSession&) = delete;

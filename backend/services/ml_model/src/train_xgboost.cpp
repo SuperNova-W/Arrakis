@@ -1,7 +1,9 @@
 #include "arrakis/model/dataset.hpp"
 #include "arrakis/model/metrics.hpp"
+#include "arrakis/model/target_derivation.hpp"
 #include "arrakis/news/feature_schema.hpp"
 
+#include <boost/json.hpp>
 #include <openssl/evp.h>
 #include <xgboost/c_api.h>
 
@@ -191,6 +193,7 @@ struct Options final {
     std::filesystem::path monthly_walk_forward_output{
         "artifacts/xlk_monthly_walk_forward.json"
     };
+    std::filesystem::path monthly_save_models_dir;
     std::filesystem::path ablation_output{"artifacts/xlk_ablation.json"};
     std::string target{"target_next_close_up"};
     std::string feature_subset{"combined"};
@@ -246,11 +249,12 @@ struct TargetSpec final {
     bool open_to_close{false};
 };
 
-constexpr std::array<std::string_view, 7> kWalkForwardTargets{
+constexpr std::array<std::string_view, 8> kWalkForwardTargets{
     "target_next_close_up",
     "forward_return_3d_up",
     "forward_return_5d_up",
     "excess_return_3d_up",
+    "excess_return_1d_up",
     "excess_return_5d_up",
     "forward_return_5d_open_to_close_up",
     "target_high_volatility_next_day",
@@ -314,10 +318,15 @@ struct MonthlyWindowResult final {
     std::optional<arrakis::model::BinaryMetrics> validation_metrics;
     std::optional<arrakis::model::BinaryMetrics> test_metrics;
     std::optional<arrakis::model::BinaryMetrics> calibrated_test_metrics;
+    double platt_intercept{};
+    double platt_slope{1.0};
+    double max_reload_probability_delta{};
+    std::string model_path;
 };
 
 struct MonthlyEvaluationResult final {
     std::string feature_subset;
+    std::vector<std::string> feature_names;
     std::vector<MonthlyWindowResult> windows;
     std::vector<std::string> prediction_dates;
     std::vector<float> prediction_labels;
@@ -330,6 +339,8 @@ struct YearMetrics final {
     std::size_t rows{};
     std::optional<arrakis::model::BinaryMetrics> metrics;
 };
+
+[[nodiscard]] std::string sha256_file(const std::filesystem::path& path);
 
 struct ConfusionMatrix final {
     std::size_t true_negative{};
@@ -488,6 +499,12 @@ struct PredictionDiagnostics final {
     if (target == "excess_return_3d_up") {
         return TargetSpec{.horizon = 3, .excess_return = true};
     }
+    if (target == "excess_return_1d_up") {
+        // At prediction time t, compare the close-to-close return ending at t+1
+        // with SPY's return over the same aligned sessions. No future value is
+        // included in the feature row; these prices are used only for the label.
+        return TargetSpec{.horizon = 1, .excess_return = true};
+    }
     if (target == "excess_return_5d_up") {
         return TargetSpec{.horizon = 5, .excess_return = true};
     }
@@ -553,6 +570,7 @@ struct PredictionDiagnostics final {
                                 (spec.open_to_close ? market.opens[start_index]
                                                      : market.closes[market_it->second]) -
                                 1.0;
+        bool positive_target = forward_return > 0.0;
         if (spec.excess_return) {
             const auto& benchmark_history = benchmark.value();
             const auto benchmark_it =
@@ -564,11 +582,12 @@ struct PredictionDiagnostics final {
                 benchmark_future_it == benchmark_history.index_by_date.end()) {
                 continue;
             }
-            forward_return -= benchmark_history.closes[benchmark_future_it->second] /
-                              benchmark_history.closes[benchmark_it->second] - 1.0;
+            positive_target = arrakis::model::relative_return_direction(
+                market.closes[market_it->second], market.closes[future_index],
+                benchmark_history.closes[benchmark_it->second],
+                benchmark_history.closes[benchmark_future_it->second]);
         }
 
-        bool positive_target = forward_return > 0.0;
         if (spec.high_volatility) {
             if (market_it->second < 20) {
                 continue;
@@ -954,6 +973,8 @@ struct PredictionDiagnostics final {
             options.monthly_walk_forward = true;
         } else if (argument == "--monthly-walk-forward-output") {
             options.monthly_walk_forward_output = require_value();
+        } else if (argument == "--monthly-save-models-dir") {
+            options.monthly_save_models_dir = require_value();
         } else if (argument == "--ablation") {
             options.ablation = true;
         } else if (argument == "--ablation-output") {
@@ -1020,11 +1041,13 @@ struct PredictionDiagnostics final {
                 << "  --symbol <ETF>                  Target ETF symbol recorded in the manifest\n"
                 << "  --target <name>                 Target column or target_high_volatility_next_day,\n"
                 << "                                  forward_return_3d_up, forward_return_5d_up,\n"
+                << "                                  forward_return_1d_open_to_close_up,\n"
                 << "                                  forward_return_5d_open_to_close_up,\n"
-                << "                                  excess_return_3d_up, excess_return_5d_up\n"
+                << "                                  excess_return_1d_up, excess_return_3d_up,\n"
+                << "                                  excess_return_5d_up\n"
                 << "  --feature-subset <name>         combined, market, market-volatility, "
                    "market-context-volatility, news, or logits-only\n"
-                << "  --market-data <path>             XLK history for alternative targets\n"
+                << "  --market-data <path>             Target ETF history for alternative targets\n"
                 << "  --benchmark-data <path>          SPY history for excess-return targets\n"
                 << "  --volatility-features            Append leakage-safe OHLCV volatility features\n"
                 << "  --context-volatility-features    Also append QQQ realized volatility and VIX\n"
@@ -1033,8 +1056,9 @@ struct PredictionDiagnostics final {
                 << "  --model-output <path>            XGBoost model output path\n"
                 << "  --walk-forward                  Evaluate all six targets on expanding windows\n"
                 << "  --walk-forward-output <path>    Walk-forward JSON output path\n"
-                << "  --monthly-walk-forward          Purged monthly next-close evaluation\n"
+                << "  --monthly-walk-forward          Purged monthly target evaluation\n"
                 << "  --monthly-walk-forward-output <path>  Monthly evaluation JSON path\n"
+                << "  --monthly-save-models-dir <dir> Preserve one best booster per test month (opt-in)\n"
                 << "  --purge-sessions <count>        Sessions removed before validation/test (default: 1)\n"
                 << "  --test-month-start <YYYY-MM>   Restrict outer test months from this month\n"
                 << "  --test-month-end <YYYY-MM>     Restrict outer test months through this month\n"
@@ -1106,6 +1130,9 @@ struct PredictionDiagnostics final {
         throw std::invalid_argument{
             "Exact split boundaries are not permitted with monthly or ablation evaluation"
         };
+    }
+    if (!options.monthly_save_models_dir.empty() && !options.monthly_walk_forward) {
+        throw std::invalid_argument{"--monthly-save-models-dir requires --monthly-walk-forward"};
     }
     const auto& parameters = options.hyperparameters;
     if (!(parameters.eta > 0.0) || parameters.max_depth <= 0 ||
@@ -1537,6 +1564,7 @@ struct MonthRange final {
 
     MonthlyEvaluationResult result{.feature_subset =
                                        prior_baseline ? "class-prior" : options.feature_subset};
+    result.feature_names = dataset.feature_names;
     const auto first_year = std::stoi(ranges.front().key.substr(0, 4));
     for (std::size_t test_month_index = 0; test_month_index < ranges.size(); ++test_month_index) {
         const auto& test_range = ranges[test_month_index];
@@ -1578,7 +1606,10 @@ struct MonthRange final {
         std::vector<float> validation_predictions;
         std::vector<float> test_predictions;
         std::vector<float> calibrated_test_predictions;
+        PlattCalibrator fold_calibrator{};
+        double max_reload_probability_delta = 0.0;
         int selected_best_iteration = 0;
+        std::string saved_model_path;
         if (prior_baseline) {
             const auto positive_count = static_cast<double>(
                 std::ranges::count(train.labels, 1.0F)
@@ -1594,7 +1625,16 @@ struct MonthRange final {
             const DMatrix validation_matrix{validation};
             const DMatrix test_matrix{test};
             auto checkpoint = options.monthly_walk_forward_output;
-            checkpoint += "." + result.feature_subset + "." + test_range.key + ".best.tmp.ubj";
+            if (options.monthly_save_models_dir.empty()) {
+                checkpoint += "." + result.feature_subset + "." + test_range.key + ".best.tmp.ubj";
+            } else {
+                checkpoint = options.monthly_save_models_dir /
+                    (result.feature_subset + "." + test_range.key + ".best.ubj");
+                if (std::filesystem::exists(checkpoint)) {
+                    throw std::runtime_error{"refusing to overwrite saved monthly booster: " + checkpoint.string()};
+                }
+                saved_model_path = checkpoint.string();
+            }
             const auto training = train_booster(
                 train_matrix.get(),
                 validation_matrix.get(),
@@ -1609,14 +1649,30 @@ struct MonthRange final {
             };
             Booster booster{matrices};
             booster.load(checkpoint);
-            std::error_code checkpoint_error;
-            std::filesystem::remove(checkpoint, checkpoint_error);
             validation_predictions = booster.predict(validation_matrix.get());
             test_predictions = booster.predict(test_matrix.get());
-            calibrated_test_predictions = apply_platt_calibrator(
-                fit_platt_calibrator(validation.labels, validation_predictions),
-                test_predictions
-            );
+            fold_calibrator = fit_platt_calibrator(validation.labels, validation_predictions);
+            calibrated_test_predictions = apply_platt_calibrator(fold_calibrator, test_predictions);
+            // Reopen the persisted booster and replay its held-out outputs, then apply
+            // the persisted scalar calibrator contract. This guards saved model/calibrator
+            // artifacts against an accidental mismatch with the reported probabilities.
+            Booster reloaded{matrices};
+            reloaded.load(checkpoint);
+            const auto reloaded_test_predictions = reloaded.predict(test_matrix.get());
+            const auto reloaded_calibrated = apply_platt_calibrator(fold_calibrator, reloaded_test_predictions);
+            if (reloaded_calibrated.size() != calibrated_test_predictions.size())
+                throw std::runtime_error{"Reloaded booster changed held-out prediction count"};
+            for (std::size_t i = 0; i < reloaded_calibrated.size(); ++i) {
+                const auto delta = std::abs(static_cast<double>(reloaded_calibrated[i]) -
+                                            static_cast<double>(calibrated_test_predictions[i]));
+                max_reload_probability_delta = std::max(max_reload_probability_delta, delta);
+                if (delta > 1.0e-7)
+                    throw std::runtime_error{"Reloaded booster plus saved Platt coefficients changed held-out probability"};
+            }
+            if (options.monthly_save_models_dir.empty()) {
+                std::error_code checkpoint_error;
+                std::filesystem::remove(checkpoint, checkpoint_error);
+            }
             selected_best_iteration = training.best_iteration_index + 1;
         }
 
@@ -1635,6 +1691,10 @@ struct MonthRange final {
             .validation_metrics = evaluate_if_binary(validation, validation_predictions),
             .test_metrics = evaluate_if_binary(test, test_predictions),
             .calibrated_test_metrics = evaluate_if_binary(test, calibrated_test_predictions),
+            .platt_intercept = fold_calibrator.intercept,
+            .platt_slope = fold_calibrator.slope,
+            .max_reload_probability_delta = max_reload_probability_delta,
+            .model_path = std::move(saved_model_path),
         });
         result.prediction_dates.insert(
             result.prediction_dates.end(), test.dates.begin(), test.dates.end()
@@ -1658,11 +1718,33 @@ struct MonthRange final {
     return result;
 }
 
+[[nodiscard]] std::string sha256_text(const std::string_view text) {
+    std::array<unsigned char, EVP_MAX_MD_SIZE> digest{};
+    unsigned int digest_length = 0;
+    if (EVP_Digest(text.data(), text.size(), digest.data(), &digest_length, EVP_sha256(), nullptr) != 1) {
+        throw std::runtime_error{"Could not hash feature schema"};
+    }
+    std::ostringstream output;
+    output << std::hex << std::setfill('0');
+    for (unsigned int index = 0; index < digest_length; ++index) {
+        output << std::setw(2) << static_cast<unsigned int>(digest[index]);
+    }
+    return output.str();
+}
+
+void verify_saved_monthly_artifacts(
+    const std::filesystem::path& evaluation_path,
+    const std::filesystem::path& predictions_path,
+    const std::filesystem::path& verification_path,
+    const arrakis::model::Dataset& dataset
+);
+
 void write_monthly_evaluation(
     const std::filesystem::path& output_path,
     const std::filesystem::path& dataset_path,
     const Options& options,
-    const MonthlyEvaluationResult& result
+    const MonthlyEvaluationResult& result,
+    const arrakis::model::Dataset& dataset
 ) {
     if (output_path.has_parent_path()) std::filesystem::create_directories(output_path.parent_path());
     auto predictions_path = output_path;
@@ -1671,12 +1753,39 @@ void write_monthly_evaluation(
     if (!predictions) throw std::runtime_error{"Could not write OOS predictions"};
     predictions << "feature_subset,date,label,probability_positive_label,"
                    "calibrated_probability_positive_label\n";
+    predictions << std::setprecision(std::numeric_limits<float>::max_digits10);
     for (std::size_t index = 0; index < result.prediction_dates.size(); ++index) {
         predictions << result.feature_subset << ',' << result.prediction_dates[index] << ','
                     << result.prediction_labels[index] << ','
                     << result.prediction_probabilities[index] << ','
                     << result.calibrated_prediction_probabilities[index] << '\n';
     }
+    predictions.close();
+    if (!predictions) throw std::runtime_error{"Could not finish writing OOS predictions"};
+
+    std::string feature_order;
+    for (const auto& name : result.feature_names) {
+        feature_order += name;
+        feature_order.push_back('\n');
+    }
+    const bool embedding_features_included = std::ranges::any_of(
+        result.feature_names, [](const auto& name) { return name.starts_with("embedding_"); });
+    const auto schema_version = result.feature_subset == "combined"
+        ? (embedding_features_included ? "xlk-combined-features-v2" : "xlk-logits-only-combined-features-v3")
+        : result.feature_subset == "logits-only" ? "xlk-news-logits-only-features-v3"
+        : result.feature_subset == "market" ? "xlk-market-features-v1"
+        : result.feature_subset == "class-prior" ? "class-prior-v1"
+        : result.feature_subset;
+    const bool finbert_features_used = result.feature_subset == "combined" ||
+                                       result.feature_subset == "logits-only";
+    const auto finbert_version = !finbert_features_used ? "not_used"
+        : std::getenv("ARRAKIS_FINBERT_VERSION") == nullptr
+        ? "finbert-v1" : std::getenv("ARRAKIS_FINBERT_VERSION");
+    const auto tokenizer_version = !finbert_features_used ? "not_used"
+        : std::getenv("ARRAKIS_FINBERT_TOKENIZER_VERSION") == nullptr
+        ? "finbert-tokenizer-v1" : std::getenv("ARRAKIS_FINBERT_TOKENIZER_VERSION");
+    auto dataset_manifest_path = dataset_path;
+    dataset_manifest_path += ".manifest.json";
 
     std::ofstream output{output_path};
     if (!output) throw std::runtime_error{"Could not write monthly evaluation"};
@@ -1684,8 +1793,69 @@ void write_monthly_evaluation(
            << "{\n"
            << "  \"protocol\": {\n"
            << "    \"dataset_path\": \"" << dataset_path.string() << "\",\n"
+           << "    \"dataset_sha256\": \"" << sha256_file(dataset_path) << "\",\n"
+           << "    \"symbol\": \"" << options.symbol << "\",\n"
+           << "    \"feature_dataset_path\": \"" << dataset_path.string() << "\",\n"
+           << "    \"feature_dataset_sha256\": \"" << sha256_file(dataset_path) << "\",\n"
+           << "    \"target_source_mode\": \""
+           << (alternative_target_spec(options.target).has_value()
+                   ? "rebuilt_from_market_data" : "input_dataset")
+           << "\",\n"
+           << "    \"target_market_data\": ";
+    if (!options.market_data.empty()) {
+        output << "{\"path\": \"" << options.market_data.string()
+               << "\", \"sha256\": \"" << sha256_file(options.market_data) << "\"},\n";
+    } else {
+        output << "null,\n";
+    }
+    output
+           << "    \"feature_dataset_manifest\": ";
+    if (std::filesystem::exists(dataset_manifest_path)) {
+        output << "{\"path\": \"" << dataset_manifest_path.string() << "\", \"sha256\": \""
+               << sha256_file(dataset_manifest_path) << "\"},\n";
+    } else {
+        output << "null,\n";
+    }
+    output << "    \"held_out_predictions_path\": \"" << predictions_path.string() << "\",\n"
+           << "    \"held_out_predictions_sha256\": \"" << sha256_file(predictions_path) << "\",\n"
            << "    \"feature_subset\": \"" << result.feature_subset << "\",\n"
+           << "    \"feature_schema_version\": \"" << schema_version << "\",\n"
+           << "    \"feature_schema_sha256\": \"" << sha256_text(feature_order) << "\",\n"
+           << "    \"feature_order\": [";
+    for (std::size_t index = 0; index < result.feature_names.size(); ++index) {
+        output << '"' << result.feature_names[index] << '"'
+               << (index + 1U == result.feature_names.size() ? "],\n" : ", ");
+    }
+    if (result.feature_names.empty()) output << "],\n";
+    output << "    \"model_type\": \"xgboost_binary_classifier\",\n"
+           << "    \"finbert_version\": \"" << finbert_version << "\",\n"
+           << "    \"tokenizer_version\": \"" << tokenizer_version << "\",\n"
+           << "    \"aggregation_version\": \""
+           << (finbert_features_used ? arrakis::news::kFinbertDailyAggregationVersion : "not_applicable") << "\",\n"
+           << "    \"finbert_model_sha256\": \""
+           << (std::getenv("ARRAKIS_FINBERT_MODEL_SHA256") == nullptr ? "" : std::getenv("ARRAKIS_FINBERT_MODEL_SHA256")) << "\",\n"
+           << "    \"tokenizer_sha256\": \""
+           << (std::getenv("ARRAKIS_FINBERT_TOKENIZER_SHA256") == nullptr ? "" : std::getenv("ARRAKIS_FINBERT_TOKENIZER_SHA256")) << "\",\n"
+           << "    \"embedding_features_included\": " << (embedding_features_included ? "true" : "false") << ",\n"
+           << "    \"classification_threshold\": 0.5,\n"
+           << "    \"xgboost\": {\"eta\": " << options.hyperparameters.eta
+           << ", \"max_depth\": " << options.hyperparameters.max_depth
+           << ", \"min_child_weight\": " << options.hyperparameters.min_child_weight
+           << ", \"subsample\": " << options.hyperparameters.subsample
+           << ", \"colsample_bytree\": " << options.hyperparameters.colsample_bytree
+           << ", \"lambda\": " << options.hyperparameters.lambda
+           << ", \"alpha\": " << options.hyperparameters.alpha
+           << ", \"seed\": " << options.hyperparameters.seed
+           << ", \"maximum_rounds\": " << options.rounds
+           << ", \"early_stopping_rounds\": " << options.early_stopping_rounds << "},\n"
            << "    \"target\": \"" << options.target << "\",\n"
+           << "    \"target_definition\": \""
+           << (options.target == "forward_return_1d_open_to_close_up"
+                   ? "next session close divided by next session open minus one is positive"
+                   : options.target == "target_next_close_up"
+                   ? "close[t+1] exceeds close[t]"
+                   : "alternative target derived by the C++ trainer")
+           << "\",\n"
            << "    \"outer_test_policy\": \"successive calendar-month windows from year two\",\n"
            << "    \"validation_policy\": \"trailing six calendar months\",\n"
            << "    \"purge_sessions\": " << options.purge_sessions << ",\n"
@@ -1694,7 +1864,13 @@ void write_monthly_evaluation(
            << "    \"test_month_end\": \"" << options.test_month_end << "\",\n"
            << "    \"train_window_months\": " << options.train_window_months << ",\n"
            << "    \"calibration\": \"fold-local Platt fit on the trailing validation window;"
-              " outer test remains untouched\",\n"
+              " the same window selects early-stopping iteration and fits calibration; outer test remains untouched\",\n"
+           << "    \"calibration_fit\": \"Newton logistic fit on logit-clamped validation probabilities; 25 iterations maximum;"
+              " gradient stop 1e-7; intercept clamp [-2,2], slope clamp [0.75,1.25];"
+              " transform clamps probabilities [1e-6,1-1e-6] and linear score [-30,30]\",\n"
+           << "    \"calibration_reload_verification\": \"persisted booster reloaded; calibration coefficients reapplied;"
+              " maximum absolute probability delta <= 1e-7; independent post-write verification is in companion artifact\",\n"
+           << "    \"artifact_verification_path\": \"" << output_path.string() << ".verification.json\",\n"
            << "    \"execution_policy\": \"evaluation predictions are saved; strategy execution is next-session open\"\n"
            << "  },\n"
            << "  \"windows\": [\n";
@@ -1713,6 +1889,20 @@ void write_monthly_evaluation(
                << "      \"test_rows\": " << window.test_rows << ",\n"
                << "      \"purged_before_validation_and_test\": " << options.purge_sessions << ",\n"
                << "      \"selected_best_iteration\": " << window.selected_best_iteration << ",\n"
+               << "      \"platt_calibrator\": {\"intercept\": " << std::setprecision(17)
+               << window.platt_intercept << ", \"slope\": " << window.platt_slope
+               << ", \"fit_source\": \"trailing_validation_window\"},\n"
+               << std::setprecision(6)
+               << "      \"reload_probability_max_abs_delta\": "
+               << window.max_reload_probability_delta << ",\n"
+               << "      \"model_path\": ";
+        if (window.model_path.empty()) {
+            output << "null,\n      \"model_sha256\": null,\n";
+        } else {
+            output << boost::json::serialize(window.model_path) << ",\n      \"model_sha256\": \""
+                   << sha256_file(window.model_path) << "\",\n";
+        }
+        output
                << "      \"validation\": ";
         write_optional_metric_object(output, window.validation_metrics, "        ");
         output << ",\n      \"test\": ";
@@ -1736,6 +1926,138 @@ void write_monthly_evaluation(
         "  "
     );
     output << "\n}\n";
+    output.close();
+    if (!output) throw std::runtime_error{"Could not finish writing monthly evaluation"};
+    if (std::ranges::any_of(result.windows, [](const MonthlyWindowResult& window) {
+            return !window.model_path.empty();
+        })) {
+        auto verification_path = output_path;
+        verification_path += ".verification.json";
+        verify_saved_monthly_artifacts(output_path, predictions_path, verification_path, dataset);
+    }
+}
+
+void verify_saved_monthly_artifacts(
+    const std::filesystem::path& evaluation_path,
+    const std::filesystem::path& predictions_path,
+    const std::filesystem::path& verification_path,
+    const arrakis::model::Dataset& dataset
+) {
+    std::ifstream evaluation_file(evaluation_path, std::ios::binary);
+    if (!evaluation_file) throw std::runtime_error{"Could not reopen serialized monthly evaluation"};
+    const std::string evaluation_text((std::istreambuf_iterator<char>(evaluation_file)),
+                                      std::istreambuf_iterator<char>());
+    const auto evaluation = boost::json::parse(evaluation_text).as_object();
+    const auto& serialized_windows = evaluation.at("windows").as_array();
+
+    std::ifstream predictions_file(predictions_path);
+    if (!predictions_file) throw std::runtime_error{"Could not reopen serialized held-out predictions"};
+    std::string line;
+    if (!std::getline(predictions_file, line)) throw std::runtime_error{"Held-out predictions are empty"};
+    struct Prediction final { float label{}; float probability{}; float calibrated{}; };
+    std::unordered_map<std::string, Prediction> saved_predictions;
+    while (std::getline(predictions_file, line)) {
+        std::array<std::string, 5> cells;
+        std::size_t start = 0;
+        for (std::size_t index = 0; index < cells.size(); ++index) {
+            const auto delimiter = line.find(',', start);
+            const auto end = delimiter == std::string::npos ? line.size() : delimiter;
+            cells[index] = line.substr(start, end - start);
+            start = end + 1U;
+        }
+        if (cells[1].empty() || saved_predictions.contains(cells[1]))
+            throw std::runtime_error{"Held-out prediction dates are empty or duplicated"};
+        const Prediction prediction{
+            .label = std::stof(cells[2]), .probability = std::stof(cells[3]),
+            .calibrated = std::stof(cells[4])};
+        if (!std::isfinite(prediction.label) || (prediction.label != 0.0F && prediction.label != 1.0F) ||
+            !std::isfinite(prediction.probability) || prediction.probability < 0.0F || prediction.probability > 1.0F ||
+            !std::isfinite(prediction.calibrated) || prediction.calibrated < 0.0F || prediction.calibrated > 1.0F)
+            throw std::runtime_error{"Held-out prediction CSV contains non-finite or out-of-range labels/probabilities"};
+        saved_predictions.emplace(cells[1], prediction);
+    }
+
+    const auto month_ranges = build_month_ranges(dataset);
+    std::size_t folds_verified = 0;
+    std::size_t rows_verified = 0;
+    double max_probability_delta = 0.0;
+    double max_calibrated_delta = 0.0;
+    constexpr double kTolerance = 1.0e-7;
+    for (const auto& serialized : serialized_windows) {
+        const auto& window = serialized.as_object();
+        const auto model_it = window.find("model_path");
+        if (model_it == window.end() || model_it->value().is_null()) continue;
+        const std::string month(window.at("test_month").as_string());
+        const std::filesystem::path model_path(std::string(window.at("model_path").as_string()));
+        const std::string model_hash(window.at("model_sha256").as_string());
+        if (sha256_file(model_path) != model_hash)
+            throw std::runtime_error{"Saved monthly booster checksum differs from serialized manifest"};
+        const auto range = std::ranges::find(month_ranges, month, &MonthRange::key);
+        if (range == month_ranges.end()) throw std::runtime_error{"Saved test month is absent from the input dataset"};
+        const auto test_dataset = arrakis::model::row_slice(dataset, range->begin, range->end);
+        if (test_dataset.dates.front() != window.at("test_start").as_string() ||
+            test_dataset.dates.back() != window.at("test_end").as_string())
+            throw std::runtime_error{"Saved test date range differs from reconstructed dataset range"};
+        const DMatrix test_matrix(test_dataset);
+        const std::vector<DMatrixHandle> cache{test_matrix.get()};
+        Booster booster(cache);
+        booster.load(model_path);
+        const auto reloaded_probabilities = booster.predict(test_matrix.get());
+        const auto& calibrator_json = window.at("platt_calibrator").as_object();
+        const PlattCalibrator calibrator{
+            .intercept = calibrator_json.at("intercept").as_double(),
+            .slope = calibrator_json.at("slope").as_double()};
+        if (!std::isfinite(calibrator.intercept) || !std::isfinite(calibrator.slope) ||
+            calibrator.intercept < -2.0 || calibrator.intercept > 2.0 ||
+            calibrator.slope < 0.75 || calibrator.slope > 1.25)
+            throw std::runtime_error{"Serialized Platt coefficients are invalid or outside the bounded fit contract"};
+        const auto calibrated_probabilities = apply_platt_calibrator(calibrator, reloaded_probabilities);
+        if (reloaded_probabilities.size() != test_dataset.row_count() ||
+            calibrated_probabilities.size() != test_dataset.row_count())
+            throw std::runtime_error{"Reloaded monthly model prediction count differs from test rows"};
+        for (std::size_t index = 0; index < test_dataset.row_count(); ++index) {
+            const auto found = saved_predictions.find(test_dataset.dates[index]);
+            if (found == saved_predictions.end())
+                throw std::runtime_error{"Serialized prediction CSV is missing a reconstructed test date"};
+            if (!std::isfinite(test_dataset.labels[index]) ||
+                std::abs(static_cast<double>(found->second.label) - test_dataset.labels[index]) > 1.0e-7)
+                throw std::runtime_error{"Serialized held-out label differs from source feature dataset"};
+            if (!std::isfinite(reloaded_probabilities[index]) || !std::isfinite(calibrated_probabilities[index]))
+                throw std::runtime_error{"Reloaded model produced a non-finite held-out probability"};
+            const auto raw_delta = std::abs(static_cast<double>(found->second.probability) -
+                                            static_cast<double>(reloaded_probabilities[index]));
+            const auto calibrated_delta = std::abs(static_cast<double>(found->second.calibrated) -
+                                                   static_cast<double>(calibrated_probabilities[index]));
+            max_probability_delta = std::max(max_probability_delta, raw_delta);
+            max_calibrated_delta = std::max(max_calibrated_delta, calibrated_delta);
+            if (raw_delta > kTolerance || calibrated_delta > kTolerance)
+                throw std::runtime_error{"Persisted booster plus JSON Platt coefficients do not reproduce held-out probabilities"};
+            ++rows_verified;
+        }
+        ++folds_verified;
+    }
+    if (folds_verified == 0U || rows_verified == 0U)
+        throw std::runtime_error{"No saved monthly booster artifacts were available for independent verification"};
+    if (saved_predictions.size() != rows_verified)
+        throw std::runtime_error{"Serialized prediction CSV contains extra rows without a reconstructed model fold"};
+
+    if (verification_path.has_parent_path())
+        std::filesystem::create_directories(verification_path.parent_path());
+    std::ofstream verification(verification_path);
+    if (!verification) throw std::runtime_error{"Could not write saved artifact verification"};
+    verification << std::setprecision(17)
+        << "{\n  \"status\": \"passed\",\n"
+        << "  \"source_evaluation_sha256\": \"" << sha256_file(evaluation_path) << "\",\n"
+        << "  \"source_predictions_sha256\": \"" << sha256_file(predictions_path) << "\",\n"
+        << "  \"folds_verified\": " << folds_verified << ",\n"
+        << "  \"rows_verified\": " << rows_verified << ",\n"
+        << "  \"maximum_absolute_probability_delta\": " << max_probability_delta << ",\n"
+        << "  \"maximum_absolute_calibrated_probability_delta\": " << max_calibrated_delta << ",\n"
+        << "  \"tolerance\": " << kTolerance << ",\n"
+        << "  \"verification\": \"reloaded each saved booster, test range reconstructed from source dataset,"
+           " Platt coefficients parsed from serialized evaluation JSON, probabilities compared to serialized held-out CSV\"\n}\n";
+    verification.close();
+    if (!verification) throw std::runtime_error{"Could not finish saved artifact verification"};
 }
 
 void print_monthly_result(const MonthlyEvaluationResult& result) {
@@ -1976,12 +2298,15 @@ void run_walk_forward(const Options& options) {
 }
 
 void run_monthly_walk_forward(const Options& options) {
+    if (!options.monthly_save_models_dir.empty()) {
+        std::filesystem::create_directories(options.monthly_save_models_dir);
+    }
     auto dataset = load_target_dataset(options);
     dataset = add_requested_features(std::move(dataset), options);
     dataset = select_feature_subset(dataset, options.feature_subset);
     const auto result = run_monthly_evaluation(dataset, options, false);
     write_monthly_evaluation(
-        options.monthly_walk_forward_output, options.input, options, result
+        options.monthly_walk_forward_output, options.input, options, result, dataset
     );
     print_monthly_result(result);
     std::cout << "Wrote monthly walk-forward results to "
@@ -2113,7 +2438,8 @@ void run_ablation(const Options& options) {
             profile_options.monthly_walk_forward_output,
             options.input,
             profile_options,
-            result
+            result,
+            profile_dataset
         );
         print_monthly_result(result);
         results.push_back(std::move(result));
@@ -2428,6 +2754,12 @@ void write_manifest(
         dataset.feature_names,
         [](const auto& name) { return name.starts_with("embedding_"); }
     );
+    std::string feature_order;
+    for (const auto& name : dataset.feature_names) {
+        feature_order += name;
+        feature_order.push_back('\n');
+    }
+    const auto feature_schema_sha256 = sha256_text(feature_order);
     const std::string default_schema = options.feature_subset == "market"
                                            ? "market-features-v1"
                                            : options.feature_subset == "logits-only"
@@ -2505,6 +2837,7 @@ void write_manifest(
            << "\",\n"
            << "  \"aggregation_version\": \"" << default_schema << "\",\n"
            << "  \"feature_schema_hash\": \"" << schema_hash << "\",\n"
+           << "  \"feature_schema_sha256\": \"" << feature_schema_sha256 << "\",\n"
            << "  \"dataset_path\": \"" << recorded_dataset_path.string() << "\",\n"
            << "  \"dataset_sha256\": \"" << sha256_file(dataset_path) << "\",\n"
            << "  \"target_market_data\": \"" << options.market_data.string() << "\",\n"

@@ -40,6 +40,7 @@ struct Article final {
     std::string sector;
     std::string symbol;
     std::string headline;
+    std::size_t occurrence_index{};
 };
 
 struct ScanResult final {
@@ -51,7 +52,27 @@ struct ScanResult final {
     std::size_t unique_model_inputs{};
     std::set<std::string> eligible_dates;
     std::set<std::string> eligible_sectors;
+    std::vector<bool> selected_occurrences;
 };
+
+constexpr std::array<std::string_view, 11> kSectors{
+    "XLB", "XLC", "XLE", "XLF", "XLI", "XLK", "XLP", "XLRE", "XLU", "XLV", "XLY"
+};
+
+[[nodiscard]] std::vector<std::size_t> evenly_spaced_indices(
+    const std::size_t size,
+    const std::size_t cap
+) {
+    const auto count = std::min(size, cap);
+    std::vector<std::size_t> indices;
+    indices.reserve(count);
+    if (count == 0U) return indices;
+    if (count == 1U) return {0U};
+    for (std::size_t i = 0; i < count; ++i) {
+        indices.push_back(i * (size - 1U) / (count - 1U));
+    }
+    return indices;
+}
 
 struct ShardConfig final {
     std::size_t index{};
@@ -88,6 +109,14 @@ struct ShardConfig final {
         throw std::invalid_argument{"ARRAKIS_FINBERT_CACHE_BATCH_SIZE must be in [1,1024]"};
     }
     return parsed;
+}
+
+[[nodiscard]] std::size_t configured_input_limit() {
+    const auto* value = std::getenv("ARRAKIS_FINBERT_CACHE_LIMIT");
+    if (value == nullptr || *value == '\0') return 1000U;
+    const std::string_view text{value};
+    if (text == "none" || text == "unlimited") return 0U;
+    return static_cast<std::size_t>(std::stoull(value));
 }
 
 [[nodiscard]] std::vector<std::string> read_record(std::istream& input) {
@@ -158,7 +187,8 @@ struct ShardConfig final {
 
     ScanResult result;
     std::unordered_set<std::string> seen_hashes;
-    std::unordered_set<std::string> seen_inputs;
+    std::array<std::vector<Article>, kSectors.size()> sector_inputs;
+    std::unordered_set<std::string> all_inputs;
     while (true) {
         const auto fields = read_record(input);
         if (fields.empty()) break;
@@ -190,16 +220,31 @@ struct ShardConfig final {
             .sector = sector,
             .symbol = symbol,
             .headline = headline,
+            .occurrence_index = result.occurrences.size(),
         };
         result.occurrences.push_back(article);
+        result.selected_occurrences.push_back(false);
         result.eligible_dates.insert(date);
         result.eligible_sectors.insert(sector);
         if (seen_hashes.insert(hash).second) ++result.unique_content_hashes;
-        if (seen_inputs.insert(article.input_hash).second) {
-            ++result.unique_model_inputs;
-            if (belongs_to_shard(article.input_hash, shard) &&
-                (limit == 0 || result.selected.size() < limit)) {
-                result.selected.push_back(std::move(article));
+        if (all_inputs.insert(article.input_hash).second) ++result.unique_model_inputs;
+        const auto sector_it = std::ranges::find(kSectors, std::string_view{sector});
+        if (sector_it == kSectors.end()) continue;
+        const auto sector_position = static_cast<std::size_t>(std::distance(kSectors.begin(), sector_it));
+        sector_inputs[sector_position].push_back(std::move(article));
+    }
+    std::unordered_set<std::string> selected_hashes;
+    for (const auto& inputs : sector_inputs) {
+        const auto indices = limit == 0U
+                                 ? evenly_spaced_indices(inputs.size(), inputs.size())
+                                 : evenly_spaced_indices(inputs.size(), limit);
+        for (const auto index : indices) {
+            const auto& article = inputs[index];
+            if (belongs_to_shard(article.input_hash, shard) && selected_hashes.insert(article.input_hash).second) {
+                result.selected.push_back(article);
+            }
+            if (belongs_to_shard(article.input_hash, shard)) {
+                result.selected_occurrences[article.occurrence_index] = true;
             }
         }
     }
@@ -239,14 +284,17 @@ struct ShardConfig final {
 
 void write_occurrences(
     const std::filesystem::path& path,
-    const std::vector<Article>& occurrences
+    const std::vector<Article>& occurrences,
+    const std::vector<bool>& selected_occurrences
 ) {
     std::ofstream output{path};
     if (!output) throw std::runtime_error{"Could not write sector article occurrences"};
-    output << "content_hash,input_hash,published_at_utc,trading_date,sector,symbol\n";
-    for (const auto& article : occurrences) {
+    output << "content_hash,input_hash,published_at_utc,trading_date,sector,symbol,selected_for_inference\n";
+    for (std::size_t i = 0; i < occurrences.size(); ++i) {
+        const auto& article = occurrences[i];
         output << article.hash << ',' << article.input_hash << ',' << article.published_at_utc << ','
-               << article.trading_date << ',' << article.sector << ',' << article.symbol << '\n';
+               << article.trading_date << ',' << article.sector << ',' << article.symbol << ','
+               << (i < selected_occurrences.size() && selected_occurrences[i] ? "true" : "false") << '\n';
     }
 }
 
@@ -259,6 +307,7 @@ void write_manifest(
     const std::string_view to_date,
     const ScanResult& scan,
     const std::size_t batch_size,
+    const std::size_t limit,
     const ShardConfig shard,
     const std::size_t completed_rows,
     const std::size_t failures,
@@ -280,6 +329,13 @@ void write_manifest(
            << "  \"sentiment_dimensions\": 4,\n"
            << "  \"sentiment_layout\": \"positive_probability,negative_probability,neutral_probability,sentiment_score\",\n"
            << "  \"batch_size\": " << batch_size << ",\n"
+           << "  \"input_limit_per_cache_run\": " << limit << ",\n"
+           << "  \"input_sampling\": \""
+           << (limit == 0U ? "all_unique_model_inputs" : "deterministic_evenly_spaced_per_sector")
+           << "\",\n"
+           << "  \"input_sampling_detail\": \""
+           << (limit == 0U ? "all_eligible_occurrences" : "evenly_spaced_article_rows_per_sector_then_deduplicated_by_exact_token_input")
+           << "\",\n"
            << "  \"shard_index\": " << shard.index << ",\n"
            << "  \"shard_count\": " << shard.count << ",\n"
            << "  \"rows_read\": " << scan.rows_read << ",\n"
@@ -301,12 +357,18 @@ int main(int argc, char** argv) {
     try {
         if (argc < 3 || argc > 7) {
             std::cout << "Usage: arrakis-build-sector-finbert-embedding-cache <sector-news.csv> "
-                         "<cache-dir> [limit] [from-date] [to-date]\n";
+                         "<cache-dir> [limit|none] [from-date] [to-date]\n"
+                         "       limit defaults to ARRAKIS_FINBERT_CACHE_LIMIT or 1000; 0/none is unlimited\n";
             return 0;
         }
         const auto input_path = std::filesystem::path{argv[1]};
         const auto cache_dir = std::filesystem::path{argv[2]};
-        const auto limit = argc >= 4 ? static_cast<std::size_t>(std::stoull(argv[3])) : 1000U;
+        const auto limit = argc >= 4
+                               ? (std::string_view{argv[3]} == "none" ||
+                                          std::string_view{argv[3]} == "unlimited"
+                                      ? 0U
+                                      : static_cast<std::size_t>(std::stoull(argv[3])))
+                               : configured_input_limit();
         const auto from_date = argc >= 5 ? std::string{argv[4]} : std::string{"2019-01-01"};
         const auto to_date = argc >= 6 ? std::string{argv[5]} : std::string{"2023-12-31"};
         const auto batch_size = configured_batch_size();
@@ -348,7 +410,7 @@ int main(int argc, char** argv) {
         } else if (completed_rows != 0) {
             throw std::runtime_error{"Sector embedding index exists without sentiment matrix"};
         }
-        write_occurrences(occurrence_path, scan.occurrences);
+        write_occurrences(occurrence_path, scan.occurrences, scan.selected_occurrences);
         if (!std::filesystem::exists(index_path)) {
             std::ofstream header{index_path};
             header << "row,input_hash\n";
@@ -406,7 +468,7 @@ int main(int argc, char** argv) {
             ).count();
             write_manifest(
                 manifest_path, input_path, model_path, vocab_path, from_date, to_date,
-                scan, batch_size, shard, completed_rows, failures, elapsed
+                scan, batch_size, limit, shard, completed_rows, failures, elapsed
             );
             std::cout << "completed=" << completed_rows << '/' << scan.selected.size()
                       << " elapsed_seconds=" << elapsed << '\n';
@@ -416,7 +478,7 @@ int main(int argc, char** argv) {
         ).count();
         write_manifest(
             manifest_path, input_path, model_path, vocab_path, from_date, to_date, scan,
-            batch_size, shard, completed_rows, failures, elapsed
+            batch_size, limit, shard, completed_rows, failures, elapsed
         );
         std::cout << "unique_content_hashes=" << scan.unique_content_hashes
                   << " unique_model_inputs=" << scan.unique_model_inputs

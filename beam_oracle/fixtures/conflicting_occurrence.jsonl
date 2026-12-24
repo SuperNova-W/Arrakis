@@ -1,0 +1,2 @@
+{"type":"trade","occurrence_id":"conflict:0:0","symbol":"XLK","event_id":"candidate-a","event_time_ms":10000,"receive_monotonic_ns":100000000,"price":100.0,"volume":2.0}
+{"type":"trade","occurrence_id":"conflict:0:0","symbol":"XLK","event_id":"candidate-a","event_time_ms":10000,"receive_monotonic_ns":200000000,"price":101.0,"volume":2.0}

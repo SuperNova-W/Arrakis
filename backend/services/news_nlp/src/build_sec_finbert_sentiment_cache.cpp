@@ -209,6 +209,7 @@ int main(const int argc, char** argv) {
                 .article_id = row[article_id], .trading_date = row[trading_date], .sector = row[sector],
                 .symbol = row[symbol], .form = row[form],
                 .text = body,
+                .input_hash = {},
             };
             articles.push_back(std::move(article));
         }

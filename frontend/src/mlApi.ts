@@ -1,21 +1,12 @@
 import { useEffect, useState } from 'react'
 
-// Per-ETF research documents are produced by the hourly GitHub Actions pipeline
-// (.github/workflows/hourly-signal.yml) and stored in Supabase. The browser
-// reads them back directly through the `public_research_signal_latest` view
-// using the anon key -- there is no always-on backend, and the whole deployment
-// costs $0/month. See backend/docs/zero-cost-deployment.md.
-//
-// Plain fetch against PostgREST rather than @supabase/supabase-js: this is a
-// single filtered GET against one read-only view, and the client library would
-// add a dependency (and bundle weight) for auth, realtime and storage features
-// that are not used here. The REST shape below is stable PostgREST.
-//
-// The anon key is a public, publishable credential -- it is safe in the bundle
-// precisely because the surface it can reach is exactly the two views granted
-// in migrations/V009__create_research_signal_surface.sql, and nothing else.
+// Local Compose builds point this client at the C++ market API. Hosted builds
+// can omit that setting and read the published research view from Supabase.
+// Plain fetch keeps both read paths small and makes the local API's versioned
+// response contract explicit.
 const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL ?? '').trim().replace(/\/$/, '')
 const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim()
+const MARKET_API_BASE_URL = (import.meta.env.VITE_MARKET_API_BASE_URL ?? '').trim().replace(/\/$/, '')
 
 export type MlErrorCode = 'MODEL_UNAVAILABLE' | 'NO_VALIDATED_MODEL' | 'FEATURE_SCHEMA_MISMATCH' | 'ML_DATABASE_UNAVAILABLE' | 'FEATURES_UNAVAILABLE' | 'INVALID_DATE' | 'NOT_CONFIGURED' | 'NETWORK_ERROR' | 'UNKNOWN'
 
@@ -35,6 +26,8 @@ export interface MlPrediction {
   direction: 'Bullish' | 'Neutral' | 'Bearish' | string
   probability_positive_return: number
   threshold: number
+  /** Absolute distance from the decision threshold; it is not calibrated confidence. */
+  uncalibrated_signal_strength?: number
   model_id: string
 }
 
@@ -48,6 +41,20 @@ export interface MlArticle {
   positive_probability: number
   neutral_probability: number
   negative_probability: number
+  entities?: string[]
+  themes?: MlArticleTheme[]
+}
+
+export interface MlArticleTheme {
+  theme: string
+  label: string
+  matched_terms: string[]
+}
+
+export interface MlSupportingTheme extends MlArticleTheme {
+  article_count: number
+  article_ids: string[]
+  mean_sentiment_score: number
 }
 
 export interface MlFeatureSnapshot {
@@ -62,6 +69,12 @@ export interface MlPredictionError {
   http_status: number
 }
 
+export interface MlAffectedHolding {
+  symbol: string
+  weight_percent: number
+  article_ids: string[]
+}
+
 export interface MlPayload {
   symbol: string
   date: string
@@ -72,6 +85,19 @@ export interface MlPayload {
   prediction?: MlPrediction
   prediction_error?: MlPredictionError | null
   dominant_themes?: string[]
+  supporting_themes?: MlSupportingTheme[]
+  theme_methodology_version?: string
+  theme_coverage_status?: string
+  mentioned_companies?: string[]
+  affected_holdings?: {
+    status: string
+    effective_from?: string
+    available_from?: string
+    last_effective_from?: string
+    last_available_from?: string
+    symbol_mapping_complete?: boolean
+    items: MlAffectedHolding[]
+  }
   articles: MlArticle[]
   features?: MlFeatureSnapshot
   research_only_disclaimer: string
@@ -128,9 +154,50 @@ interface SignalRow {
   document: MlPayload
 }
 
+function hasValidSignalStrength(prediction: MlPrediction) {
+  const strength = prediction.uncalibrated_signal_strength
+  return strength == null || (
+    Number.isFinite(strength) && strength >= 0 && strength <= 1 &&
+    Number.isFinite(prediction.threshold) &&
+    Math.abs(strength - Math.abs(prediction.probability_positive_return - prediction.threshold)) <= 1e-12
+  )
+}
+
 async function fetchDocument(date: string, symbol: string, signal: AbortSignal, latest: boolean): Promise<MlPayload> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     throw new MlApiError('Date must be formatted YYYY-MM-DD.', 'INVALID_DATE')
+  }
+  if (MARKET_API_BASE_URL) {
+    const query = new URLSearchParams({ date })
+    if (latest) query.set('latest', 'true')
+    const response = await fetch(
+      `${MARKET_API_BASE_URL}/etfs/${encodeURIComponent(symbol)}/insights?${query}`,
+      { signal, headers: { Accept: 'application/json' }, cache: 'no-cache' },
+    )
+    const payload = await response.json().catch(() => null) as (MlPayload & {
+      error?: { code?: string; message?: string }
+    }) | null
+    if (!response.ok) {
+      throw new MlApiError(
+        payload?.error?.message ?? `The market API returned HTTP ${response.status}.`,
+        asErrorCode(payload?.error?.code),
+        response.status,
+      )
+    }
+    const document = payload
+    if (!document || document.symbol !== symbol || !/^\d{4}-\d{2}-\d{2}$/.test(document.date) ||
+        (latest ? document.date > date : document.date !== date) ||
+        typeof document.feature_schema_hash !== 'string' || !Array.isArray(document.articles)) {
+      throw new MlApiError('The market API returned a malformed research document.', 'FEATURES_UNAVAILABLE', response.status)
+    }
+    if (document.prediction && ((document.model_validated !== true && document.prediction_status !== 'experimental') ||
+        !Number.isFinite(document.prediction.probability_positive_return) ||
+        document.prediction.probability_positive_return < 0 || document.prediction.probability_positive_return > 1 ||
+        !hasValidSignalStrength(document.prediction) ||
+        !['Bullish', 'Neutral', 'Bearish'].includes(document.prediction.direction))) {
+      throw new MlApiError('The market API forecast could not be verified.', 'MODEL_UNAVAILABLE')
+    }
+    return { ...document, articles: document.articles ?? [] }
   }
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     throw new MlApiError(
@@ -184,6 +251,7 @@ async function fetchDocument(date: string, symbol: string, signal: AbortSignal, 
   if (document.prediction && ((row.model_validated !== true && document.prediction_status !== 'experimental') ||
       !Number.isFinite(document.prediction.probability_positive_return) ||
       document.prediction.probability_positive_return < 0 || document.prediction.probability_positive_return > 1 ||
+      !hasValidSignalStrength(document.prediction) ||
       !['Bullish', 'Neutral', 'Bearish'].includes(document.prediction.direction))) {
     throw new MlApiError('The published forecast could not be verified.', 'MODEL_UNAVAILABLE')
   }

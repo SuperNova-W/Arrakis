@@ -1,3 +1,17 @@
 node_modules/
 dist/
 *.tsbuildinfo
+
+# Private market captures and local high-volume diagnostic artifacts.
+/captures/
+/data/captures/
+/bench/build*/
+/bench/results/**/samples.json
+/bench/results/**/perf.data*
+/bench/results/**/perf-script.txt
+/bench/results/**/stacks.folded
+
+# Downloaded, checksum-pinned TLA+ model checker binary.
+/formal/tools/tla2tools.jar
+/formal/states/
+/formal/*_TTrace_*.tla

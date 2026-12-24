@@ -13,4 +13,13 @@ message TradeEvent {
   int64 received_timestamp_unix_ms = 6;
   string source = 7;
   repeated string trade_conditions = 8;
+  string source_occurrence_id = 9;
+  string legacy_content_event_id = 10;
+  string load_source = 11;
+  double replay_factor = 12;
+  int64 capture_receive_timestamp_unix_ms = 13;
+  int64 replay_started_at_unix_ms = 14;
+  int64 replay_offset_ns = 15;
+  uint64 source_receive_monotonic_ns = 16;
+  string source_clock_domain = 17;
 }

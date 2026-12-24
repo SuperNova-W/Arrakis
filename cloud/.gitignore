@@ -1,0 +1,4 @@
+build/
+*.estimate.json
+*.job.json
+*.log

@@ -24,10 +24,17 @@ struct IngestionConfig {
 
 struct BarConfig {
     std::string input_topic{"market.raw.trades"};
+    std::string dead_letter_topic{"dead-letter.events"};
+    std::string late_trade_topic{"market.late.trades"};
+    std::string one_minute_topic{"market.bars.1m"};
+    std::string five_minute_topic{"market.bars.5m"};
     std::string consumer_group{"bar-aggregation-v1"};
+    std::string universe_config{"etf_universe.json"};
+    std::vector<std::string> allowed_symbols;
     std::int64_t bar_interval_seconds{60};
     std::int64_t allowed_lateness_seconds{5};
     std::size_t deduplication_window_minutes{10};
+    std::size_t maximum_deduplication_entries{1000000};
     std::uint16_t metrics_port{9102};
 };
 

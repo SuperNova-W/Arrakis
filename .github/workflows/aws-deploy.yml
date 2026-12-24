@@ -1,0 +1,139 @@
+name: AWS deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      aws_region:
+        description: AWS region from the Terraform deployment.
+        required: true
+        default: us-east-1
+      role_arn:
+        description: github_deploy_role_arn Terraform output.
+        required: true
+        type: string
+      instance_id:
+        description: instance_id Terraform output.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arrakis-aws-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build, publish, and deploy immutable images
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ inputs.aws_region }}
+      FINNHUB_API_KEY: ${{ secrets.VITE_FINNHUB_API_KEY }}
+      TWELVE_DATA_API_KEY: ${{ secrets.VITE_TWELVE_DATA_API_KEY }}
+      SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+
+    steps:
+      - name: Check out deployment source
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Configure short-lived AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ inputs.role_arn }}
+          aws-region: ${{ inputs.aws_region }}
+          role-session-name: arrakis-github-deploy
+
+      - name: Sign in to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Fetch and verify pinned FinBERT files
+        working-directory: backend
+        env:
+          ARRAKIS_FINBERT_MODEL_URL: ${{ secrets.ARRAKIS_FINBERT_MODEL_URL }}
+          ARRAKIS_FINBERT_VOCAB_URL: ${{ secrets.ARRAKIS_FINBERT_VOCAB_URL }}
+          ARRAKIS_FINBERT_POOLED_MODEL_URL: ${{ secrets.ARRAKIS_FINBERT_POOLED_MODEL_URL }}
+        run: |
+          set -euo pipefail
+          : "${ARRAKIS_FINBERT_POOLED_MODEL_URL:?Set ARRAKIS_FINBERT_POOLED_MODEL_URL to the pinned pooled-embedding artifact}"
+          ./scripts/fetch_finbert_model.sh
+          ./scripts/verify_news_model.sh
+
+      - name: Build and publish C++ backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/arrakis/backend:${{ github.sha }}-${{ github.run_attempt }}
+
+      - name: Build and publish frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/arrakis/frontend:${{ github.sha }}-${{ github.run_attempt }}
+          build-args: |
+            VITE_MARKET_API_BASE_URL=/api/v1
+            VITE_MARKET_API_WS_URL=/ws/v1/market
+            VITE_FINNHUB_API_KEY=${{ env.FINNHUB_API_KEY }}
+            VITE_TWELVE_DATA_API_KEY=${{ env.TWELVE_DATA_API_KEY }}
+            VITE_SUPABASE_URL=${{ env.SUPABASE_URL }}
+            VITE_SUPABASE_ANON_KEY=${{ env.SUPABASE_ANON_KEY }}
+
+      - name: Deploy over Systems Manager and verify health
+        env:
+          INSTANCE_ID: ${{ inputs.instance_id }}
+          IMAGE_TAG: ${{ github.sha }}-${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          parameters=$(jq -n --arg command "/usr/local/sbin/arrakis-deploy $IMAGE_TAG" '{commands: [$command]}')
+          command_id=$(aws ssm send-command \
+            --region "$AWS_REGION" \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --comment "Arrakis deployment $IMAGE_TAG" \
+            --parameters "$parameters" \
+            --query 'Command.CommandId' \
+            --output text)
+          status=Pending
+          for attempt in $(seq 1 60); do
+            status=$(aws ssm get-command-invocation \
+              --region "$AWS_REGION" \
+              --command-id "$command_id" \
+              --instance-id "$INSTANCE_ID" \
+              --query Status --output text 2>/dev/null || printf 'Pending')
+            case "$status" in
+              Success) break ;;
+              Failed|Cancelled|TimedOut|Cancelling)
+                aws ssm get-command-invocation \
+                  --region "$AWS_REGION" \
+                  --command-id "$command_id" \
+                  --instance-id "$INSTANCE_ID" \
+                  --query StandardErrorContent --output text || true
+                exit 1
+                ;;
+            esac
+            sleep 5
+          done
+          if [ "$status" != Success ]; then
+            echo "SSM deployment timed out with status $status." >&2
+            exit 1
+          fi
+          aws ssm get-command-invocation \
+            --region "$AWS_REGION" \
+            --command-id "$command_id" \
+            --instance-id "$INSTANCE_ID" \
+            --query StandardOutputContent --output text

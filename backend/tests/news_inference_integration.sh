@@ -2,7 +2,7 @@
 set -eu
 
 backend_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-artifact=${ARRAKIS_XLK_NEWS_MODEL_PATH:-"$backend_root/artifacts/xlk_news_xgboost.json"}
+artifact=${ARRAKIS_NEWS_MODEL_PATH:-"$backend_root/deploy/news_models/XLK.json"}
 manifest="$artifact.manifest.json"
 predictions="$artifact.test_predictions.csv"
 api_url=${ARRAKIS_MARKET_API_URL:-}
@@ -28,7 +28,7 @@ for endpoint in prediction news insights; do
         *) echo "Integration response for $endpoint does not identify XLK" >&2; exit 1 ;;
     esac
     case "$response" in
-        *"\"feature_schema_hash\":\"xlk-combined-features-v1\""*) ;;
+        *"\"feature_schema_hash\":\"xlk-combined-features-v2\""*) ;;
         *) echo "Integration response for $endpoint has the wrong feature schema" >&2; exit 1 ;;
     esac
 done

@@ -1,6 +1,6 @@
 #include "arrakis/serialization/news_serialization.hpp"
 #include "arrakis/historical_data/historical_data.hpp"
-#include "arrakis/news/xlk_membership.hpp"
+#include "arrakis/news/news_polling.hpp"
 #include "arrakis/streaming/kafka.hpp"
 
 #include <boost/json.hpp>
@@ -116,10 +116,9 @@ bool is_rate_limited(const std::exception& error) {
     return std::string_view{error.what()}.find("429") != std::string_view::npos;
 }
 
-// Finnhub's free tier allows roughly 60 calls/minute. With ~57 pollable
-// constituents plus the ETF we need one full pass per poll interval (900s by
-// default), so a fixed inter-request delay of ~1.5s finishes a pass in about 90
-// seconds while staying at ~40 calls/minute. Slow and correct beats fast here.
+// Finnhub's free tier allows roughly 60 calls/minute. Polling the ETF plus the
+// configured top 20 pollable holdings takes about 31.5 seconds per sector at
+// the default 1.5-second spacing; all 11 sectors fit in a single hourly run.
 std::vector<arrakis::historical_data::NewsStory> fetch_with_backoff(
     arrakis::historical_data::FinnhubClient& client,
     const std::string& symbol,
@@ -144,29 +143,6 @@ std::vector<arrakis::historical_data::NewsStory> fetch_with_backoff(
     }
 }
 
-// Today's constituents, plus the ETF itself. Filing artifacts (rights,
-// when-issued and preferred lines such as HPE-PC or ORCL-PD) have no company
-// news feed and are skipped rather than burning a request every cycle.
-std::vector<std::string> poll_universe(
-    const arrakis::news::XlkMembershipResolver& membership,
-    const std::string& etf,
-    const std::string& date,
-    std::size_t& skipped
-) {
-    std::vector<std::string> universe{etf};
-    skipped = 0;
-    // The repository currently has a point-in-time constituent archive for
-    // XLK only. Do not accidentally apply that technology universe to every
-    // other sector: those symbols use their direct ETF feed until a complete
-    // sector holdings resolver is installed.
-    if (etf != "XLK") return universe;
-    for (const auto& member : membership.constituents_on(date)) {
-        if (member.symbol == etf) continue;
-        if (!arrakis::news::is_pollable_ticker(member.symbol)) { ++skipped; continue; }
-        universe.push_back(member.symbol);
-    }
-    return universe;
-}
 }
 
 int main(int argc, char** argv) {
@@ -208,12 +184,15 @@ int main(int argc, char** argv) {
             if (interval.count() <= 0 || lookback.count() <= 0) throw std::invalid_argument("NEWS_POLL_INTERVAL_SECONDS and NEWS_POLL_LOOKBACK_DAYS must be positive");
             if (request_spacing.count() < 0 || max_attempts < 1 || initial_backoff.count() <= 0) throw std::invalid_argument("NEWS_POLL_REQUEST_SPACING_MS must be non-negative, NEWS_POLL_MAX_ATTEMPTS >= 1, NEWS_POLL_BACKOFF_MS positive");
 
-            const auto history_path = arrakis::news::XlkMembershipResolver::default_history_path();
-            const auto membership = arrakis::news::XlkMembershipResolver::from_csv(history_path);
+            const auto history_path = env("ARRAKIS_SECTOR_HOLDINGS_HISTORY",
+                "data/metadata/sector_holdings_history.csv");
+            const auto membership = arrakis::news::SectorMembershipResolver::from_csv(history_path);
+            const auto max_constituents = env_int("NEWS_POLL_MAX_CONSTITUENTS", 20);
+            if (max_constituents < 0 || max_constituents > 100)
+                throw std::invalid_argument("NEWS_POLL_MAX_CONSTITUENTS must be in [0, 100]");
             std::cerr << "{\"service\":\"news-ingestion\",\"event\":\"membership_loaded\",\"path\":\""
-                      << json_escape(history_path.string()) << "\",\"first_snapshot\":\""
-                      << membership.first_snapshot_date() << "\",\"last_snapshot\":\""
-                      << membership.last_snapshot_date() << "\"}\n";
+                      << json_escape(history_path) << "\",\"max_constituents\":" << max_constituents
+                      << ",\"selection\":\"top_weight_pollable\"}\n";
 
             for (;;) {
                 const auto requested_date = env("NEWS_TRADING_DATE");
@@ -221,21 +200,13 @@ int main(int argc, char** argv) {
                     : arrakis::historical_data::parse_datetime(requested_date + "T12:00:00Z");
                 const auto from = utc_date(now - lookback);
                 const auto to = utc_date(now);
-                std::size_t skipped = 0;
-                const auto universe = poll_universe(membership, symbol, to, skipped);
-                if (universe.size() == 1) {
-                    // Only the ETF itself resolved: the holdings history does not
-                    // cover today. Say so instead of quietly degrading to the old
-                    // single-ticker behaviour.
+                const auto selected = arrakis::news::select_news_poll_universe(
+                    membership, symbol, to, static_cast<std::size_t>(max_constituents));
+                const auto& universe = selected.symbols;
+                if (!selected.holdings_snapshot_found) {
                     std::cerr << "{\"service\":\"news-ingestion\",\"event\":\"no_constituents_resolved\""
-                              << ",\"date\":\"" << to << "\",\"first_snapshot\":\""
-                              << membership.first_snapshot_date() << "\"}\n";
-                }
-                if (membership.is_extrapolated_forward(to)) {
-                    std::cerr << "{\"service\":\"news-ingestion\",\"event\":\"membership_extrapolated\""
-                              << ",\"date\":\"" << to << "\",\"last_snapshot\":\""
-                              << membership.last_snapshot_date()
-                              << "\",\"note\":\"newest N-PORT filing carried forward; membership may be stale\"}\n";
+                              << ",\"date\":\"" << to << "\",\"sector\":\"" << symbol
+                              << "\",\"note\":\"no fresh SEC snapshot; polling ETF only\"}\n";
                 }
 
                 arrakis::historical_data::FinnhubClient client({.api_key = env("FINNHUB_API_KEY")});
@@ -281,7 +252,7 @@ int main(int argc, char** argv) {
                 producer.flush(std::chrono::seconds{10});
                 std::cerr << "{\"service\":\"news-ingestion\",\"event\":\"poll_complete\",\"symbol\":\""
                           << symbol << "\",\"constituents\":" << universe.size() - 1
-                          << ",\"skipped_non_pollable\":" << skipped
+                          << ",\"skipped_non_pollable\":" << selected.skipped_non_pollable
                           << ",\"requests\":" << requested << ",\"failed_requests\":" << failed
                           << ",\"unique_articles\":" << batch.size()
                           << ",\"published_total\":" << published << "}\n";

@@ -1,0 +1,4 @@
+services:
+  kafka:
+    environment:
+      KAFKA_CFG_LOG_RETENTION_CHECK_INTERVAL_MS: "1000"

@@ -16,10 +16,15 @@ const OFFLINE_RETRY_DELAY_MS = 5 * 60_000
 
 function websocketEndpoint() {
   const configured = import.meta.env.VITE_MARKET_API_WS_URL?.trim()
-  if (configured) return configured
-  if (typeof window === 'undefined') return ''
-  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-  return `${protocol}//${window.location.hostname}:8080/ws/v1/market`
+  if (configured?.startsWith('ws://') || configured?.startsWith('wss://')) return configured
+  if (typeof window === 'undefined') return configured ?? ''
+  if (configured && !configured.startsWith('/')) return configured
+  const apiConfigured = Boolean(import.meta.env.VITE_MARKET_API_BASE_URL?.trim())
+  const path = configured || (apiConfigured ? '/ws/v1/market' : '')
+  if (!path) return ''
+  const endpoint = new URL(path, window.location.origin)
+  endpoint.protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+  return endpoint.toString()
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

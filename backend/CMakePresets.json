@@ -36,12 +36,23 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }
+    },
+    {
+      "name": "sanitizers",
+      "inherits": "debug",
+      "displayName": "Address/Undefined or Thread Sanitizers",
+      "binaryDir": "${sourceDir}/build/sanitizers",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "ARRAKIS_SANITIZER": "address-undefined"
+      }
     }
   ],
   "buildPresets": [
     { "name": "debug", "configurePreset": "debug" },
     { "name": "core-only", "configurePreset": "core-only" },
-    { "name": "release", "configurePreset": "release" }
+    { "name": "release", "configurePreset": "release" },
+    { "name": "sanitizers", "configurePreset": "sanitizers" }
   ],
   "testPresets": [
     {
@@ -52,6 +63,11 @@
     {
       "name": "core-only",
       "configurePreset": "core-only",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "sanitizers",
+      "configurePreset": "sanitizers",
       "output": { "outputOnFailure": true }
     }
   ]

@@ -2,6 +2,11 @@
 
 Date: 2026-08-08
 
+> **Historical deployment snapshot:** This describes the repository/service state on 2026-08-08. It
+> does not authorize or establish a current deployment. The 2026-12-04 handoff leaves cloud execution
+> and spend unapproved; see `../../handoff/ARRAKIS_V2_HANDOFF.md` and
+> `../../docs/operations/decision-gates.md`.
+
 Arrakis is deployed for **$0.00/month**. This document says how, and is honest
 about what that costs architecturally.
 

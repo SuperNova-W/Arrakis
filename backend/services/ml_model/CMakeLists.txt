@@ -1,6 +1,8 @@
 set(ARRAKIS_MODEL_CORE_SOURCES
     src/dataset.cpp
+    src/feature_library.cpp
     src/metrics.cpp
+    src/research_backtest.cpp
 )
 if(ARRAKIS_BUILD_XGBOOST_TRAINER)
     list(APPEND ARRAKIS_MODEL_CORE_SOURCES src/sector_ml.cpp)
@@ -24,11 +26,20 @@ if(ARRAKIS_BUILD_TCN_TRAINER)
 endif()
 add_library(arrakis_model_core ${ARRAKIS_MODEL_CORE_SOURCES})
 
+add_executable(arrakis-verify-next-close-labels src/verify_next_close_labels.cpp)
+target_compile_features(arrakis-verify-next-close-labels PRIVATE cxx_std_20)
+set_target_properties(arrakis-verify-next-close-labels PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    target_compile_options(arrakis-verify-next-close-labels PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
+endif()
+
 target_compile_features(arrakis_model_core PUBLIC cxx_std_20)
 target_include_directories(arrakis_model_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
 if(ARRAKIS_BUILD_XGBOOST_TRAINER)
-    target_link_libraries(arrakis_model_core PUBLIC xgboost::xgboost OpenSSL::Crypto)
+target_link_libraries(arrakis_model_core PUBLIC xgboost::xgboost OpenSSL::Crypto)
+else()
+    target_link_libraries(arrakis_model_core PUBLIC OpenSSL::Crypto)
 endif()
 
 if(ARRAKIS_BUILD_TCN_TRAINER)
@@ -55,7 +66,23 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     )
 endif()
 
+add_executable(arrakis-research-portfolio-backtest src/research_portfolio_backtest_main.cpp)
+target_compile_features(arrakis-research-portfolio-backtest PRIVATE cxx_std_20)
+target_link_libraries(arrakis-research-portfolio-backtest PRIVATE arrakis_model_core OpenSSL::Crypto)
+set_target_properties(arrakis-research-portfolio-backtest PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    target_compile_options(arrakis-research-portfolio-backtest PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
+endif()
+
 if(ARRAKIS_BUILD_XGBOOST_TRAINER)
+    add_executable(arrakis-research-backtest src/research_backtest_main.cpp)
+    target_compile_features(arrakis-research-backtest PRIVATE cxx_std_20)
+    target_link_libraries(arrakis-research-backtest PRIVATE arrakis_model_core)
+    set_target_properties(arrakis-research-backtest PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+        target_compile_options(arrakis-research-backtest PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
+    endif()
+
     add_executable(arrakis-train-xgboost src/train_xgboost.cpp)
     target_compile_features(arrakis-train-xgboost PRIVATE cxx_std_20)
     target_include_directories(
@@ -63,7 +90,7 @@ if(ARRAKIS_BUILD_XGBOOST_TRAINER)
         PRIVATE
             ${PROJECT_SOURCE_DIR}/services/news_nlp/include
     )
-    target_link_libraries(arrakis-train-xgboost PRIVATE arrakis_model_core xgboost::xgboost)
+    target_link_libraries(arrakis-train-xgboost PRIVATE arrakis_model_core xgboost::xgboost Boost::json)
     set_target_properties(arrakis-train-xgboost PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 
     if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
@@ -119,7 +146,7 @@ if(ARRAKIS_BUILD_XGBOOST_TRAINER)
         PRIVATE
             ${PROJECT_SOURCE_DIR}/services/news_nlp/include
     )
-    target_link_libraries(arrakis-train-volatility-regression PRIVATE xgboost::xgboost)
+    target_link_libraries(arrakis-train-volatility-regression PRIVATE xgboost::xgboost OpenSSL::Crypto)
     set_target_properties(arrakis-train-volatility-regression PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
     if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
         target_compile_options(
@@ -301,4 +328,42 @@ if(ARRAKIS_BUILD_XGBOOST_TRAINER)
     if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
         target_compile_options(arrakis-sample-fnspid-timestamp-sources PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
     endif()
+
+    add_executable(arrakis-train-pooled-xgboost src/train_pooled_xgboost.cpp)
+    target_compile_features(arrakis-train-pooled-xgboost PRIVATE cxx_std_20)
+    target_link_libraries(arrakis-train-pooled-xgboost PRIVATE arrakis_model_core xgboost::xgboost OpenSSL::Crypto)
+    set_target_properties(arrakis-train-pooled-xgboost PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+        target_compile_options(arrakis-train-pooled-xgboost PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
+    endif()
+
+    add_executable(arrakis-screen-features src/screen_features.cpp)
+    target_compile_features(arrakis-screen-features PRIVATE cxx_std_20)
+    target_include_directories(arrakis-screen-features PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+    target_link_libraries(arrakis-screen-features PRIVATE xgboost::xgboost)
+    set_target_properties(arrakis-screen-features PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+endif()
+
+if(BUILD_TESTING)
+    add_executable(arrakis_feature_library_tests ${PROJECT_SOURCE_DIR}/tests/feature_library_test.cpp)
+    target_compile_features(arrakis_feature_library_tests PRIVATE cxx_std_20)
+    target_link_libraries(arrakis_feature_library_tests PRIVATE arrakis_model_core GTest::gtest_main)
+    add_test(NAME arrakis_feature_library_tests COMMAND arrakis_feature_library_tests)
+
+    add_executable(arrakis-build-features-v3 src/build_features_v3.cpp)
+    target_compile_features(arrakis-build-features-v3 PRIVATE cxx_std_20)
+    target_link_libraries(arrakis-build-features-v3 PRIVATE arrakis_model_core)
+
+    add_executable(arrakis_pooled_sector_dataset_tests ${PROJECT_SOURCE_DIR}/tests/pooled_sector_dataset_test.cpp)
+    target_compile_features(arrakis_pooled_sector_dataset_tests PRIVATE cxx_std_20)
+    target_link_libraries(arrakis_pooled_sector_dataset_tests PRIVATE arrakis_model_core GTest::gtest_main)
+    target_compile_definitions(arrakis_pooled_sector_dataset_tests PRIVATE
+        ARRAKIS_SECTOR_TRAINING_DIR="${PROJECT_SOURCE_DIR}/data/fnspid/sector_training")
+    add_test(NAME arrakis_pooled_sector_dataset_tests COMMAND arrakis_pooled_sector_dataset_tests)
+
+    add_executable(arrakis_screen_folds_tests ${PROJECT_SOURCE_DIR}/tests/screen_folds_test.cpp)
+    target_compile_features(arrakis_screen_folds_tests PRIVATE cxx_std_20)
+    target_include_directories(arrakis_screen_folds_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+    target_link_libraries(arrakis_screen_folds_tests PRIVATE GTest::gtest_main)
+    add_test(NAME arrakis_screen_folds_tests COMMAND arrakis_screen_folds_tests)
 endif()

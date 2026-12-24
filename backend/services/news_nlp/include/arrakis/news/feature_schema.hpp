@@ -2,7 +2,10 @@
 
 #include <array>
 #include <cstddef>
+#include <iomanip>
+#include <openssl/evp.h>
 #include <span>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -12,6 +15,7 @@ namespace arrakis::news {
 
 inline constexpr std::string_view kCombinedFeatureSchemaHash{"xlk-combined-features-v2"};
 inline constexpr std::string_view kNewsFeatureSchemaHash{"xlk-news-features-v1"};
+inline constexpr std::string_view kFinbertDailyAggregationVersion{"finbert-daily-news-aggregation-v1"};
 inline constexpr std::string_view kLogitsOnlyNewsFeatureSchemaHash{
     "xlk-news-logits-only-features-v3"
 };
@@ -35,9 +39,9 @@ inline constexpr std::size_t kMarketFeatureCount = kMarketFeatureNames.size();
 inline constexpr std::size_t kNewsFeatureCount = kNewsFeatureNames.size();
 inline constexpr std::size_t kCombinedFeatureCount = kMarketFeatureCount + kNewsFeatureCount;
 
-// The frozen FinBERT artifact currently exposes sentiment logits only. Keep
-// this contract separate from the legacy 27-column streaming shape so a batch
-// dataset cannot silently claim to contain embeddings that are all zero.
+// Combined news features include eight dimensions from the pooled FinBERT
+// output. Keep the logits-only shape separate so legacy data cannot masquerade
+// as an embedding-backed feature vector.
 inline constexpr std::array<std::string_view, 19> kLogitsOnlyNewsFeatureNames{
     "article_count", "positive_proportion", "neutral_proportion", "negative_proportion",
     "average_sentiment", "max_positive_sentiment", "max_negative_sentiment", "sentiment_stddev",
@@ -55,6 +59,31 @@ inline constexpr std::size_t kLogitsOnlyCombinedFeatureCount =
     for (const auto name : kMarketFeatureNames) names.emplace_back(name);
     for (const auto name : kNewsFeatureNames) names.emplace_back(name);
     return names;
+}
+
+[[nodiscard]] inline std::string feature_names_sha256(const std::vector<std::string>& names) {
+    std::string canonical_order;
+    for (const auto& name : names) {
+        canonical_order += name;
+        canonical_order.push_back('\n');
+    }
+    std::array<unsigned char, EVP_MAX_MD_SIZE> digest{};
+    unsigned int digest_length = 0;
+    if (EVP_Digest(canonical_order.data(), canonical_order.size(), digest.data(), &digest_length,
+                   EVP_sha256(), nullptr) != 1) {
+        throw std::runtime_error{"Could not hash ordered feature names"};
+    }
+    std::ostringstream output;
+    output << std::hex << std::setfill('0');
+    for (unsigned int index = 0; index < digest_length; ++index) {
+        output << std::setw(2) << static_cast<unsigned int>(digest[index]);
+    }
+    return output.str();
+}
+
+[[nodiscard]] inline const std::string& combined_feature_names_sha256() {
+    static const auto hash = feature_names_sha256(combined_feature_names());
+    return hash;
 }
 
 [[nodiscard]] inline std::vector<std::string> logits_only_combined_feature_names() {

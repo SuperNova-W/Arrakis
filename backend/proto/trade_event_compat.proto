@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package market.events.compat.v1;
+
+import "event_metadata.proto";
+
+// Compatibility fixture for a v1 reader that predates TradeEvent field 8.
+// Fields 1-7 are kept byte-for-byte aligned with trade_event.proto.
+message TradeEvent {
+  market.events.v1.EventMetadata metadata = 1;
+  string symbol = 2;
+  double price = 3;
+  double volume = 4;
+  int64 source_timestamp_unix_ms = 5;
+  int64 received_timestamp_unix_ms = 6;
+  string source = 7;
+}

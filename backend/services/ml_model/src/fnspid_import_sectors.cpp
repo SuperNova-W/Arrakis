@@ -1,18 +1,23 @@
+#include <openssl/evp.h>
 #include <openssl/sha.h>
 
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cstdint>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <limits>
 #include <map>
+#include <memory>
 #include <ranges>
 #include <set>
 #include <sstream>
 #include <stdexcept>
+#include <streambuf>
 #include <string>
 #include <string_view>
 #include <ctime>
@@ -24,6 +29,8 @@
 namespace {
 
 constexpr std::string_view kSentinelEffectiveTo{"2099-12-31"};
+constexpr std::uint64_t kBytesPerMiB = 1024ULL * 1024ULL;
+constexpr std::uint64_t kMaximumFreeSpaceMib = std::numeric_limits<std::uint64_t>::max() / kBytesPerMiB;
 constexpr std::array<std::string_view, 11> kSectors{
     "XLB", "XLC", "XLE", "XLF", "XLI", "XLK", "XLP", "XLRE", "XLU", "XLV", "XLY"};
 
@@ -33,6 +40,8 @@ struct Options final {
     std::filesystem::path market_calendar{"data/history/SPY.csv"};
     std::filesystem::path output{"data/fnspid/normalized/sector_articles.csv"};
     std::filesystem::path manifest{"data/fnspid/manifests/sector_import.json"};
+    bool verify_existing_output{};
+    std::uint64_t minimum_free_space_mib{512};
     std::string timestamp_policy{"conservative"};
     std::string from{"2019-01-01"};
     std::string to{"2023-12-31"};
@@ -84,6 +93,121 @@ struct NormalizedRow final {
     return fields;
 }
 
+// Hash in the same buffered pass used by the CSV parser. FNSPID is large, so
+// hashing the source one byte at a time or reopening it for a second pass is
+// needlessly expensive. The wrapped stream buffer hashes each 64 KiB block as
+// it is read by the parser.
+class HashingInputBuffer final : public std::streambuf {
+public:
+    explicit HashingInputBuffer(std::streambuf* source)
+        : source_{source}, context_{EVP_MD_CTX_new(), &EVP_MD_CTX_free} {
+        if (source_ == nullptr || context_ == nullptr ||
+            EVP_DigestInit_ex(context_.get(), EVP_sha256(), nullptr) != 1) {
+            throw std::runtime_error{"Could not initialize FNSPID input checksum"};
+        }
+        setg(buffer_.data(), buffer_.data(), buffer_.data());
+    }
+
+    [[nodiscard]] std::string finalize() {
+        if (finalized_) throw std::logic_error{"FNSPID input checksum was already finalized"};
+        std::array<unsigned char, EVP_MAX_MD_SIZE> digest{};
+        unsigned int digest_length = 0;
+        if (EVP_DigestFinal_ex(context_.get(), digest.data(), &digest_length) != 1) {
+            throw std::runtime_error{"Could not finalize FNSPID input checksum"};
+        }
+        finalized_ = true;
+        std::ostringstream output;
+        output << std::hex << std::setfill('0');
+        for (unsigned int index = 0; index < digest_length; ++index) {
+            output << std::setw(2) << static_cast<unsigned int>(digest[index]);
+        }
+        return output.str();
+    }
+
+    [[nodiscard]] std::uint64_t bytes_read() const noexcept { return bytes_read_; }
+
+protected:
+    int_type underflow() override {
+        if (gptr() < egptr()) return traits_type::to_int_type(*gptr());
+        const auto count = source_->sgetn(buffer_.data(), static_cast<std::streamsize>(buffer_.size()));
+        if (count <= 0) return traits_type::eof();
+        const auto byte_count = static_cast<std::size_t>(count);
+        if (EVP_DigestUpdate(context_.get(), buffer_.data(), byte_count) != 1) {
+            throw std::runtime_error{"Could not update FNSPID input checksum"};
+        }
+        bytes_read_ += static_cast<std::uint64_t>(count);
+        setg(buffer_.data(), buffer_.data(), buffer_.data() + count);
+        return traits_type::to_int_type(*gptr());
+    }
+
+private:
+    std::streambuf* source_{};
+    std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)> context_;
+    std::array<char, 64 * 1024> buffer_{};
+    std::uint64_t bytes_read_{};
+    bool finalized_{};
+};
+
+// Allows a source audit to reproduce the normalized CSV digest without
+// creating a second copy of a multi-gigabyte article dataset.
+class HashingOutputBuffer final : public std::streambuf {
+public:
+    HashingOutputBuffer() : context_{EVP_MD_CTX_new(), &EVP_MD_CTX_free} {
+        if (context_ == nullptr || EVP_DigestInit_ex(context_.get(), EVP_sha256(), nullptr) != 1) {
+            throw std::runtime_error{"Could not initialize normalized FNSPID audit checksum"};
+        }
+    }
+
+    [[nodiscard]] std::string finalize() {
+        if (finalized_ || failed_) throw std::runtime_error{"Could not finalize normalized FNSPID audit checksum"};
+        std::array<unsigned char, EVP_MAX_MD_SIZE> digest{};
+        unsigned int digest_length = 0;
+        if (EVP_DigestFinal_ex(context_.get(), digest.data(), &digest_length) != 1) {
+            throw std::runtime_error{"Could not finalize normalized FNSPID audit checksum"};
+        }
+        finalized_ = true;
+        std::ostringstream output;
+        output << std::hex << std::setfill('0');
+        for (unsigned int index = 0; index < digest_length; ++index) {
+            output << std::setw(2) << static_cast<unsigned int>(digest[index]);
+        }
+        return output.str();
+    }
+
+    [[nodiscard]] std::uint64_t bytes_written() const noexcept { return bytes_written_; }
+
+protected:
+    std::streamsize xsputn(const char* data, const std::streamsize count) override {
+        if (count <= 0) return 0;
+        const auto byte_count = static_cast<std::uint64_t>(count);
+        if (byte_count > std::numeric_limits<std::uint64_t>::max() - bytes_written_ ||
+            EVP_DigestUpdate(context_.get(), data, static_cast<std::size_t>(count)) != 1) {
+            failed_ = true;
+            return 0;
+        }
+        bytes_written_ += byte_count;
+        return count;
+    }
+
+    int_type overflow(const int_type value) override {
+        if (traits_type::eq_int_type(value, traits_type::eof())) return traits_type::not_eof(value);
+        const auto character = traits_type::to_char_type(value);
+        if (bytes_written_ == std::numeric_limits<std::uint64_t>::max() ||
+            EVP_DigestUpdate(context_.get(), &character, 1U) != 1) {
+            failed_ = true;
+            return traits_type::eof();
+        }
+        ++bytes_written_;
+        return value;
+    }
+
+private:
+    std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)> context_{nullptr, &EVP_MD_CTX_free};
+    std::uint64_t bytes_written_{};
+    bool failed_{};
+    bool finalized_{};
+};
+
 [[nodiscard]] std::vector<std::string> split_csv_line(const std::string& line) {
     std::istringstream input{line};
     std::vector<std::string> fields;
@@ -119,6 +243,35 @@ struct NormalizedRow final {
     return output.str();
 }
 
+[[nodiscard]] std::string sha256_file(const std::filesystem::path& path) {
+    std::ifstream input{path, std::ios::binary};
+    if (!input) throw std::runtime_error{"Could not open normalized FNSPID output for hashing: " + path.string()};
+    std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)> context{EVP_MD_CTX_new(), &EVP_MD_CTX_free};
+    if (context == nullptr || EVP_DigestInit_ex(context.get(), EVP_sha256(), nullptr) != 1) {
+        throw std::runtime_error{"Could not initialize normalized FNSPID output checksum"};
+    }
+    std::array<char, 64 * 1024> buffer{};
+    while (input) {
+        input.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
+        const auto count = input.gcount();
+        if (count > 0 && EVP_DigestUpdate(context.get(), buffer.data(), static_cast<std::size_t>(count)) != 1) {
+            throw std::runtime_error{"Could not update normalized FNSPID output checksum"};
+        }
+    }
+    if (input.bad()) throw std::runtime_error{"I/O error while hashing normalized FNSPID output"};
+    std::array<unsigned char, EVP_MAX_MD_SIZE> digest{};
+    unsigned int digest_length = 0;
+    if (EVP_DigestFinal_ex(context.get(), digest.data(), &digest_length) != 1) {
+        throw std::runtime_error{"Could not finalize normalized FNSPID output checksum"};
+    }
+    std::ostringstream output;
+    output << std::hex << std::setfill('0');
+    for (unsigned int index = 0; index < digest_length; ++index) {
+        output << std::setw(2) << static_cast<unsigned int>(digest[index]);
+    }
+    return output.str();
+}
+
 [[nodiscard]] std::string csv_escape(const std::string& value) {
     if (value.find_first_of(",\"\n\r") == std::string::npos) return value;
     std::string escaped{"\""};
@@ -128,6 +281,18 @@ struct NormalizedRow final {
     }
     escaped.push_back('"');
     return escaped;
+}
+
+void write_normalized_csv(std::ostream& output, const std::vector<NormalizedRow>& rows) {
+    output << "article_id,published_at_raw,published_at_utc,timestamp_quality,source_calendar_date,"
+              "trading_date,sector,symbol,title,summary,url,publisher,content_hash\n";
+    for (const auto& row : rows) {
+        output << row.article_id << ',' << csv_escape(row.published_at_raw) << ','
+               << row.published_at_utc << ',' << row.timestamp_quality << ',' << row.source_calendar_date << ','
+               << row.trading_date << ',' << row.sector << ',' << row.symbol << ','
+               << csv_escape(row.title) << ',' << csv_escape(row.summary) << ',' << csv_escape(row.url)
+               << ',' << csv_escape(row.publisher) << ',' << row.content_hash << '\n';
+    }
 }
 
 [[nodiscard]] std::string date_part(const std::string& value) {
@@ -410,20 +575,35 @@ private:
     Options options;
     for (int index = 1; index < argc; ++index) {
         const std::string_view argument{argv[index]};
-        if (index + 1 >= argc && argument != "--help") {
+        const bool value_free_option = argument == "--help" || argument == "--verify-existing-output";
+        if (index + 1 >= argc && !value_free_option) {
             throw std::invalid_argument{"Missing value after " + std::string{argument}};
         }
-        if (argument == "--input") options.input = argv[++index];
+        if (argument == "--verify-existing-output") options.verify_existing_output = true;
+        else if (argument == "--input") options.input = argv[++index];
         else if (argument == "--holdings") options.holdings = argv[++index];
         else if (argument == "--market-calendar") options.market_calendar = argv[++index];
         else if (argument == "--output") options.output = argv[++index];
         else if (argument == "--manifest") options.manifest = argv[++index];
-        else if (argument == "--timestamp-policy") options.timestamp_policy = argv[++index];
+        else if (argument == "--minimum-free-space-mib") {
+            const std::string value{argv[++index]};
+            std::size_t parsed_length = 0;
+            if (value.empty() || value.front() == '-') {
+                throw std::invalid_argument{"--minimum-free-space-mib must be a nonnegative integer"};
+            }
+            const auto parsed_value = std::stoull(value, &parsed_length);
+            if (parsed_length != value.size() || parsed_value > kMaximumFreeSpaceMib) {
+                throw std::invalid_argument{"--minimum-free-space-mib is invalid or too large"};
+            }
+            options.minimum_free_space_mib = parsed_value;
+        } else if (argument == "--timestamp-policy") options.timestamp_policy = argv[++index];
         else if (argument == "--from") options.from = argv[++index];
         else if (argument == "--to") options.to = argv[++index];
         else if (argument == "--help") {
             std::cout << "Usage: arrakis-import-fnspid-sectors --input <csv> --holdings <csv> [options]\n"
                       << "  --output <csv>       Normalized sector output\n"
+                      << "  --verify-existing-output  Hash the deterministic CSV stream and compare it to --output without writing it\n"
+                      << "  --minimum-free-space-mib  Required free space after writing (default 512 MiB)\n"
                       << "  --manifest <json>    Import accounting manifest\n"
                       << "  --market-calendar <csv>  Exchange-session calendar (default data/history/SPY.csv)\n"
                       << "  --timestamp-policy <name> conservative (default) or fnspid-inverse-candidate\n"
@@ -451,8 +631,10 @@ int main(const int argc, char** argv) {
         const auto options = parse_options(argc, argv);
         const auto holdings = SectorMembership::from_csv(options.holdings);
         const auto calendar = TradingCalendar::from_csv(options.market_calendar);
-        std::ifstream input{options.input};
-        if (!input) throw std::runtime_error{"Could not open FNSPID CSV: " + options.input.string()};
+        std::ifstream source{options.input, std::ios::binary};
+        if (!source) throw std::runtime_error{"Could not open FNSPID CSV: " + options.input.string()};
+        HashingInputBuffer input_buffer{source.rdbuf()};
+        std::istream input{&input_buffer};
         const auto header = read_record(input);
         const auto index_of = [&](const std::string& name) -> std::size_t {
             const auto found = std::ranges::find(header, name);
@@ -472,10 +654,15 @@ int main(const int argc, char** argv) {
                                        : static_cast<std::size_t>(std::distance(
                                              header.begin(), std::ranges::find(header, "Article")));
 
-        std::filesystem::create_directories(options.output.parent_path());
         std::filesystem::create_directories(options.manifest.parent_path());
-        std::ofstream output{options.output};
-        if (!output) throw std::runtime_error{"Could not write normalized sector output"};
+        if (options.verify_existing_output) {
+            if (!std::filesystem::is_regular_file(options.output)) {
+                throw std::runtime_error{"--verify-existing-output requires an existing regular CSV: " +
+                                         options.output.string()};
+            }
+        }
+        auto output_hash_buffer = std::make_unique<HashingOutputBuffer>();
+        auto output_hash_stream = std::make_unique<std::ostream>(output_hash_buffer.get());
         std::size_t rows = 0;
         std::size_t skipped = 0;
         std::size_t duplicates = 0;
@@ -557,24 +744,88 @@ int main(const int argc, char** argv) {
                    std::tie(right.trading_date, right.sector, right.article_id);
         });
         std::map<std::string, std::size_t> timestamp_quality_counts;
-        for (const auto& row : normalized_rows) ++timestamp_quality_counts[row.timestamp_quality];
-        output << "article_id,published_at_raw,published_at_utc,timestamp_quality,source_calendar_date,"
-                  "trading_date,sector,symbol,title,summary,url,publisher,content_hash\n";
         for (const auto& row : normalized_rows) {
-            output << row.article_id << ',' << csv_escape(row.published_at_raw) << ','
-                   << row.published_at_utc << ',' << row.timestamp_quality << ',' << row.source_calendar_date << ','
-                   << row.trading_date << ',' << row.sector << ',' << row.symbol << ','
-                   << csv_escape(row.title) << ',' << csv_escape(row.summary) << ',' << csv_escape(row.url)
-                   << ',' << csv_escape(row.publisher) << ',' << row.content_hash << '\n';
+            ++timestamp_quality_counts[row.timestamp_quality];
             ++written_by_sector[row.sector];
             if (row.extrapolated) ++extrapolated;
         }
+        write_normalized_csv(*output_hash_stream, normalized_rows);
+        output_hash_stream->flush();
+        if (!*output_hash_stream) throw std::runtime_error{"Could not hash normalized FNSPID output"};
+        const auto normalized_output_bytes = output_hash_buffer->bytes_written();
+        const auto normalized_output_sha256 = output_hash_buffer->finalize();
         const auto written = normalized_rows.size();
+        if (input.bad()) throw std::runtime_error{"I/O error while reading FNSPID CSV"};
+        const auto input_sha256 = input_buffer.finalize();
+        const auto input_bytes = input_buffer.bytes_read();
+        if (options.verify_existing_output) {
+            const auto existing_bytes = std::filesystem::file_size(options.output);
+            if (normalized_output_bytes != existing_bytes) {
+                std::ostringstream message;
+                message << "Existing normalized FNSPID CSV byte count differs from deterministic import: expected "
+                        << normalized_output_bytes << " bytes, found " << existing_bytes;
+                throw std::runtime_error{message.str()};
+            }
+            const auto existing_sha256 = sha256_file(options.output);
+            if (normalized_output_sha256 != existing_sha256) {
+                throw std::runtime_error{"Existing normalized FNSPID CSV checksum differs from deterministic import"};
+            }
+        } else {
+            const auto output_directory = options.output.has_parent_path()
+                                              ? options.output.parent_path()
+                                              : std::filesystem::current_path();
+            std::filesystem::create_directories(output_directory);
+            const auto available_bytes = std::filesystem::space(output_directory).available;
+            const auto minimum_free_bytes = options.minimum_free_space_mib * kBytesPerMiB;
+            const auto required_free_bytes = normalized_output_bytes >
+                                                      std::numeric_limits<std::uint64_t>::max() - minimum_free_bytes
+                                                  ? std::numeric_limits<std::uint64_t>::max()
+                                                  : normalized_output_bytes + minimum_free_bytes;
+            if (available_bytes < required_free_bytes) {
+                std::ostringstream message;
+                message << "Insufficient free disk space for normalized FNSPID output: need "
+                        << normalized_output_bytes << " output bytes plus " << minimum_free_bytes
+                        << " bytes of reserve, have " << available_bytes;
+                throw std::runtime_error{message.str()};
+            }
 
+            auto staged_output = options.output;
+            staged_output += ".partial";
+            if (std::filesystem::exists(staged_output) || std::filesystem::is_symlink(staged_output)) {
+                throw std::runtime_error{"Refusing to overwrite existing staged output: " + staged_output.string()};
+            }
+            try {
+                {
+                    std::ofstream output_file{staged_output, std::ios::binary | std::ios::out};
+                    if (!output_file) throw std::runtime_error{"Could not create staged normalized FNSPID output"};
+                    write_normalized_csv(output_file, normalized_rows);
+                    output_file.flush();
+                    if (!output_file) throw std::runtime_error{"Could not flush staged normalized FNSPID output"};
+                    output_file.close();
+                    if (output_file.fail()) throw std::runtime_error{"Could not close staged normalized FNSPID output"};
+                }
+                if (std::filesystem::file_size(staged_output) != normalized_output_bytes ||
+                    sha256_file(staged_output) != normalized_output_sha256) {
+                    throw std::runtime_error{"Staged normalized FNSPID output differs from its preflight checksum"};
+                }
+                std::filesystem::rename(staged_output, options.output);
+            } catch (...) {
+                std::error_code ignored;
+                std::filesystem::remove(staged_output, ignored);
+                throw;
+            }
+        }
         std::ofstream manifest{options.manifest};
         if (!manifest) throw std::runtime_error{"Could not write sector FNSPID manifest"};
         manifest << "{\n  \"source\": \"FNSPID\",\n"
                  << "  \"input\": \"" << options.input.string() << "\",\n"
+                 << "  \"input_bytes\": " << input_bytes << ",\n"
+                 << "  \"input_sha256\": \"" << input_sha256 << "\",\n"
+                 << "  \"normalized_output_path\": \"" << options.output.string() << "\",\n"
+                 << "  \"normalized_output_bytes\": " << normalized_output_bytes << ",\n"
+                 << "  \"normalized_output_sha256\": \"" << normalized_output_sha256 << "\",\n"
+                 << "  \"declared_dataset_license\": \"CC-BY-NC-4.0 (upstream dataset card and repository LICENSE)\",\n"
+                 << "  \"license_scope_status\": \"third-party article rights and conflicting upstream reuse notices are not independently verified\",\n"
                  << "  \"date_from\": \"" << options.from << "\",\n"
                  << "  \"date_to\": \"" << options.to << "\",\n"
                  << "  \"rows_read\": " << rows << ",\n"
@@ -614,7 +865,10 @@ int main(const int argc, char** argv) {
                      << (++index == kSectors.size() ? "\n" : ",\n");
         }
         manifest << "  }\n}\n";
-        std::cout << "Sector FNSPID import complete: " << written << " rows written, " << skipped
+        std::cout << (options.verify_existing_output ? "PASS: existing normalized FNSPID CSV verified against "
+                                                     : "Sector FNSPID import complete: ")
+                  << (options.verify_existing_output ? options.input.string() + "; " : "")
+                  << written << " rows written, " << skipped
                   << " skipped, " << duplicates << " duplicates\n";
         return 0;
     } catch (const std::exception& error) {

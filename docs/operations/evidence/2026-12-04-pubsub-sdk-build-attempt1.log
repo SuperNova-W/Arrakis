@@ -1,0 +1,1603 @@
+-- ---------------------------------------------
+-- build settings
+-- ---------------------------------------------
+-- OpenTelemetry VERSION: 1.24.0
+-- OpenTelemetry ABI: 1
+-- CMAKE_SYSTEM_PROCESSOR: arm64
+-- CXX: AppleClang 21.0.0.21000401
+-- CMAKE_BUILD_TYPE: Release
+-- CXXFLAGS: 
+-- CMAKE_CXX_STANDARD: 
+-- CMAKE_TOOLCHAIN_FILE: 
+-- BUILD_SHARED_LIBS: 
+-- ---------------------------------------------
+-- opentelemetry-cpp build options
+-- ---------------------------------------------
+-- WITH_API_ONLY: OFF
+-- WITH_NO_DEPRECATED_CODE: OFF
+-- WITH_ABI_VERSION_1: ON
+-- WITH_ABI_VERSION_2: OFF
+-- OTELCPP_VERSIONED_LIBS: OFF
+-- OTELCPP_MAINTAINER_MODE: OFF
+-- WITH_STL: OFF
+-- WITH_GSL: OFF
+-- WITH_NO_GETENV: OFF
+-- OPENTELEMETRY_INSTALL: ON
+-- ---------------------------------------------
+-- opentelemetry-cpp cmake component options
+-- ---------------------------------------------
+-- WITH_OTLP_GRPC: OFF
+-- WITH_OTLP_HTTP: OFF
+-- WITH_OTLP_FILE: OFF
+-- WITH_HTTP_CLIENT_CURL: OFF
+-- WITH_ZIPKIN: OFF
+-- WITH_PROMETHEUS: OFF
+-- WITH_ELASTICSEARCH: OFF
+-- WITH_OPENTRACING: OFF
+-- WITH_ETW: 
+-- OPENTELEMETRY_BUILD_DLL: 
+-- WITH_CONFIGURATION: OFF
+-- ---------------------------------------------
+-- feature preview options
+-- ---------------------------------------------
+-- WITH_ASYNC_EXPORT_PREVIEW: OFF
+-- WITH_THREAD_INSTRUMENTATION_PREVIEW: OFF
+-- WITH_METRICS_EXEMPLAR_PREVIEW: OFF
+-- WITH_OTLP_GRPC_SSL_MTLS_PREVIEW: OFF
+-- WITH_OTLP_GRPC_CREDENTIAL_PREVIEW: OFF
+-- WITH_OTLP_RETRY_PREVIEW: OFF
+-- ---------------------------------------------
+-- third-party options
+-- ---------------------------------------------
+-- WITH_NLOHMANN_JSON: OFF
+-- WITH_CURL_LOGGING: OFF
+-- WITH_OTLP_HTTP_COMPRESSION: OFF
+-- ---------------------------------------------
+-- examples and test options
+-- ---------------------------------------------
+-- WITH_BENCHMARK: OFF
+-- WITH_EXAMPLES: OFF
+-- WITH_EXAMPLES_HTTP: OFF
+-- WITH_FUNC_TESTS: OFF
+-- BUILD_W3CTRACECONTEXT_TEST: OFF
+-- BUILD_TESTING: OFF
+-- ---------------------------------------------
+-- versions
+-- ---------------------------------------------
+-- CMake: 4.4.0
+-- GTest:  ()
+-- benchmark:  ()
+-- ---------------------------------------------
+-- Building WITH_STL=OFF
+-- Installing components:
+-- Install COMPONENT api
+--   TARGETS: opentelemetry_api
+--   TARGETS_ALIAS: opentelemetry-cpp::api
+--   COMPONENT_DEPENDS: 
+--   THIRDPARTY_DEPENDS: 
+--   FILES_DIRECTORY: /tmp/arrakis-pubsub-sdk-v3.14.2/src/opentelemetry-cpp-1.24.0/api/include/opentelemetry
+--   FILES_DESTINATION: include
+--   FILES_MATCHING: PATTERN;*.h
+-- Install COMPONENT sdk
+--   TARGETS: opentelemetry_sdk;opentelemetry_common;opentelemetry_resources;opentelemetry_version;opentelemetry_logs;opentelemetry_trace;opentelemetry_metrics
+--   TARGETS_ALIAS: opentelemetry-cpp::sdk;opentelemetry-cpp::common;opentelemetry-cpp::resources;opentelemetry-cpp::version;opentelemetry-cpp::logs;opentelemetry-cpp::trace;opentelemetry-cpp::metrics
+--   COMPONENT_DEPENDS: api
+--   THIRDPARTY_DEPENDS: Threads
+--   FILES_DIRECTORY: /tmp/arrakis-pubsub-sdk-v3.14.2/src/opentelemetry-cpp-1.24.0/sdk/include/opentelemetry/
+--   FILES_DESTINATION: include/opentelemetry
+--   FILES_MATCHING: PATTERN;*.h;PATTERN;sdk/configuration/*.h;EXCLUDE
+-- Install COMPONENT ext_common
+--   TARGETS: opentelemetry_ext
+--   TARGETS_ALIAS: opentelemetry-cpp::ext
+--   COMPONENT_DEPENDS: api
+--   THIRDPARTY_DEPENDS: 
+--   FILES_DIRECTORY: /tmp/arrakis-pubsub-sdk-v3.14.2/src/opentelemetry-cpp-1.24.0/ext/include/opentelemetry/ext
+--   FILES_DESTINATION: include/opentelemetry
+--   FILES_MATCHING: PATTERN;*.h
+-- Install COMPONENT exporters_ostream
+--   TARGETS: opentelemetry_exporter_ostream_span;opentelemetry_exporter_ostream_metrics;opentelemetry_exporter_ostream_logs
+--   TARGETS_ALIAS: opentelemetry-cpp::ostream_span_exporter;opentelemetry-cpp::ostream_metrics_exporter;opentelemetry-cpp::ostream_log_record_exporter
+--   COMPONENT_DEPENDS: api;sdk
+--   THIRDPARTY_DEPENDS: 
+--   FILES_DIRECTORY: /tmp/arrakis-pubsub-sdk-v3.14.2/src/opentelemetry-cpp-1.24.0/exporters/ostream/include/opentelemetry/exporters/ostream
+--   FILES_DESTINATION: include/opentelemetry/exporters
+--   FILES_MATCHING: PATTERN;*.h;PATTERN;console_log_record_builder.h;EXCLUDE;PATTERN;console_push_metric_builder.h;EXCLUDE;PATTERN;console_span_builder.h;EXCLUDE
+-- Install COMPONENT exporters_ostream_builder
+--   TARGETS: opentelemetry_exporter_ostream_span_builder;opentelemetry_exporter_ostream_metrics_builder;opentelemetry_exporter_ostream_logs_builder
+--   TARGETS_ALIAS: opentelemetry-cpp::ostream_span_exporter_builder;opentelemetry-cpp::ostream_metrics_exporter_builder;opentelemetry-cpp::ostream_log_record_exporter_builder
+--   COMPONENT_DEPENDS: api;sdk;exporters_ostream
+--   THIRDPARTY_DEPENDS: 
+--   FILES_DIRECTORY: /tmp/arrakis-pubsub-sdk-v3.14.2/src/opentelemetry-cpp-1.24.0/exporters/ostream/include/opentelemetry/exporters/ostream
+--   FILES_DESTINATION: include/opentelemetry/exporters
+--   FILES_MATCHING: PATTERN;console_log_record_builder.h;PATTERN;console_push_metric_builder.h;PATTERN;console_span_builder.h
+-- Install COMPONENT exporters_in_memory
+--   TARGETS: opentelemetry_exporter_in_memory;opentelemetry_exporter_in_memory_metric
+--   TARGETS_ALIAS: opentelemetry-cpp::in_memory_span_exporter;opentelemetry-cpp::in_memory_metric_exporter
+--   COMPONENT_DEPENDS: api;sdk
+--   THIRDPARTY_DEPENDS: 
+--   FILES_DIRECTORY: /tmp/arrakis-pubsub-sdk-v3.14.2/src/opentelemetry-cpp-1.24.0/exporters/memory/include/opentelemetry/exporters/memory
+--   FILES_DESTINATION: include/opentelemetry/exporters
+--   FILES_MATCHING: PATTERN;*.h
+-- Configuring done (0.1s)
+-- Generating done (0.1s)
+-- Build files have been written to: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-build
+[  2%] Built target opentelemetry_version
+[  8%] Built target opentelemetry_common
+[ 10%] Built target opentelemetry_resources
+[ 31%] Built target opentelemetry_trace
+[ 61%] Built target opentelemetry_metrics
+[ 64%] Built target opentelemetry_exporter_ostream_span
+[ 84%] Built target opentelemetry_logs
+[ 87%] Built target opentelemetry_exporter_ostream_metrics
+[ 89%] Built target opentelemetry_exporter_in_memory
+[ 92%] Built target opentelemetry_exporter_in_memory_metric
+[ 94%] Built target opentelemetry_exporter_ostream_span_builder
+[ 96%] Built target opentelemetry_exporter_ostream_metrics_builder
+[ 98%] Built target opentelemetry_exporter_ostream_logs
+[100%] Built target opentelemetry_exporter_ostream_logs_builder
+Install the project...
+-- Install configuration: "Release"
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/pkgconfig/opentelemetry_api.pc
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/pkgconfig/opentelemetry_common.pc
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/pkgconfig/opentelemetry_trace.pc
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/pkgconfig/opentelemetry_metrics.pc
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/pkgconfig/opentelemetry_logs.pc
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/pkgconfig/opentelemetry_version.pc
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/pkgconfig/opentelemetry_resources.pc
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/cmake/opentelemetry-cpp/opentelemetry-cpp-config.cmake
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/cmake/opentelemetry-cpp/opentelemetry-cpp-config-version.cmake
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/cmake/opentelemetry-cpp/find-package-support-functions.cmake
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/cmake/opentelemetry-cpp/opentelemetry-cpp-api-target.cmake
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/metrics
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/metrics/async_instruments.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/metrics/observer_result.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/metrics/noop.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/metrics/meter.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/metrics/multi_observer_result.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/metrics/provider.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/metrics/sync_instruments.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/metrics/meter_provider.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/version.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/context
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/context/context.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/context/runtime_context.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/context/propagation
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/context/propagation/composite_propagator.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/context/propagation/global_propagator.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/context/propagation/noop_propagator.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/context/propagation/text_map_propagator.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/context/context_value.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace/trace_flags.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace/span_metadata.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace/span_context_kv_iterable.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace/context.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace/noop.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace/span_startoptions.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace/trace_state.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace/trace_id.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace/span_context.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace/span_id.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace/provider.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace/tracer.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace/propagation
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace/propagation/http_trace_context.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace/propagation/b3_propagator.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace/propagation/detail
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace/propagation/detail/hex.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace/propagation/detail/string.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace/propagation/jaeger.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace/span.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace/tracer_provider.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace/scope.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace/span_context_kv_iterable_view.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/trace/default_span.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/config.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/otel_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/code_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/otel_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/code_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/cpython_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/heroku_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/onc_rpc_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/pprof_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/rpc_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/cloud_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/elasticsearch_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/k8s_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/tls_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/linux_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/cpu_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/zos_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/event_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/feature_flag_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/deployment_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/telemetry_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/cicd_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/user_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/system_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/cloudfoundry_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/artifact_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/otel_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/browser_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/gen_ai_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/enduser_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/openai_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/hw_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/openshift_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/peer_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/thread_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/db_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/exception_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/dns_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/geo_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/system_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/disk_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/security_rule_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/vcs_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/user_agent_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/faas_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/other_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/app_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/pool_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/graphql_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/network_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/az_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/device_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/file_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/opentracing_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/aws_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/profile_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/url_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/db_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/nfs_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/faas_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/cpython_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/gen_ai_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/gcp_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/k8s_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/cassandra_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/source_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/messaging_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/cloudevents_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/oci_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/webengine_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/nfs_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/http_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/service_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/process_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/messaging_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/message_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/net_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/os_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/azure_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/vcs_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/mainframe_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/rpc_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/container_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/destination_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/error_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/test_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/process_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/cpu_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/azure_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/dns_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/host_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/session_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/hw_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/log_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/http_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/client_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/cicd_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/container_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/server_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/incubating/openshift_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/rpc_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/schema_url.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/cpu_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/telemetry_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/otel_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/gen_ai_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/db_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/exception_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/system_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/vcs_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/user_agent_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/faas_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/network_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/url_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/db_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/k8s_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/messaging_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/http_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/service_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/process_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/azure_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/container_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/error_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/dns_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/hw_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/http_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/client_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/cicd_metrics.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/semconv/server_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/plugin
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/plugin/dynamic_load.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/plugin/hook.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/plugin/detail
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/plugin/detail/dynamic_library_handle.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/plugin/detail/dynamic_load_windows.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/plugin/detail/dynamic_load_unix.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/plugin/detail/loader_info.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/plugin/detail/utility.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/plugin/detail/tracer_handle.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/plugin/tracer.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/plugin/factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/std
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/std/shared_ptr.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/std/unique_ptr.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/std/span.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/std/utility.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/std/type_traits.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/std/string_view.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/std/variant.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/function_ref.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/internal
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/internal/absl
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/internal/absl/types
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/internal/absl/types/bad_variant_access.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/internal/absl/types/internal
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/internal/absl/types/internal/variant.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/internal/absl/types/variant.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/internal/absl/meta
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/internal/absl/meta/type_traits.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/internal/absl/base
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/internal/absl/base/policy_checks.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/internal/absl/base/port.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/internal/absl/base/config.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/internal/absl/base/internal
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/internal/absl/base/internal/invoke.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/internal/absl/base/internal/inline_variable.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/internal/absl/base/internal/identity.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/internal/absl/base/attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/internal/absl/base/options.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/internal/absl/base/macros.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/internal/absl/base/optimization.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/internal/absl/utility
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/internal/absl/utility/utility.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/detail
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/detail/variant_size.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/detail/decay.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/detail/void.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/detail/all.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/detail/dependent_type.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/detail/variant_alternative.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/detail/type_pack_element.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/detail/functional.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/detail/invoke.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/detail/valueless.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/detail/trait.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/detail/variant_fwd.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/shared_ptr.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/unique_ptr.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/span.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/utility.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/type_traits.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/string_view.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/nostd/variant.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/common
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/common/key_value_iterable.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/common/string_util.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/common/key_value_iterable_view.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/common/macros.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/common/attribute_value.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/common/kv_properties.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/common/spin_lock_mutex.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/common/timestamp.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/detail
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/detail/preprocessor.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/logs
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/logs/logger_type_traits.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/logs/event_logger.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/logs/severity.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/logs/noop.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/logs/log_record.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/logs/provider.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/logs/event_logger_provider.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/logs/logger_provider.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/logs/logger.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/logs/event_id.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/baggage
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/baggage/baggage.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/baggage/baggage_context.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/baggage/propagation
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/baggage/propagation/baggage_propagator.h
+-- Installing: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/libopentelemetry_common.a
+-- Installing: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/libopentelemetry_resources.a
+-- Installing: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/libopentelemetry_version.a
+-- Installing: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/libopentelemetry_logs.a
+-- Installing: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/libopentelemetry_trace.a
+-- Installing: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/libopentelemetry_metrics.a
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/cmake/opentelemetry-cpp/opentelemetry-cpp-sdk-target.cmake
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/cmake/opentelemetry-cpp/opentelemetry-cpp-sdk-target-release.cmake
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk_config.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/instrumentationscope
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/instrumentationscope/instrumentation_scope.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/instrumentationscope/scope_configurator.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/aggregation
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/aggregation/base2_exponential_histogram_aggregation.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/aggregation/drop_aggregation.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/aggregation/lastvalue_aggregation.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/aggregation/default_aggregation.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/aggregation/aggregation_config.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/aggregation/histogram_aggregation.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/aggregation/aggregation.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/aggregation/sum_aggregation.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/aggregation/base2_exponential_histogram_indexer.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/async_instruments.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/meter_config.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/meter_provider_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/meter_context_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/instrument_metadata_validator.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/observer_result.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/exemplar
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/exemplar/reservoir_cell_selector.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/exemplar/reservoir.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/exemplar/simple_fixed_size_exemplar_reservoir.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/exemplar/reservoir_utils.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/exemplar/filter_type.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/exemplar/no_exemplar_reservoir.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/exemplar/fixed_size_exemplar_reservoir.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/exemplar/aligned_histogram_bucket_exemplar_reservoir.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/exemplar/reservoir_cell.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/meter_context.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/meter.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/state
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/state/sync_metric_storage.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/state/filtered_ordered_attribute_map.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/state/async_metric_storage.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/state/multi_metric_storage.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/state/temporal_metric_storage.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/state/observable_registry.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/state/metric_storage.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/state/attributes_hashmap.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/state/metric_collector.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/push_metric_exporter.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/multi_observer_result.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/instruments.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/provider.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/view
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/view/view_registry_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/view/view_registry.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/view/view_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/view/meter_selector.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/view/instrument_selector.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/view/view.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/view/attributes_processor.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/view/predicate.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/view/meter_selector_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/view/predicate_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/view/instrument_selector_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/export
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/export/metric_producer.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/export/metric_filter.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/export/periodic_exporting_metric_reader_options.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/export/periodic_exporting_metric_reader_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/export/periodic_exporting_metric_reader_runtime_options.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/export/periodic_exporting_metric_reader.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/data
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/data/metric_data.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/data/circular_buffer.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/data/exemplar_data.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/data/point_data.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/sync_instruments.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/metric_reader.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/metrics/meter_provider.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/configuration
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/tracer_context_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/tracer_provider_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/batch_span_processor_options.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/simple_processor.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/simple_processor_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/batch_span_processor_runtime_options.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/processor.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/multi_recordable.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/sampler.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/recordable.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/tracer_config.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/random_id_generator_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/provider.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/batch_span_processor_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/tracer.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/samplers
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/samplers/always_off.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/samplers/parent_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/samplers/always_on_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/samplers/always_on.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/samplers/parent.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/samplers/always_off_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/samplers/trace_id_ratio_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/samplers/trace_id_ratio.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/multi_span_processor.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/random_id_generator.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/tracer_provider.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/id_generator.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/exporter.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/span_data.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/batch_span_processor.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/trace/tracer_context.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/instrumentationlibrary
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/instrumentationlibrary/instrumentation_library.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/common
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/common/circular_buffer_range.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/common/attributemap_hash.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/common/custom_hash_equality.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/common/env_variables.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/common/thread_instrumentation.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/common/disabled.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/common/circular_buffer.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/common/base64.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/common/atomic_shared_ptr.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/common/atomic_unique_ptr.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/common/exporter_utils.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/common/empty_attributes.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/common/attribute_utils.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/common/global_log_handler.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs/logger_config.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs/batch_log_record_processor_runtime_options.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs/processor.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs/multi_recordable.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs/logger_context.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs/logger_context_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs/recordable.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs/event_logger.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs/logger_provider_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs/batch_log_record_processor_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs/simple_log_record_processor_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs/multi_log_record_processor.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs/provider.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs/event_logger_provider_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs/event_logger_provider.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs/batch_log_record_processor.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs/logger_provider.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs/read_write_log_record.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs/multi_log_record_processor_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs/logger.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs/exporter.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs/simple_log_record_processor.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs/readable_log_record.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/logs/batch_log_record_processor_options.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/version
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/version/version.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/resource
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/resource/resource_detector.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/sdk/resource/resource.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/cmake/opentelemetry-cpp/opentelemetry-cpp-ext_common-target.cmake
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/ext
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/ext/http
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/ext/http/server
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/ext/http/server/socket_tools.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/ext/http/server/file_http_server.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/ext/http/server/http_server.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/ext/http/common
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/ext/http/common/url_parser.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/ext/http/client
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/ext/http/client/http_client_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/ext/http/client/http_client.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/ext/http/client/curl
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/ext/http/client/curl/http_client_curl.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/ext/http/client/curl/http_operation_curl.h
+-- Installing: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/libopentelemetry_exporter_ostream_span.a
+-- Installing: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/libopentelemetry_exporter_ostream_metrics.a
+-- Installing: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/libopentelemetry_exporter_ostream_logs.a
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/cmake/opentelemetry-cpp/opentelemetry-cpp-exporters_ostream-target.cmake
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/cmake/opentelemetry-cpp/opentelemetry-cpp-exporters_ostream-target-release.cmake
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/exporters/ostream
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/exporters/ostream/log_record_exporter.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/exporters/ostream/common_utils.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/exporters/ostream/metric_exporter.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/exporters/ostream/span_exporter_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/exporters/ostream/metric_exporter_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/exporters/ostream/span_exporter.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/exporters/ostream/log_record_exporter_factory.h
+-- Installing: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/libopentelemetry_exporter_ostream_span_builder.a
+-- Installing: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/libopentelemetry_exporter_ostream_metrics_builder.a
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/libopentelemetry_exporter_ostream_logs_builder.a
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/cmake/opentelemetry-cpp/opentelemetry-cpp-exporters_ostream_builder-target.cmake
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/cmake/opentelemetry-cpp/opentelemetry-cpp-exporters_ostream_builder-target-release.cmake
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/exporters/ostream
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/exporters/ostream/console_log_record_builder.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/exporters/ostream/console_push_metric_builder.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/exporters/ostream/console_span_builder.h
+-- Installing: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/libopentelemetry_exporter_in_memory.a
+-- Installing: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/libopentelemetry_exporter_in_memory_metric.a
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/cmake/opentelemetry-cpp/opentelemetry-cpp-exporters_in_memory-target.cmake
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/cmake/opentelemetry-cpp/opentelemetry-cpp-exporters_in_memory-target-release.cmake
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/exporters/memory
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/exporters/memory/in_memory_span_data.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/exporters/memory/in_memory_metric_exporter_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/exporters/memory/in_memory_metric_data.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/exporters/memory/in_memory_span_exporter_factory.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/exporters/memory/in_memory_data.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/include/opentelemetry/exporters/memory/in_memory_span_exporter.h
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/cmake/opentelemetry-cpp/component-definitions.cmake
+-- Up-to-date: /tmp/arrakis-pubsub-sdk-v3.14.2/otel-install/lib/cmake/opentelemetry-cpp/thirdparty-dependency-definitions.cmake
+CMake Warning at CMakeLists.txt:69 (message):
+  The Google Cloud C++ client libraries use the native OpenSSL library.  In
+  most macOS systems, you need to set the OPENSSL_ROOT_DIR environment
+  variable to find this dependency, for example:
+
+      cmake -DOPENSSL_ROOT_DIR=/usr/local/opt/openssl ...
+
+  You have not set this variable.  Most likely, this will result in a broken
+  build with fairly obscure error messages.  If your environment does not
+  require setting OPENSSL_ROOT_DIR, you can disable this check using:
+
+      cmake -DGOOGLE_CLOUD_CPP_ENABLE_MACOS_OPENSSL_CHECK=OFF ...
+
+
+-- Found RE2 via CMake.
+-- Configuring done (0.7s)
+-- Generating done (1.2s)
+-- Build files have been written to: /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build
+[  1%] Built target googleapis_download
+[  1%] Built target google_cloud_cpp_api_backend_protos
+[  2%] Built target google_cloud_cpp_api_config_change_protos
+[  2%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_consumer_protos.dir/google/api/consumer.grpc.pb.cc.o
+[  2%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_common.dir/internal/timer_queue.cc.o
+[  3%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_common.dir/internal/trace_propagator.cc.o
+[  4%] Linking CXX static library libgoogle_cloud_cpp_api_consumer_protos.a
+[  4%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_common.dir/internal/url_encode.cc.o
+[  4%] Built target google_cloud_cpp_api_consumer_protos
+[  4%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/context.proto
+[  4%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/context.proto
+[  4%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_common.dir/internal/user_agent_prefix.cc.o
+[  4%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_context_protos.dir/google/api/context.pb.cc.o
+[  4%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_common.dir/kms_key_name.cc.o
+[  4%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_context_protos.dir/google/api/context.grpc.pb.cc.o
+[  4%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_common.dir/location.cc.o
+[  4%] Linking CXX static library libgoogle_cloud_cpp_api_context_protos.a
+[  4%] Built target google_cloud_cpp_api_context_protos
+[  4%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/documentation.proto
+[  5%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/documentation.proto
+[  5%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_common.dir/log.cc.o
+[  5%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_documentation_protos.dir/google/api/documentation.pb.cc.o
+[  5%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_common.dir/options.cc.o
+[  5%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_documentation_protos.dir/google/api/documentation.grpc.pb.cc.o
+[  5%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_common.dir/project.cc.o
+[  5%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_common.dir/status.cc.o
+[  5%] Linking CXX static library libgoogle_cloud_cpp_api_documentation_protos.a
+[  5%] Built target google_cloud_cpp_api_documentation_protos
+[  6%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/error_reason.proto
+[  6%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/error_reason.proto
+[  6%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_error_reason_protos.dir/google/api/error_reason.pb.cc.o
+[  7%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_common.dir/terminate_handler.cc.o
+[  7%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_common.dir/tracing_options.cc.o
+[  7%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_common.dir/version.cc.o
+[  7%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_error_reason_protos.dir/google/api/error_reason.grpc.pb.cc.o
+[  7%] Linking CXX static library libgoogle_cloud_cpp_common.a
+[ 11%] Built target google_cloud_cpp_common
+[ 11%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/field_behavior.proto
+[ 11%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/field_behavior.proto
+[ 11%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_field_behavior_protos.dir/google/api/field_behavior.pb.cc.o
+[ 11%] Linking CXX static library libgoogle_cloud_cpp_api_error_reason_protos.a
+[ 11%] Built target google_cloud_cpp_api_error_reason_protos
+[ 11%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/field_info.proto
+[ 11%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/field_info.proto
+[ 11%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_field_info_protos.dir/google/api/field_info.pb.cc.o
+[ 11%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_field_behavior_protos.dir/google/api/field_behavior.grpc.pb.cc.o
+[ 11%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_field_info_protos.dir/google/api/field_info.grpc.pb.cc.o
+[ 12%] Linking CXX static library libgoogle_cloud_cpp_api_field_behavior_protos.a
+[ 12%] Built target google_cloud_cpp_api_field_behavior_protos
+[ 12%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/http.proto
+[ 12%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/http.proto
+[ 13%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_http_protos.dir/google/api/http.pb.cc.o
+[ 13%] Linking CXX static library libgoogle_cloud_cpp_api_field_info_protos.a
+[ 13%] Built target google_cloud_cpp_api_field_info_protos
+[ 13%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/httpbody.proto
+[ 13%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/httpbody.proto
+[ 13%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_httpbody_protos.dir/google/api/httpbody.pb.cc.o
+[ 13%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_http_protos.dir/google/api/http.grpc.pb.cc.o
+[ 13%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_httpbody_protos.dir/google/api/httpbody.grpc.pb.cc.o
+[ 13%] Linking CXX static library libgoogle_cloud_cpp_api_http_protos.a
+[ 13%] Built target google_cloud_cpp_api_http_protos
+[ 13%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/label.proto
+[ 14%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/label.proto
+[ 14%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_label_protos.dir/google/api/label.pb.cc.o
+[ 14%] Linking CXX static library libgoogle_cloud_cpp_api_httpbody_protos.a
+[ 14%] Built target google_cloud_cpp_api_httpbody_protos
+[ 14%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/launch_stage.proto
+[ 14%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/launch_stage.proto
+[ 14%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_launch_stage_protos.dir/google/api/launch_stage.pb.cc.o
+[ 14%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_label_protos.dir/google/api/label.grpc.pb.cc.o
+[ 14%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_launch_stage_protos.dir/google/api/launch_stage.grpc.pb.cc.o
+[ 14%] Linking CXX static library libgoogle_cloud_cpp_api_label_protos.a
+[ 14%] Built target google_cloud_cpp_api_label_protos
+[ 14%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/policy.proto
+[ 15%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/policy.proto
+[ 15%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_policy_protos.dir/google/api/policy.pb.cc.o
+[ 15%] Linking CXX static library libgoogle_cloud_cpp_api_launch_stage_protos.a
+[ 15%] Built target google_cloud_cpp_api_launch_stage_protos
+[ 15%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_policy_protos.dir/google/api/policy.grpc.pb.cc.o
+[ 15%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/resource.proto
+[ 15%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/resource.proto
+[ 15%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_resource_protos.dir/google/api/resource.pb.cc.o
+[ 15%] Linking CXX static library libgoogle_cloud_cpp_api_policy_protos.a
+[ 15%] Built target google_cloud_cpp_api_policy_protos
+[ 15%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/routing.proto
+[ 15%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/routing.proto
+[ 15%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_routing_protos.dir/google/api/routing.pb.cc.o
+[ 15%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_resource_protos.dir/google/api/resource.grpc.pb.cc.o
+[ 16%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_routing_protos.dir/google/api/routing.grpc.pb.cc.o
+[ 16%] Linking CXX static library libgoogle_cloud_cpp_api_resource_protos.a
+[ 16%] Built target google_cloud_cpp_api_resource_protos
+[ 16%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/source_info.proto
+[ 16%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/source_info.proto
+[ 17%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_source_info_protos.dir/google/api/source_info.pb.cc.o
+[ 17%] Linking CXX static library libgoogle_cloud_cpp_api_routing_protos.a
+[ 17%] Built target google_cloud_cpp_api_routing_protos
+[ 17%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/system_parameter.proto
+[ 17%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/system_parameter.proto
+[ 17%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_system_parameter_protos.dir/google/api/system_parameter.pb.cc.o
+[ 17%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_source_info_protos.dir/google/api/source_info.grpc.pb.cc.o
+[ 17%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_system_parameter_protos.dir/google/api/system_parameter.grpc.pb.cc.o
+[ 17%] Linking CXX static library libgoogle_cloud_cpp_api_source_info_protos.a
+[ 17%] Built target google_cloud_cpp_api_source_info_protos
+[ 17%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/visibility.proto
+[ 17%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/visibility.proto
+[ 17%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_visibility_protos.dir/google/api/visibility.pb.cc.o
+[ 17%] Linking CXX static library libgoogle_cloud_cpp_api_system_parameter_protos.a
+[ 17%] Built target google_cloud_cpp_api_system_parameter_protos
+[ 17%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/cloud/extended_operations.proto
+[ 17%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/cloud/extended_operations.proto
+[ 18%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_cloud_extended_operations_protos.dir/google/cloud/extended_operations.pb.cc.o
+[ 18%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_visibility_protos.dir/google/api/visibility.grpc.pb.cc.o
+[ 18%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_cloud_extended_operations_protos.dir/google/cloud/extended_operations.grpc.pb.cc.o
+[ 19%] Linking CXX static library libgoogle_cloud_cpp_api_visibility_protos.a
+[ 19%] Built target google_cloud_cpp_api_visibility_protos
+[ 19%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/cloud/orgpolicy/v1/orgpolicy.proto
+[ 20%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/cloud/orgpolicy/v1/orgpolicy.proto
+[ 20%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_cloud_orgpolicy_v1_orgpolicy_protos.dir/google/cloud/orgpolicy/v1/orgpolicy.pb.cc.o
+[ 20%] Linking CXX static library libgoogle_cloud_cpp_cloud_extended_operations_protos.a
+[ 20%] Built target google_cloud_cpp_cloud_extended_operations_protos
+[ 20%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/rpc/code.proto
+[ 21%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/rpc/code.proto
+[ 21%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_rpc_code_protos.dir/google/rpc/code.pb.cc.o
+[ 21%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_cloud_orgpolicy_v1_orgpolicy_protos.dir/google/cloud/orgpolicy/v1/orgpolicy.grpc.pb.cc.o
+[ 21%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_rpc_code_protos.dir/google/rpc/code.grpc.pb.cc.o
+[ 21%] Linking CXX static library libgoogle_cloud_cpp_cloud_orgpolicy_v1_orgpolicy_protos.a
+[ 21%] Built target google_cloud_cpp_cloud_orgpolicy_v1_orgpolicy_protos
+[ 21%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/rpc/context/attribute_context.proto
+[ 21%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/rpc/context/attribute_context.proto
+[ 21%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_rpc_context_attribute_context_protos.dir/google/rpc/context/attribute_context.pb.cc.o
+[ 21%] Linking CXX static library libgoogle_cloud_cpp_rpc_code_protos.a
+[ 21%] Built target google_cloud_cpp_rpc_code_protos
+[ 21%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/rpc/error_details.proto
+[ 21%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/rpc/error_details.proto
+[ 21%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_rpc_error_details_protos.dir/google/rpc/error_details.pb.cc.o
+[ 21%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_rpc_context_attribute_context_protos.dir/google/rpc/context/attribute_context.grpc.pb.cc.o
+[ 21%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_rpc_error_details_protos.dir/google/rpc/error_details.grpc.pb.cc.o
+[ 22%] Linking CXX static library libgoogle_cloud_cpp_rpc_context_attribute_context_protos.a
+[ 22%] Built target google_cloud_cpp_rpc_context_attribute_context_protos
+[ 22%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/calendar_period.proto
+[ 22%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/calendar_period.proto
+[ 22%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_calendar_period_protos.dir/google/type/calendar_period.pb.cc.o
+[ 22%] Linking CXX static library libgoogle_cloud_cpp_rpc_error_details_protos.a
+[ 22%] Built target google_cloud_cpp_rpc_error_details_protos
+[ 22%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/color.proto
+[ 22%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/color.proto
+[ 22%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_color_protos.dir/google/type/color.pb.cc.o
+[ 22%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_calendar_period_protos.dir/google/type/calendar_period.grpc.pb.cc.o
+[ 23%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_color_protos.dir/google/type/color.grpc.pb.cc.o
+[ 23%] Linking CXX static library libgoogle_cloud_cpp_type_calendar_period_protos.a
+[ 23%] Built target google_cloud_cpp_type_calendar_period_protos
+[ 23%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/date.proto
+[ 23%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/date.proto
+[ 23%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_date_protos.dir/google/type/date.pb.cc.o
+[ 23%] Linking CXX static library libgoogle_cloud_cpp_type_color_protos.a
+[ 23%] Built target google_cloud_cpp_type_color_protos
+[ 23%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/datetime.proto
+[ 23%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/datetime.proto
+[ 24%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_datetime_protos.dir/google/type/datetime.pb.cc.o
+[ 24%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_date_protos.dir/google/type/date.grpc.pb.cc.o
+[ 24%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_datetime_protos.dir/google/type/datetime.grpc.pb.cc.o
+[ 24%] Linking CXX static library libgoogle_cloud_cpp_type_date_protos.a
+[ 24%] Built target google_cloud_cpp_type_date_protos
+[ 24%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/dayofweek.proto
+[ 24%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/dayofweek.proto
+[ 24%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_dayofweek_protos.dir/google/type/dayofweek.pb.cc.o
+[ 24%] Linking CXX static library libgoogle_cloud_cpp_type_datetime_protos.a
+[ 24%] Built target google_cloud_cpp_type_datetime_protos
+[ 24%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_dayofweek_protos.dir/google/type/dayofweek.grpc.pb.cc.o
+[ 25%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/decimal.proto
+[ 25%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/decimal.proto
+[ 25%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_decimal_protos.dir/google/type/decimal.pb.cc.o
+[ 25%] Linking CXX static library libgoogle_cloud_cpp_type_dayofweek_protos.a
+[ 25%] Built target google_cloud_cpp_type_dayofweek_protos
+[ 25%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/expr.proto
+[ 25%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/expr.proto
+[ 25%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_decimal_protos.dir/google/type/decimal.grpc.pb.cc.o
+[ 25%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_expr_protos.dir/google/type/expr.pb.cc.o
+[ 25%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_expr_protos.dir/google/type/expr.grpc.pb.cc.o
+[ 25%] Linking CXX static library libgoogle_cloud_cpp_type_decimal_protos.a
+[ 25%] Built target google_cloud_cpp_type_decimal_protos
+[ 25%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/fraction.proto
+[ 25%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/fraction.proto
+[ 25%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_fraction_protos.dir/google/type/fraction.pb.cc.o
+[ 26%] Linking CXX static library libgoogle_cloud_cpp_type_expr_protos.a
+[ 26%] Built target google_cloud_cpp_type_expr_protos
+[ 26%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/interval.proto
+[ 26%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_fraction_protos.dir/google/type/fraction.grpc.pb.cc.o
+[ 26%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/interval.proto
+[ 26%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_interval_protos.dir/google/type/interval.pb.cc.o
+[ 27%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_interval_protos.dir/google/type/interval.grpc.pb.cc.o
+[ 27%] Linking CXX static library libgoogle_cloud_cpp_type_fraction_protos.a
+[ 27%] Built target google_cloud_cpp_type_fraction_protos
+[ 27%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/latlng.proto
+[ 27%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/latlng.proto
+[ 27%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_latlng_protos.dir/google/type/latlng.pb.cc.o
+[ 27%] Linking CXX static library libgoogle_cloud_cpp_type_interval_protos.a
+[ 27%] Built target google_cloud_cpp_type_interval_protos
+[ 27%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/localized_text.proto
+[ 27%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_latlng_protos.dir/google/type/latlng.grpc.pb.cc.o
+[ 28%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/localized_text.proto
+[ 28%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_localized_text_protos.dir/google/type/localized_text.pb.cc.o
+[ 28%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_localized_text_protos.dir/google/type/localized_text.grpc.pb.cc.o
+[ 28%] Linking CXX static library libgoogle_cloud_cpp_type_latlng_protos.a
+[ 28%] Built target google_cloud_cpp_type_latlng_protos
+[ 28%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/money.proto
+[ 28%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/money.proto
+[ 28%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_money_protos.dir/google/type/money.pb.cc.o
+[ 28%] Linking CXX static library libgoogle_cloud_cpp_type_localized_text_protos.a
+[ 28%] Built target google_cloud_cpp_type_localized_text_protos
+[ 29%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/month.proto
+[ 29%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_money_protos.dir/google/type/money.grpc.pb.cc.o
+[ 29%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/month.proto
+[ 29%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_month_protos.dir/google/type/month.pb.cc.o
+[ 29%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_month_protos.dir/google/type/month.grpc.pb.cc.o
+[ 29%] Linking CXX static library libgoogle_cloud_cpp_type_money_protos.a
+[ 29%] Built target google_cloud_cpp_type_money_protos
+[ 29%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/phone_number.proto
+[ 29%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/phone_number.proto
+[ 29%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_phone_number_protos.dir/google/type/phone_number.pb.cc.o
+[ 29%] Linking CXX static library libgoogle_cloud_cpp_type_month_protos.a
+[ 29%] Built target google_cloud_cpp_type_month_protos
+[ 29%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_phone_number_protos.dir/google/type/phone_number.grpc.pb.cc.o
+[ 29%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/postal_address.proto
+[ 29%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/postal_address.proto
+[ 29%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_postal_address_protos.dir/google/type/postal_address.pb.cc.o
+[ 30%] Linking CXX static library libgoogle_cloud_cpp_type_phone_number_protos.a
+[ 30%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_postal_address_protos.dir/google/type/postal_address.grpc.pb.cc.o
+[ 30%] Built target google_cloud_cpp_type_phone_number_protos
+[ 30%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/quaternion.proto
+[ 30%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/quaternion.proto
+[ 31%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_quaternion_protos.dir/google/type/quaternion.pb.cc.o
+[ 31%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_quaternion_protos.dir/google/type/quaternion.grpc.pb.cc.o
+[ 31%] Linking CXX static library libgoogle_cloud_cpp_type_postal_address_protos.a
+[ 31%] Built target google_cloud_cpp_type_postal_address_protos
+[ 31%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/timeofday.proto
+[ 31%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/type/timeofday.proto
+[ 31%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_timeofday_protos.dir/google/type/timeofday.pb.cc.o
+[ 31%] Linking CXX static library libgoogle_cloud_cpp_type_quaternion_protos.a
+[ 31%] Built target google_cloud_cpp_type_quaternion_protos
+[ 31%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_type_timeofday_protos.dir/google/type/timeofday.grpc.pb.cc.o
+[ 31%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/annotations.proto
+[ 31%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/annotations.proto
+[ 31%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_annotations_protos.dir/google/api/annotations.pb.cc.o
+[ 31%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_annotations_protos.dir/google/api/annotations.grpc.pb.cc.o
+[ 31%] Linking CXX static library libgoogle_cloud_cpp_type_timeofday_protos.a
+[ 31%] Built target google_cloud_cpp_type_timeofday_protos
+[ 31%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/client.proto
+[ 31%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/client.proto
+[ 31%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_client_protos.dir/google/api/client.pb.cc.o
+[ 31%] Linking CXX static library libgoogle_cloud_cpp_api_annotations_protos.a
+[ 31%] Built target google_cloud_cpp_api_annotations_protos
+[ 31%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_client_protos.dir/google/api/client.grpc.pb.cc.o
+[ 31%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/control.proto
+[ 31%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/control.proto
+[ 31%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_control_protos.dir/google/api/control.pb.cc.o
+[ 31%] Linking CXX static library libgoogle_cloud_cpp_api_client_protos.a
+[ 31%] Built target google_cloud_cpp_api_client_protos
+[ 31%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/metric.proto
+[ 31%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/metric.proto
+[ 31%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_metric_protos.dir/google/api/metric.pb.cc.o
+[ 32%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_control_protos.dir/google/api/control.grpc.pb.cc.o
+[ 32%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_metric_protos.dir/google/api/metric.grpc.pb.cc.o
+[ 32%] Linking CXX static library libgoogle_cloud_cpp_api_control_protos.a
+[ 32%] Built target google_cloud_cpp_api_control_protos
+[ 32%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/distribution.proto
+[ 32%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/distribution.proto
+[ 32%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_distribution_protos.dir/google/api/distribution.pb.cc.o
+[ 32%] Linking CXX static library libgoogle_cloud_cpp_api_metric_protos.a
+[ 32%] Built target google_cloud_cpp_api_metric_protos
+[ 32%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/endpoint.proto
+[ 32%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/endpoint.proto
+[ 32%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_endpoint_protos.dir/google/api/endpoint.pb.cc.o
+[ 32%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_distribution_protos.dir/google/api/distribution.grpc.pb.cc.o
+[ 32%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_endpoint_protos.dir/google/api/endpoint.grpc.pb.cc.o
+[ 32%] Linking CXX static library libgoogle_cloud_cpp_api_distribution_protos.a
+[ 32%] Built target google_cloud_cpp_api_distribution_protos
+[ 33%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/log.proto
+[ 33%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/log.proto
+[ 33%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_log_protos.dir/google/api/log.pb.cc.o
+[ 33%] Linking CXX static library libgoogle_cloud_cpp_api_endpoint_protos.a
+[ 33%] Built target google_cloud_cpp_api_endpoint_protos
+[ 33%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/logging.proto
+[ 33%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/logging.proto
+[ 33%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_logging_protos.dir/google/api/logging.pb.cc.o
+[ 33%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_log_protos.dir/google/api/log.grpc.pb.cc.o
+[ 34%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_logging_protos.dir/google/api/logging.grpc.pb.cc.o
+[ 34%] Linking CXX static library libgoogle_cloud_cpp_api_log_protos.a
+[ 34%] Built target google_cloud_cpp_api_log_protos
+[ 34%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/monitored_resource.proto
+[ 34%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/monitored_resource.proto
+[ 35%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_monitored_resource_protos.dir/google/api/monitored_resource.pb.cc.o
+[ 35%] Linking CXX static library libgoogle_cloud_cpp_api_logging_protos.a
+[ 35%] Built target google_cloud_cpp_api_logging_protos
+[ 35%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/monitoring.proto
+[ 35%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/monitoring.proto
+[ 35%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_monitoring_protos.dir/google/api/monitoring.pb.cc.o
+[ 35%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_monitored_resource_protos.dir/google/api/monitored_resource.grpc.pb.cc.o
+[ 35%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_monitoring_protos.dir/google/api/monitoring.grpc.pb.cc.o
+[ 35%] Linking CXX static library libgoogle_cloud_cpp_api_monitored_resource_protos.a
+[ 35%] Built target google_cloud_cpp_api_monitored_resource_protos
+[ 35%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/quota.proto
+[ 35%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/quota.proto
+[ 35%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_quota_protos.dir/google/api/quota.pb.cc.o
+[ 35%] Linking CXX static library libgoogle_cloud_cpp_api_monitoring_protos.a
+[ 35%] Built target google_cloud_cpp_api_monitoring_protos
+[ 36%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/usage.proto
+[ 36%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/usage.proto
+[ 36%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_usage_protos.dir/google/api/usage.pb.cc.o
+[ 36%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_quota_protos.dir/google/api/quota.grpc.pb.cc.o
+[ 36%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_usage_protos.dir/google/api/usage.grpc.pb.cc.o
+[ 37%] Linking CXX static library libgoogle_cloud_cpp_api_quota_protos.a
+[ 37%] Linking CXX static library libgoogle_cloud_cpp_api_usage_protos.a
+[ 37%] Built target google_cloud_cpp_api_quota_protos
+[ 37%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/cloud/location/locations.proto
+[ 37%] Built target google_cloud_cpp_api_usage_protos
+[ 37%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v1/options.proto
+[ 37%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/cloud/location/locations.proto
+[ 37%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v1/options.proto
+[ 37%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_cloud_location_locations_protos.dir/google/cloud/location/locations.pb.cc.o
+[ 37%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_iam_v1_options_protos.dir/google/iam/v1/options.pb.cc.o
+[ 38%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_iam_v1_options_protos.dir/google/iam/v1/options.grpc.pb.cc.o
+[ 38%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_cloud_location_locations_protos.dir/google/cloud/location/locations.grpc.pb.cc.o
+[ 38%] Linking CXX static library libgoogle_cloud_cpp_iam_v1_options_protos.a
+[ 38%] Built target google_cloud_cpp_iam_v1_options_protos
+[ 38%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v1/policy.proto
+[ 38%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v1/policy.proto
+[ 38%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_iam_v1_policy_protos.dir/google/iam/v1/policy.pb.cc.o
+[ 38%] Linking CXX static library libgoogle_cloud_cpp_cloud_location_locations_protos.a
+[ 38%] Built target google_cloud_cpp_cloud_location_locations_protos
+[ 38%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v1/resource_policy_member.proto
+[ 38%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v1/resource_policy_member.proto
+[ 39%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_iam_v1_resource_policy_member_protos.dir/google/iam/v1/resource_policy_member.pb.cc.o
+[ 39%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_iam_v1_policy_protos.dir/google/iam/v1/policy.grpc.pb.cc.o
+[ 39%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_iam_v1_resource_policy_member_protos.dir/google/iam/v1/resource_policy_member.grpc.pb.cc.o
+[ 39%] Linking CXX static library libgoogle_cloud_cpp_iam_v1_policy_protos.a
+[ 39%] Built target google_cloud_cpp_iam_v1_policy_protos
+[ 39%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/rpc/status.proto
+[ 39%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/rpc/status.proto
+[ 39%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_rpc_status_protos.dir/google/rpc/status.pb.cc.o
+[ 39%] Linking CXX static library libgoogle_cloud_cpp_iam_v1_resource_policy_member_protos.a
+[ 39%] Built target google_cloud_cpp_iam_v1_resource_policy_member_protos
+[ 40%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v1/iam_policy.proto
+[ 40%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v1/iam_policy.proto
+[ 40%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_iam_v1_iam_policy_protos.dir/google/iam/v1/iam_policy.pb.cc.o
+[ 41%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_rpc_status_protos.dir/google/rpc/status.grpc.pb.cc.o
+[ 41%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_iam_v1_iam_policy_protos.dir/google/iam/v1/iam_policy.grpc.pb.cc.o
+[ 41%] Linking CXX static library libgoogle_cloud_cpp_rpc_status_protos.a
+[ 41%] Built target google_cloud_cpp_rpc_status_protos
+[ 41%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/credentials/v1/common.proto
+[ 41%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/credentials/v1/common.proto
+[ 41%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_iam_credentials_v1_common_protos.dir/google/iam/credentials/v1/common.pb.cc.o
+[ 41%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_iam_credentials_v1_common_protos.dir/google/iam/credentials/v1/common.grpc.pb.cc.o
+[ 41%] Linking CXX static library libgoogle_cloud_cpp_iam_v1_iam_policy_protos.a
+[ 41%] Built target google_cloud_cpp_iam_v1_iam_policy_protos
+[ 41%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/cloud/common/operation_metadata.proto
+[ 41%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/cloud/common/operation_metadata.proto
+[ 41%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_cloud_common_common_protos.dir/google/cloud/common/operation_metadata.pb.cc.o
+[ 41%] Linking CXX static library libgoogle_cloud_cpp_iam_credentials_v1_common_protos.a
+[ 41%] Built target google_cloud_cpp_iam_credentials_v1_common_protos
+[ 41%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_cloud_common_common_protos.dir/google/cloud/common/operation_metadata.grpc.pb.cc.o
+[ 41%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/binary_data_as_debug_string.cc.o
+[ 41%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/curl_handle.cc.o
+[ 41%] Linking CXX static library libgoogle_cloud_cpp_cloud_common_common_protos.a
+[ 41%] Built target google_cloud_cpp_cloud_common_common_protos
+[ 41%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/admin/v1/workforce_pool_platform_logs.proto
+[ 41%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/admin/v1/audit_data.proto
+[ 41%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/curl_handle_factory.cc.o
+[ 41%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/admin/v1/audit_data.proto
+[ 42%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/admin/v1/iam.proto
+[ 42%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/admin/v1/iam.proto
+[ 42%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/admin/v1/workforce_pool_platform_logs.proto
+[ 42%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam_protos.dir/google/iam/admin/v1/audit_data.pb.cc.o
+[ 42%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/curl_http_payload.cc.o
+[ 42%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam_protos.dir/google/iam/admin/v1/iam.pb.cc.o
+[ 43%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/curl_impl.cc.o
+[ 43%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/curl_rest_client.cc.o
+[ 43%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam_protos.dir/google/iam/admin/v1/workforce_pool_platform_logs.pb.cc.o
+[ 43%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/curl_rest_response.cc.o
+[ 43%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam_protos.dir/google/iam/admin/v1/audit_data.grpc.pb.cc.o
+[ 43%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/curl_wrappers.cc.o
+[ 43%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam_protos.dir/google/iam/admin/v1/iam.grpc.pb.cc.o
+[ 43%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/curl_writev.cc.o
+[ 43%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/external_account_source_format.cc.o
+[ 43%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/external_account_token_source_aws.cc.o
+[ 43%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam_protos.dir/google/iam/admin/v1/workforce_pool_platform_logs.grpc.pb.cc.o
+[ 43%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/external_account_token_source_file.cc.o
+[ 43%] Linking CXX static library libgoogle_cloud_cpp_iam_protos.a
+[ 43%] Built target google_cloud_cpp_iam_protos
+[ 43%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/pubsub/v1/schema.proto
+[ 43%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/pubsub/v1/pubsub.proto
+[ 43%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/pubsub/v1/pubsub.proto
+[ 43%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/pubsub/v1/schema.proto
+[ 43%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub_protos.dir/google/pubsub/v1/pubsub.pb.cc.o
+[ 43%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/external_account_token_source_url.cc.o
+[ 44%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/http_header.cc.o
+[ 45%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub_protos.dir/google/pubsub/v1/schema.pb.cc.o
+[ 45%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/json_parsing.cc.o
+[ 45%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/make_jwt_assertion.cc.o
+[ 45%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/oauth2_access_token_credentials.cc.o
+[ 45%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub_protos.dir/google/pubsub/v1/pubsub.grpc.pb.cc.o
+[ 45%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/oauth2_anonymous_credentials.cc.o
+[ 45%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/oauth2_api_key_credentials.cc.o
+[ 45%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/oauth2_authorized_user_credentials.cc.o
+[ 45%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub_protos.dir/google/pubsub/v1/schema.grpc.pb.cc.o
+[ 45%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/oauth2_cached_credentials.cc.o
+[ 46%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/oauth2_compute_engine_credentials.cc.o
+[ 46%] Linking CXX static library libgoogle_cloud_cpp_pubsub_protos.a
+[ 46%] Built target google_cloud_cpp_pubsub_protos
+[ 46%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/oauth2_credentials.cc.o
+[ 46%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/oauth2_decorate_credentials.cc.o
+[ 46%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/oauth2_error_credentials.cc.o
+[ 46%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/oauth2_external_account_credentials.cc.o
+[ 46%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/oauth2_gdch_service_account_credentials.cc.o
+[ 46%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/oauth2_google_application_default_credentials_file.cc.o
+[ 46%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/oauth2_google_credentials.cc.o
+[ 46%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/oauth2_impersonate_service_account_credentials.cc.o
+[ 47%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/oauth2_logging_credentials.cc.o
+[ 47%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/oauth2_minimal_iam_credentials_rest.cc.o
+[ 47%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/oauth2_refreshing_credentials_wrapper.cc.o
+[ 47%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/oauth2_regional_access_boundary_token_manager.cc.o
+[ 47%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/oauth2_service_account_credentials.cc.o
+[ 47%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/oauth2_universe_domain.cc.o
+[ 47%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/openssl/parse_service_account_p12_file.cc.o
+[ 47%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/openssl/sign_using_sha256.cc.o
+[ 47%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/openssl/ssl_ec_curves.cc.o
+[ 47%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/devtools/cloudtrace/v2/tracing.proto
+[ 47%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/devtools/cloudtrace/v1/trace.proto
+[ 47%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/devtools/cloudtrace/v1/trace.proto
+[ 48%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/devtools/cloudtrace/v2/trace.proto
+[ 49%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/populate_rest_options.cc.o
+[ 49%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/devtools/cloudtrace/v2/trace.proto
+[ 49%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/devtools/cloudtrace/v2/tracing.proto
+[ 49%] Building CXX object google/cloud/trace/CMakeFiles/google_cloud_cpp_trace_protos.dir/google/devtools/cloudtrace/v1/trace.pb.cc.o
+[ 49%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/rest_carrier.cc.o
+[ 49%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/rest_context.cc.o
+[ 49%] Building CXX object google/cloud/trace/CMakeFiles/google_cloud_cpp_trace_protos.dir/google/devtools/cloudtrace/v2/trace.pb.cc.o
+[ 49%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/rest_lro_helpers.cc.o
+[ 49%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/rest_opentelemetry.cc.o
+[ 49%] Building CXX object google/cloud/trace/CMakeFiles/google_cloud_cpp_trace_protos.dir/google/devtools/cloudtrace/v2/tracing.pb.cc.o
+[ 49%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/rest_parse_json_error.cc.o
+[ 49%] Building CXX object google/cloud/trace/CMakeFiles/google_cloud_cpp_trace_protos.dir/google/devtools/cloudtrace/v1/trace.grpc.pb.cc.o
+[ 49%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/rest_pure_completion_queue_impl.cc.o
+[ 49%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/rest_request.cc.o
+[ 49%] Building CXX object google/cloud/trace/CMakeFiles/google_cloud_cpp_trace_protos.dir/google/devtools/cloudtrace/v2/trace.grpc.pb.cc.o
+[ 50%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/rest_response.cc.o
+[ 50%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/rest_set_metadata.cc.o
+[ 50%] Building CXX object google/cloud/trace/CMakeFiles/google_cloud_cpp_trace_protos.dir/google/devtools/cloudtrace/v2/tracing.grpc.pb.cc.o
+[ 50%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/ssl_ec_curves.cc.o
+[ 50%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/tracing_http_payload.cc.o
+[ 50%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/tracing_rest_client.cc.o
+[ 51%] Linking CXX static library libgoogle_cloud_cpp_trace_protos.a
+[ 51%] Built target google_cloud_cpp_trace_protos
+[ 51%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/tracing_rest_response.cc.o
+[ 51%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/unified_rest_credentials.cc.o
+[ 51%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/win32/parse_service_account_p12_file.cc.o
+[ 51%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/win32/sign_using_sha256.cc.o
+[ 52%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/win32/ssl_ec_curves.cc.o
+[ 52%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_internal.dir/internal/win32/win32_helpers.cc.o
+[ 52%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/auth.proto
+[ 52%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/auth.proto
+[ 52%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_auth_protos.dir/google/api/auth.pb.cc.o
+[ 52%] Linking CXX static library libgoogle_cloud_cpp_rest_internal.a
+[ 52%] Built target google_cloud_cpp_rest_internal
+[ 52%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/billing.proto
+[ 52%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/billing.proto
+[ 53%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_billing_protos.dir/google/api/billing.pb.cc.o
+[ 54%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_auth_protos.dir/google/api/auth.grpc.pb.cc.o
+[ 54%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_billing_protos.dir/google/api/billing.grpc.pb.cc.o
+[ 54%] Linking CXX static library libgoogle_cloud_cpp_api_auth_protos.a
+[ 54%] Built target google_cloud_cpp_api_auth_protos
+[ 54%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/longrunning/operations.proto
+[ 54%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/longrunning/operations.proto
+[ 55%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_longrunning_operations_protos.dir/google/longrunning/operations.pb.cc.o
+[ 55%] Linking CXX static library libgoogle_cloud_cpp_api_billing_protos.a
+[ 55%] Built target google_cloud_cpp_api_billing_protos
+[ 56%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/credentials/v1/iamcredentials.proto
+[ 56%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/credentials/v1/iamcredentials.proto
+[ 56%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_iam_credentials_v1_iamcredentials_protos.dir/google/iam/credentials/v1/iamcredentials.pb.cc.o
+[ 56%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_longrunning_operations_protos.dir/google/longrunning/operations.grpc.pb.cc.o
+[ 56%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_iam_credentials_v1_iamcredentials_protos.dir/google/iam/credentials/v1/iamcredentials.grpc.pb.cc.o
+[ 56%] Linking CXX static library libgoogle_cloud_cpp_longrunning_operations_protos.a
+[ 56%] Built target google_cloud_cpp_longrunning_operations_protos
+[ 56%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_universe_domain.dir/universe_domain.cc.o
+[ 56%] Linking CXX static library libgoogle_cloud_cpp_iam_credentials_v1_iamcredentials_protos.a
+[ 56%] Built target google_cloud_cpp_iam_credentials_v1_iamcredentials_protos
+[ 56%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v2/policy.proto
+[ 56%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v2/deny.proto
+[ 56%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v2/deny.proto
+[ 56%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v2/policy.proto
+[ 57%] Linking CXX static library libgoogle_cloud_cpp_universe_domain.a
+[ 57%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam_v2_protos.dir/__/__/__/external/googleapis/google/iam/v2/deny.pb.cc.o
+[ 57%] Built target google_cloud_cpp_universe_domain
+[ 57%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/principal_access_boundary_policy_resources.proto
+[ 57%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/access_policies_service.proto
+/tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/access_policies_service.proto:27:1: warning: Import google/protobuf/empty.proto is unused.
+/tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/access_policies_service.proto:24:1: warning: Import google/iam/v3/operation_metadata.proto is unused.
+[ 57%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/access_policies_service.proto
+/tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/access_policies_service.proto:24:1: warning: Import google/iam/v3/operation_metadata.proto is unused.
+/tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/access_policies_service.proto:27:1: warning: Import google/protobuf/empty.proto is unused.
+[ 57%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/access_policy_resources.proto
+[ 57%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/access_policy_resources.proto
+[ 57%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/operation_metadata.proto
+[ 57%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/operation_metadata.proto
+[ 57%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/policy_binding_resources.proto
+[ 57%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/policy_binding_resources.proto
+[ 57%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/policy_bindings_service.proto
+/tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/policy_bindings_service.proto:23:1: warning: Import google/iam/v3/operation_metadata.proto is unused.
+/tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/policy_bindings_service.proto:26:1: warning: Import google/protobuf/empty.proto is unused.
+[ 57%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/policy_bindings_service.proto
+/tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/policy_bindings_service.proto:26:1: warning: Import google/protobuf/empty.proto is unused.
+/tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/policy_bindings_service.proto:23:1: warning: Import google/iam/v3/operation_metadata.proto is unused.
+[ 57%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/principal_access_boundary_policies_service.proto
+/tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/principal_access_boundary_policies_service.proto:27:1: warning: Import google/protobuf/empty.proto is unused.
+/tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/principal_access_boundary_policies_service.proto:23:1: warning: Import google/iam/v3/operation_metadata.proto is unused.
+[ 58%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/principal_access_boundary_policies_service.proto
+[ 58%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam_v2_protos.dir/__/__/__/external/googleapis/google/iam/v2/policy.pb.cc.o
+/tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/principal_access_boundary_policies_service.proto:27:1: warning: Import google/protobuf/empty.proto is unused.
+/tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/principal_access_boundary_policies_service.proto:23:1: warning: Import google/iam/v3/operation_metadata.proto is unused.
+[ 58%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/iam/v3/principal_access_boundary_policy_resources.proto
+[ 59%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam_v3_protos.dir/__/__/__/external/googleapis/google/iam/v3/access_policies_service.pb.cc.o
+[ 60%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam_v2_protos.dir/__/__/__/external/googleapis/google/iam/v2/deny.grpc.pb.cc.o
+[ 60%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam_v3_protos.dir/__/__/__/external/googleapis/google/iam/v3/access_policy_resources.pb.cc.o
+[ 60%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam_v2_protos.dir/__/__/__/external/googleapis/google/iam/v2/policy.grpc.pb.cc.o
+[ 60%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam_v3_protos.dir/__/__/__/external/googleapis/google/iam/v3/operation_metadata.pb.cc.o
+[ 60%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam_v3_protos.dir/__/__/__/external/googleapis/google/iam/v3/policy_binding_resources.pb.cc.o
+[ 60%] Linking CXX static library libgoogle_cloud_cpp_iam_v2_protos.a
+[ 60%] Built target google_cloud_cpp_iam_v2_protos
+[ 60%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/uptime_service.proto
+[ 60%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/alertchart.proto
+[ 60%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/alertchart.proto
+[ 60%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/collapsible_group.proto
+[ 60%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/collapsible_group.proto
+[ 60%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/common.proto
+[ 60%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/common.proto
+[ 60%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/dashboard.proto
+[ 60%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam_v3_protos.dir/__/__/__/external/googleapis/google/iam/v3/policy_bindings_service.pb.cc.o
+[ 61%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/dashboard.proto
+[ 62%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/dashboard_filter.proto
+[ 62%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/dashboard_filter.proto
+[ 62%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/dashboards_service.proto
+[ 62%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/dashboards_service.proto
+[ 62%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/drilldowns.proto
+[ 62%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/drilldowns.proto
+[ 62%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/error_reporting_panel.proto
+[ 62%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/error_reporting_panel.proto
+[ 62%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/incident_list.proto
+[ 62%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/incident_list.proto
+[ 62%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/layouts.proto
+[ 62%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/layouts.proto
+[ 62%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/logs_panel.proto
+[ 62%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/logs_panel.proto
+[ 62%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/metrics.proto
+[ 62%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/metrics.proto
+[ 63%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/piechart.proto
+[ 63%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam_v3_protos.dir/__/__/__/external/googleapis/google/iam/v3/principal_access_boundary_policies_service.pb.cc.o
+[ 64%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/piechart.proto
+[ 64%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/scorecard.proto
+[ 64%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/scorecard.proto
+[ 64%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/section_header.proto
+[ 64%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/section_header.proto
+[ 64%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/service.proto
+[ 64%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/service.proto
+[ 64%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/single_view_group.proto
+[ 64%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/single_view_group.proto
+[ 64%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/table.proto
+[ 64%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/table.proto
+[ 64%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/table_display_options.proto
+[ 64%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/table_display_options.proto
+[ 64%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/text.proto
+[ 64%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/text.proto
+[ 64%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/widget.proto
+[ 64%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/widget.proto
+[ 65%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/xychart.proto
+[ 66%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/dashboard/v1/xychart.proto
+[ 66%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/metricsscope/v1/metrics_scope.proto
+[ 66%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam_v3_protos.dir/__/__/__/external/googleapis/google/iam/v3/principal_access_boundary_policy_resources.pb.cc.o
+[ 66%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/metricsscope/v1/metrics_scope.proto
+[ 66%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/metricsscope/v1/metrics_scopes.proto
+[ 66%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/metricsscope/v1/metrics_scopes.proto
+[ 66%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/alert.proto
+[ 66%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/alert.proto
+[ 66%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/alert_service.proto
+[ 66%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/alert_service.proto
+[ 66%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/common.proto
+[ 66%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/common.proto
+[ 66%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/dropped_labels.proto
+[ 66%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/dropped_labels.proto
+[ 66%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/group.proto
+[ 66%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/group.proto
+[ 66%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/group_service.proto
+[ 67%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/group_service.proto
+[ 68%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/metric.proto
+[ 68%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/metric.proto
+[ 68%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam_v3_protos.dir/__/__/__/external/googleapis/google/iam/v3/access_policies_service.grpc.pb.cc.o
+[ 68%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/metric_service.proto
+[ 68%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/metric_service.proto
+[ 68%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/mutation_record.proto
+[ 68%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/mutation_record.proto
+[ 68%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/notification.proto
+[ 68%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/notification.proto
+[ 68%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/notification_service.proto
+[ 68%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/notification_service.proto
+[ 68%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/query_service.proto
+[ 68%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/query_service.proto
+[ 68%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/service.proto
+[ 68%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/service.proto
+[ 68%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/service_service.proto
+[ 68%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/service_service.proto
+[ 69%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/snooze.proto
+[ 70%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/snooze.proto
+[ 70%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/snooze_service.proto
+[ 70%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/snooze_service.proto
+[ 70%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/span_context.proto
+[ 70%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/span_context.proto
+[ 70%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/uptime.proto
+/tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/uptime.proto:20:1: warning: Import google/api/field_info.proto is unused.
+[ 70%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/uptime.proto
+/tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/uptime.proto:20:1: warning: Import google/api/field_info.proto is unused.
+[ 70%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/monitoring/v3/uptime_service.proto
+[ 71%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam_v3_protos.dir/__/__/__/external/googleapis/google/iam/v3/access_policy_resources.grpc.pb.cc.o
+[ 71%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/alertchart.pb.cc.o
+[ 71%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/collapsible_group.pb.cc.o
+[ 71%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam_v3_protos.dir/__/__/__/external/googleapis/google/iam/v3/operation_metadata.grpc.pb.cc.o
+[ 71%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/common.pb.cc.o
+[ 71%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam_v3_protos.dir/__/__/__/external/googleapis/google/iam/v3/policy_binding_resources.grpc.pb.cc.o
+[ 71%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/dashboard.pb.cc.o
+[ 71%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam_v3_protos.dir/__/__/__/external/googleapis/google/iam/v3/policy_bindings_service.grpc.pb.cc.o
+[ 72%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/dashboard_filter.pb.cc.o
+[ 72%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/dashboards_service.pb.cc.o
+[ 72%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam_v3_protos.dir/__/__/__/external/googleapis/google/iam/v3/principal_access_boundary_policies_service.grpc.pb.cc.o
+[ 72%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/drilldowns.pb.cc.o
+[ 72%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam_v3_protos.dir/__/__/__/external/googleapis/google/iam/v3/principal_access_boundary_policy_resources.grpc.pb.cc.o
+[ 72%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/error_reporting_panel.pb.cc.o
+[ 72%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/incident_list.pb.cc.o
+[ 72%] Linking CXX static library libgoogle_cloud_cpp_iam_v3_protos.a
+[ 72%] Built target google_cloud_cpp_iam_v3_protos
+[ 72%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/layouts.pb.cc.o
+[ 72%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/logs_panel.pb.cc.o
+[ 72%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/metrics.pb.cc.o
+[ 72%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/piechart.pb.cc.o
+[ 73%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/scorecard.pb.cc.o
+[ 73%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/section_header.pb.cc.o
+[ 73%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/service.pb.cc.o
+[ 73%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/single_view_group.pb.cc.o
+[ 73%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/table.pb.cc.o
+[ 73%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/table_display_options.pb.cc.o
+[ 73%] Running C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/service.proto
+[ 73%] Running gRPC C++ protocol buffer compiler on /tmp/arrakis-pubsub-sdk-v3.14.2/cloud-build/external/googleapis/src/googleapis_download/google/api/service.proto
+[ 73%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_service_protos.dir/google/api/service.pb.cc.o
+[ 73%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/text.pb.cc.o
+[ 73%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/widget.pb.cc.o
+[ 73%] Building CXX object external/googleapis/CMakeFiles/google_cloud_cpp_api_service_protos.dir/google/api/service.grpc.pb.cc.o
+[ 74%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/xychart.pb.cc.o
+[ 74%] Linking CXX static library libgoogle_cloud_cpp_api_service_protos.a
+[ 74%] Built target google_cloud_cpp_api_service_protos
+[ 74%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/completion_queue.cc.o
+[ 74%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/metricsscope/v1/metrics_scope.pb.cc.o
+[ 74%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/connection_options.cc.o
+[ 74%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/metricsscope/v1/metrics_scopes.pb.cc.o
+[ 74%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/alert.pb.cc.o
+[ 74%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/grpc_error_delegate.cc.o
+[ 74%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/grpc_options.cc.o
+[ 74%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/alert_service.pb.cc.o
+[ 74%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/internal/async_connection_ready.cc.o
+[ 74%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/common.pb.cc.o
+[ 75%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/internal/async_polling_loop.cc.o
+[ 75%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/dropped_labels.pb.cc.o
+[ 75%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/group.pb.cc.o
+[ 75%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/group_service.pb.cc.o
+[ 75%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/internal/debug_string_protobuf.cc.o
+[ 75%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/internal/debug_string_status.cc.o
+[ 76%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/metric.pb.cc.o
+[ 76%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/internal/default_completion_queue_impl.cc.o
+[ 76%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/metric_service.pb.cc.o
+[ 76%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/internal/extract_long_running_result.cc.o
+[ 76%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/mutation_record.pb.cc.o
+[ 76%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/internal/grpc_access_token_authentication.cc.o
+[ 76%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/notification.pb.cc.o
+[ 76%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/internal/grpc_api_key_authentication.cc.o
+[ 76%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/notification_service.pb.cc.o
+[ 76%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/internal/grpc_async_access_token_cache.cc.o
+[ 76%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/query_service.pb.cc.o
+[ 77%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/internal/grpc_channel_credentials_authentication.cc.o
+[ 77%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/service.pb.cc.o
+[ 77%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/internal/grpc_compute_engine_authentication.cc.o
+[ 77%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/service_service.pb.cc.o
+[ 77%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/internal/grpc_impersonate_service_account.cc.o
+[ 77%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/snooze.pb.cc.o
+[ 78%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/snooze_service.pb.cc.o
+[ 78%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/internal/grpc_opentelemetry.cc.o
+[ 78%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/span_context.pb.cc.o
+[ 78%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/internal/grpc_request_metadata.cc.o
+[ 78%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/uptime.pb.cc.o
+[ 78%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/internal/grpc_service_account_authentication.cc.o
+[ 78%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/uptime_service.pb.cc.o
+[ 78%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/internal/log_wrapper.cc.o
+[ 78%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/alertchart.grpc.pb.cc.o
+[ 78%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/internal/minimal_iam_credentials_stub.cc.o
+[ 78%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/collapsible_group.grpc.pb.cc.o
+[ 78%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/common.grpc.pb.cc.o
+[ 78%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/internal/populate_grpc_options.cc.o
+[ 78%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/dashboard.grpc.pb.cc.o
+[ 79%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/internal/streaming_read_rpc.cc.o
+[ 80%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/dashboard_filter.grpc.pb.cc.o
+[ 80%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/internal/streaming_write_rpc_impl.cc.o
+[ 80%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/dashboards_service.grpc.pb.cc.o
+[ 80%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/internal/time_utils.cc.o
+[ 80%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_grpc_utils.dir/internal/unified_grpc_credentials.cc.o
+[ 80%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/drilldowns.grpc.pb.cc.o
+[ 80%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/error_reporting_panel.grpc.pb.cc.o
+[ 80%] Linking CXX static library libgoogle_cloud_cpp_grpc_utils.a
+[ 80%] Built target google_cloud_cpp_grpc_utils
+[ 80%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/incident_list.grpc.pb.cc.o
+[ 80%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/layouts.grpc.pb.cc.o
+[ 80%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/logs_panel.grpc.pb.cc.o
+[ 80%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_protobuf_internal.dir/internal/async_rest_polling_loop.cc.o
+[ 80%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/metrics.grpc.pb.cc.o
+[ 80%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/piechart.grpc.pb.cc.o
+[ 80%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_protobuf_internal.dir/internal/rest_background_threads_impl.cc.o
+[ 81%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/scorecard.grpc.pb.cc.o
+[ 81%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_protobuf_internal.dir/internal/rest_completion_queue_impl.cc.o
+[ 81%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/section_header.grpc.pb.cc.o
+[ 81%] Building CXX object google/cloud/CMakeFiles/google_cloud_cpp_rest_protobuf_internal.dir/internal/rest_stub_helpers.cc.o
+[ 81%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/service.grpc.pb.cc.o
+[ 81%] Linking CXX static library libgoogle_cloud_cpp_rest_protobuf_internal.a
+[ 81%] Built target google_cloud_cpp_rest_protobuf_internal
+[ 81%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam.dir/admin/v1/internal/iam_sources.cc.o
+[ 81%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/single_view_group.grpc.pb.cc.o
+[ 81%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/table.grpc.pb.cc.o
+[ 81%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/table_display_options.grpc.pb.cc.o
+[ 81%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/text.grpc.pb.cc.o
+[ 81%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam.dir/credentials/v1/internal/iam_credentials_sources.cc.o
+[ 81%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/widget.grpc.pb.cc.o
+[ 82%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/dashboard/v1/xychart.grpc.pb.cc.o
+[ 82%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam.dir/v1/internal/iam_policy_sources.cc.o
+[ 82%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/metricsscope/v1/metrics_scope.grpc.pb.cc.o
+[ 82%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/metricsscope/v1/metrics_scopes.grpc.pb.cc.o
+[ 82%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam.dir/v2/internal/policies_sources.cc.o
+[ 82%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/alert.grpc.pb.cc.o
+[ 82%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/alert_service.grpc.pb.cc.o
+[ 82%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/common.grpc.pb.cc.o
+[ 83%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam.dir/v3/internal/policy_bindings_sources.cc.o
+[ 83%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/dropped_labels.grpc.pb.cc.o
+[ 83%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/group.grpc.pb.cc.o
+[ 83%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/group_service.grpc.pb.cc.o
+[ 84%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/metric.grpc.pb.cc.o
+[ 84%] Building CXX object google/cloud/iam/CMakeFiles/google_cloud_cpp_iam.dir/v3/internal/principal_access_boundary_policies_sources.cc.o
+[ 84%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/metric_service.grpc.pb.cc.o
+[ 84%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/mutation_record.grpc.pb.cc.o
+[ 84%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/notification.grpc.pb.cc.o
+[ 84%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/notification_service.grpc.pb.cc.o
+[ 84%] Linking CXX static library libgoogle_cloud_cpp_iam.a
+[ 84%] Built target google_cloud_cpp_iam
+[ 84%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/query_service.grpc.pb.cc.o
+[ 84%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/ack_handler.cc.o
+[ 84%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/service.grpc.pb.cc.o
+[ 84%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/admin/internal/subscription_admin_auth_decorator.cc.o
+[ 84%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/service_service.grpc.pb.cc.o
+[ 85%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/admin/internal/subscription_admin_connection_impl.cc.o
+[ 85%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/snooze.grpc.pb.cc.o
+[ 86%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/snooze_service.grpc.pb.cc.o
+[ 86%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/admin/internal/subscription_admin_logging_decorator.cc.o
+[ 86%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/span_context.grpc.pb.cc.o
+[ 86%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/admin/internal/subscription_admin_metadata_decorator.cc.o
+[ 86%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/uptime.grpc.pb.cc.o
+[ 86%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/admin/internal/subscription_admin_option_defaults.cc.o
+[ 86%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring_protos.dir/google/monitoring/v3/uptime_service.grpc.pb.cc.o
+[ 86%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/admin/internal/subscription_admin_stub.cc.o
+[ 86%] Linking CXX static library libgoogle_cloud_cpp_monitoring_protos.a
+[ 86%] Built target google_cloud_cpp_monitoring_protos
+[ 86%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/admin/internal/subscription_admin_stub_factory.cc.o
+[ 86%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/admin/internal/subscription_admin_tracing_connection.cc.o
+[ 86%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/admin/internal/subscription_admin_tracing_stub.cc.o
+[ 86%] Building CXX object google/cloud/trace/CMakeFiles/google_cloud_cpp_trace.dir/v1/internal/trace_sources.cc.o
+[ 86%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/admin/internal/topic_admin_auth_decorator.cc.o
+[ 87%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/admin/internal/topic_admin_connection_impl.cc.o
+[ 87%] Building CXX object google/cloud/trace/CMakeFiles/google_cloud_cpp_trace.dir/v2/internal/trace_sources.cc.o
+[ 87%] Linking CXX static library libgoogle_cloud_cpp_trace.a
+[ 87%] Built target google_cloud_cpp_trace
+[ 87%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/admin/internal/topic_admin_logging_decorator.cc.o
+[ 87%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/admin/internal/topic_admin_metadata_decorator.cc.o
+[ 87%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/admin/internal/topic_admin_option_defaults.cc.o
+[ 87%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring.dir/dashboard/v1/internal/dashboards_sources.cc.o
+[ 87%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/admin/internal/topic_admin_stub.cc.o
+[ 87%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring.dir/metricsscope/v1/internal/metrics_scopes_sources.cc.o
+[ 87%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/admin/internal/topic_admin_stub_factory.cc.o
+[ 87%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/admin/internal/topic_admin_tracing_connection.cc.o
+[ 87%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring.dir/v3/internal/alert_policy_sources.cc.o
+[ 87%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/admin/internal/topic_admin_tracing_stub.cc.o
+[ 88%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/admin/subscription_admin_client.cc.o
+[ 88%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring.dir/v3/internal/group_sources.cc.o
+[ 88%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/admin/subscription_admin_connection.cc.o
+[ 88%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring.dir/v3/internal/metric_sources.cc.o
+[ 88%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/admin/subscription_admin_connection_idempotency_policy.cc.o
+[ 88%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/admin/topic_admin_client.cc.o
+[ 88%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/admin/topic_admin_connection.cc.o
+[ 88%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring.dir/v3/internal/notification_channel_sources.cc.o
+[ 88%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/admin/topic_admin_connection_idempotency_policy.cc.o
+[ 88%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/blocking_publisher.cc.o
+[ 89%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring.dir/v3/internal/query_sources.cc.o
+[ 89%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/blocking_publisher_connection.cc.o
+[ 89%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring.dir/v3/internal/service_monitoring_sources.cc.o
+[ 89%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/connection_options.cc.o
+[ 90%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/exactly_once_ack_handler.cc.o
+[ 90%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring.dir/v3/internal/snooze_sources.cc.o
+[ 90%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/ack_handler_wrapper.cc.o
+[ 90%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/batching_publisher_connection.cc.o
+[ 90%] Building CXX object google/cloud/monitoring/CMakeFiles/google_cloud_cpp_monitoring.dir/v3/internal/uptime_check_sources.cc.o
+[ 90%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/batching_publisher_tracing_connection.cc.o
+[ 90%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/blocking_publisher_connection_impl.cc.o
+[ 90%] Linking CXX static library libgoogle_cloud_cpp_monitoring.a
+[ 90%] Built target google_cloud_cpp_monitoring
+[ 90%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/blocking_publisher_tracing_connection.cc.o
+[ 90%] Building CXX object google/cloud/opentelemetry/CMakeFiles/google_cloud_cpp_opentelemetry.dir/configure_basic_tracing.cc.o
+[ 90%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/create_channel.cc.o
+[ 90%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/default_batch_sink.cc.o
+[ 90%] Building CXX object google/cloud/opentelemetry/CMakeFiles/google_cloud_cpp_opentelemetry.dir/internal/monitored_resource.cc.o
+/tmp/arrakis-pubsub-sdk-v3.14.2/src/google-cloud-cpp-3.14.2/google/cloud/opentelemetry/internal/monitored_resource.cc:237:10: error: no matching function for call to 'visit'
+  237 |   return std::visit(AsStringVisitor{}, attribute);
+      |          ^~~~~~~~~~
+/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/c++/v1/variant:1576:48: note: candidate template ignored: substitution failure [with _Visitor = AsStringVisitor, _Vs = <const opentelemetry::sdk::common::OwnedAttributeValue &>]: no matching function for call to '__as_variant'
+ 1136 | _LIBCPP_HIDE_FROM_ABI constexpr decltype(auto) visit(_Visitor&& __visitor, _Vs&&... __vs) {
+      |                                                ^
+1 error generated.
+make[2]: *** [google/cloud/opentelemetry/CMakeFiles/google_cloud_cpp_opentelemetry.dir/internal/monitored_resource.cc.o] Error 1
+make[1]: *** [google/cloud/opentelemetry/CMakeFiles/google_cloud_cpp_opentelemetry.dir/all] Error 2
+make[1]: *** Waiting for unfinished jobs....
+[ 90%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/default_pull_ack_handler.cc.o
+[ 91%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/default_pull_lease_manager.cc.o
+[ 91%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/defaults.cc.o
+[ 91%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/exactly_once_policies.cc.o
+[ 91%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/extend_leases_with_retry.cc.o
+[ 91%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/flow_controlled_publisher_connection.cc.o
+[ 91%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/flow_controlled_publisher_tracing_connection.cc.o
+[ 91%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/message_carrier.cc.o
+[ 91%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/message_propagator.cc.o
+[ 92%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/ordering_key_publisher_connection.cc.o
+[ 92%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/publisher_auth_decorator.cc.o
+[ 92%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/publisher_logging_decorator.cc.o
+[ 92%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/publisher_metadata_decorator.cc.o
+[ 92%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/publisher_round_robin_decorator.cc.o
+[ 92%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/publisher_stub.cc.o
+[ 92%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/publisher_stub_factory.cc.o
+[ 92%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/publisher_tracing_connection.cc.o
+[ 92%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/publisher_tracing_stub.cc.o
+[ 93%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/pull_ack_handler_factory.cc.o
+[ 93%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/pull_lease_manager_factory.cc.o
+[ 93%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/rejects_with_ordering_key.cc.o
+[ 93%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/schema_auth_decorator.cc.o
+[ 93%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/schema_connection_impl.cc.o
+[ 93%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/schema_logging_decorator.cc.o
+[ 93%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/schema_metadata_decorator.cc.o
+[ 93%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/schema_option_defaults.cc.o
+[ 93%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/schema_stub.cc.o
+[ 94%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/schema_stub_factory.cc.o
+[ 94%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/schema_tracing_connection.cc.o
+[ 94%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/schema_tracing_stub.cc.o
+[ 94%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/sequential_batch_sink.cc.o
+[ 94%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/session_shutdown_manager.cc.o
+[ 94%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/streaming_subscription_batch_source.cc.o
+[ 94%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/subscriber_auth_decorator.cc.o
+[ 94%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/subscriber_connection_impl.cc.o
+[ 95%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/subscriber_logging_decorator.cc.o
+[ 95%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/subscriber_metadata_decorator.cc.o
+[ 95%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/subscriber_round_robin_decorator.cc.o
+[ 95%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/subscriber_stub.cc.o
+[ 95%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/subscriber_stub_factory.cc.o
+[ 95%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/subscriber_tracing_connection.cc.o
+[ 95%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/subscriber_tracing_stub.cc.o
+[ 95%] Building CXX object google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/subscription_concurrency_control.cc.o
+In file included from /tmp/arrakis-pubsub-sdk-v3.14.2/src/google-cloud-cpp-3.14.2/google/cloud/pubsub/internal/subscriber_tracing_stub.cc:20:
+/tmp/arrakis-pubsub-sdk-v3.14.2/src/google-cloud-cpp-3.14.2/google/cloud/internal/async_read_write_stream_tracing.h:123:23: error: no matching function for call to 'MakeSpan'
+  123 |     auto start_span = internal::MakeSpan(span_name, options);
+      |                       ^~~~~~~~~~~~~~~~~~
+/tmp/arrakis-pubsub-sdk-v3.14.2/src/google-cloud-cpp-3.14.2/google/cloud/internal/opentelemetry.h:78:62: note: candidate function not viable: no known conversion from 'std::string_view' (aka 'basic_string_view<char>') to 'opentelemetry::nostd::string_view' for 1st argument
+   78 | opentelemetry::nostd::shared_ptr<opentelemetry::trace::Span> MakeSpan(
+      |                                                              ^
+   79 |     opentelemetry::nostd::string_view name,
+      |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/tmp/arrakis-pubsub-sdk-v3.14.2/src/google-cloud-cpp-3.14.2/google/cloud/internal/opentelemetry.h:98:62: note: candidate function template not viable: no known conversion from 'std::string_view' (aka 'basic_string_view<char>') to 'opentelemetry::nostd::string_view' for 1st argument
+   98 | opentelemetry::nostd::shared_ptr<opentelemetry::trace::Span> MakeSpan(
+      |                                                              ^
+   99 |     opentelemetry::nostd::string_view name, T const& attributes,
+      |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/tmp/arrakis-pubsub-sdk-v3.14.2/src/google-cloud-cpp-3.14.2/google/cloud/internal/opentelemetry.h:86:62: note: candidate function not viable: no known conversion from 'std::string_view' (aka 'basic_string_view<char>') to 'opentelemetry::nostd::string_view' for 1st argument
+   86 | opentelemetry::nostd::shared_ptr<opentelemetry::trace::Span> MakeSpan(
+      |                                                              ^
+   87 |     opentelemetry::nostd::string_view name,
+      |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+/tmp/arrakis-pubsub-sdk-v3.14.2/src/google-cloud-cpp-3.14.2/google/cloud/internal/opentelemetry.h:111:62: note: candidate function not viable: requires at least 3 arguments, but 2 were provided
+  111 | opentelemetry::nostd::shared_ptr<opentelemetry::trace::Span> MakeSpan(
+      |                                                              ^
+  112 |     opentelemetry::nostd::string_view name,
+      |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  113 |     std::initializer_list<std::pair<opentelemetry::nostd::string_view,
+      |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  114 |                                     opentelemetry::common::AttributeValue>>
+      |                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  115 |         attributes,
+      |         ~~~~~~~~~~~
+  116 |     std::initializer_list<
+      |     ~~~~~~~~~~~~~~~~~~~~~~
+  117 |         std::pair<opentelemetry::trace::SpanContext,
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  118 |                   std::initializer_list<
+      |                   ~~~~~~~~~~~~~~~~~~~~~~
+  119 |                       std::pair<opentelemetry::nostd::string_view,
+      |                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  120 |                                 opentelemetry::common::AttributeValue>>>>
+      |                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  121 |         links,
+      |         ~~~~~~
+  122 |     opentelemetry::trace::StartSpanOptions const& options =
+      |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  123 |         DefaultStartSpanOptions());
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~~
+/tmp/arrakis-pubsub-sdk-v3.14.2/src/google-cloud-cpp-3.14.2/google/cloud/internal/opentelemetry.h:129:62: note: candidate function template not viable: requires at least 3 arguments, but 2 were provided
+  129 | opentelemetry::nostd::shared_ptr<opentelemetry::trace::Span> MakeSpan(
+      |                                                              ^
+  130 |     opentelemetry::nostd::string_view name, T const& attributes, U const& links,
+      |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  131 |     opentelemetry::trace::StartSpanOptions const& options =
+      |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  132 |         DefaultStartSpanOptions()) {
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~~
+/tmp/arrakis-pubsub-sdk-v3.14.2/src/google-cloud-cpp-3.14.2/google/cloud/internal/opentelemetry.h:143:62: note: candidate function template not viable: requires at least 3 arguments, but 2 were provided
+  143 | opentelemetry::nostd::shared_ptr<opentelemetry::trace::Span> MakeSpan(
+      |                                                              ^
+  144 |     opentelemetry::nostd::string_view name,
+      |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  145 |     std::initializer_list<std::pair<opentelemetry::nostd::string_view,
+      |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  146 |                                     opentelemetry::common::AttributeValue>>
+      |                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  147 |         attributes,
+      |         ~~~~~~~~~~~
+  148 |     T const& links,
+      |     ~~~~~~~~~~~~~~~
+  149 |     opentelemetry::trace::StartSpanOptions const& options =
+      |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  150 |         DefaultStartSpanOptions()) {
+      |         ~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from /tmp/arrakis-pubsub-sdk-v3.14.2/src/google-cloud-cpp-3.14.2/google/cloud/pubsub/internal/subscriber_tracing_stub.cc:20:
+/tmp/arrakis-pubsub-sdk-v3.14.2/src/google-cloud-cpp-3.14.2/google/cloud/internal/async_read_write_stream_tracing.h:126:20: error: use of undeclared identifier 'ss'
+  126 |           EndSpan(*ss);
+      |                    ^~
+2 errors generated.
+make[2]: *** [google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/internal/subscriber_tracing_stub.cc.o] Error 1
+make[2]: *** Waiting for unfinished jobs....
+make[1]: *** [google/cloud/pubsub/CMakeFiles/google_cloud_cpp_pubsub.dir/all] Error 2
+make: *** [all] Error 2

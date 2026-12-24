@@ -5,6 +5,22 @@ sets. They are not committed to git because they are large. Each quarterly
 dataset contains `FUND_REPORTED_INFO.tsv`, `FUND_REPORTED_HOLDING.tsv`,
 `IDENTIFIERS.tsv`, and `SUBMISSION.tsv`.
 
+As checked on 2026-11-08, the SEC's [Form N-PORT data page](https://www.sec.gov/data-research/sec-markets-data/form-n-port-data-sets)
+lists data from October 2019 through September 2026. Download one
+quarter at a time so the large archive does not fill the working disk. SEC
+requests require an identifying User-Agent with a contact email; provide the
+real project contact in the environment rather than storing it in this repo:
+
+```sh
+export SEC_USER_AGENT='Arrakis research importer/0.1 contact=YOUR_REAL_EMAIL'
+./data/metadata/sec_nport/download_nport_archive.sh 2026q3 data/metadata/sec_nport
+```
+
+The downloader validates the ZIP, writes a SHA-256 sidecar, and refuses to
+replace an existing archive with different contents. The extractor streams
+the large holdings table and retains only the 11 Select Sector SPDR accessions,
+avoiding multi-gigabyte temporary copies of the expanded ZIP tables.
+
 The configured sector series are identified by these SEC `SERIES_NAME`/`SERIES_ID` pairs:
 
 ```text

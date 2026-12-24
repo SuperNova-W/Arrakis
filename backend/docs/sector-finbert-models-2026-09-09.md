@@ -1,5 +1,7 @@
 # All-sector FinBERT + XGBoost artifacts (2026-09-09)
 
+> **Historical snapshot (2026-09-09):** The model inventory and deployment statements below record that date and are not the current evidence of model promotion. The current XLK v3 next-close result is negative/inconclusive; see `../../handoff/ARRAKIS_V2_HANDOFF.md` (Verified evidence item 7) and `../../docs/report/arrakis-streaming-technical-report.md`.
+
 The deployed research path now has one model artifact for every sector ETF in
 `config/etf_universe.json`: XLB, XLC, XLE, XLF, XLI, XLK, XLP, XLRE, XLU, XLV, and XLY.
 Each artifact uses the same frozen FinBERT ONNX model for article scoring and a separate

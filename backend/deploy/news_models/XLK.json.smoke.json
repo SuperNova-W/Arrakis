@@ -2,6 +2,7 @@
   "date": "2023-12-28",
   "features": {
     "schema": "xlk-combined-features-v2",
+    "feature_schema_sha256": "18245b973b202619d0aa9212eaf4d43ce58966e3b173fc66858760b915cf0830",
     "values": [
       0.00119276,
       0.00531114,

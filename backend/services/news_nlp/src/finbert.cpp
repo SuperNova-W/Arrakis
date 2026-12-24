@@ -1,5 +1,7 @@
 #include "arrakis/news/finbert.hpp"
 
+#include <boost/json.hpp>
+#include <openssl/evp.h>
 #include <openssl/sha.h>
 
 #include <filesystem>
@@ -24,6 +26,62 @@
 #endif
 
 namespace arrakis::news {
+
+namespace {
+
+std::string sha256_file(const std::filesystem::path& path) {
+    std::ifstream input(path, std::ios::binary);
+    if (!input) throw std::runtime_error("Unable to read FinBERT artifact for SHA-256: " + path.string());
+    using DigestContext = std::unique_ptr<EVP_MD_CTX, decltype(&EVP_MD_CTX_free)>;
+    DigestContext context(EVP_MD_CTX_new(), EVP_MD_CTX_free);
+    if (!context || EVP_DigestInit_ex(context.get(), EVP_sha256(), nullptr) != 1) {
+        throw std::runtime_error("Unable to initialize FinBERT artifact SHA-256: " + path.string());
+    }
+    std::array<char, 64U * 1024U> buffer{};
+    while (input) {
+        input.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
+        const auto count = input.gcount();
+        if (count > 0 && EVP_DigestUpdate(context.get(), buffer.data(), static_cast<std::size_t>(count)) != 1) {
+            throw std::runtime_error("Unable to update FinBERT artifact SHA-256: " + path.string());
+        }
+    }
+    if (input.bad()) throw std::runtime_error("Unable to finish reading FinBERT artifact: " + path.string());
+    std::array<unsigned char, EVP_MAX_MD_SIZE> digest{};
+    unsigned int digest_length = 0;
+    if (EVP_DigestFinal_ex(context.get(), digest.data(), &digest_length) != 1) {
+        throw std::runtime_error("Unable to finalize FinBERT artifact SHA-256: " + path.string());
+    }
+    std::ostringstream output;
+    output << std::hex << std::setfill('0');
+    for (unsigned int index = 0; index < digest_length; ++index) {
+        output << std::setw(2) << static_cast<unsigned int>(digest[index]);
+    }
+    return output.str();
+}
+
+void verify_pooled_artifact_manifest(const std::filesystem::path& model_path,
+                                    const std::filesystem::path& vocab_path) {
+    const auto manifest_path = model_path.parent_path() / "manifest.json";
+    std::ifstream input(manifest_path);
+    if (!input) throw std::runtime_error("FinBERT artifact manifest is missing: " + manifest_path.string());
+    const std::string manifest_text((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+    boost::system::error_code error;
+    const auto parsed = boost::json::parse(manifest_text, error);
+    if (error || !parsed.is_object()) throw std::runtime_error("FinBERT artifact manifest is malformed");
+    const auto& manifest = parsed.as_object();
+    const auto matches_string = [&](const std::string_view key, const std::string& expected) {
+        const auto* value = manifest.if_contains(key);
+        return value != nullptr && value->is_string() && value->as_string() == expected;
+    };
+    if (!matches_string("derived_embedding_model_filename", model_path.filename().string()) ||
+        !matches_string("vocabulary_filename", vocab_path.filename().string()) ||
+        !matches_string("derived_embedding_model_sha256", sha256_file(model_path)) ||
+        !matches_string("vocabulary_sha256", sha256_file(vocab_path))) {
+        throw std::runtime_error("FinBERT pooled graph or tokenizer does not match its artifact manifest");
+    }
+}
+
+}  // namespace
 
 struct FinbertSession::Impl final {
     std::string model_path;
@@ -133,14 +191,19 @@ std::string sha256(const std::string& value) {
 #endif
 
 FinbertSession::FinbertSession(std::string model_path, std::string vocab_path, std::string model_version,
-                               std::string tokenizer_version, std::size_t max_tokens)
+                               std::string tokenizer_version, std::size_t max_tokens,
+                               const bool require_embedding_output)
     : impl_(std::make_unique<Impl>(std::move(model_path), std::move(vocab_path), std::move(model_version), std::move(tokenizer_version), max_tokens)) {
+    impl_->require_embedding_output = require_embedding_output;
     if (const auto* required = std::getenv("ARRAKIS_FINBERT_REQUIRE_EMBEDDING");
         required != nullptr && std::string_view{required} == "1") {
         impl_->require_embedding_output = true;
     }
     if (impl_->model_path.empty() || impl_->vocab_path.empty()) throw std::invalid_argument("FinBERT model and vocabulary paths are required");
     if (!std::filesystem::exists(impl_->model_path) || !std::filesystem::exists(impl_->vocab_path)) throw std::runtime_error("FinBERT ONNX artifact or tokenizer vocabulary is missing");
+    if (impl_->require_embedding_output) {
+        verify_pooled_artifact_manifest(impl_->model_path, impl_->vocab_path);
+    }
 #if defined(ARRAKIS_HAS_ONNXRUNTIME)
     std::ifstream vocabulary_file(impl_->vocab_path);
     std::string token; std::int64_t id = 0;
@@ -200,6 +263,9 @@ FinbertSession::FinbertSession(std::string model_path, std::string vocab_path, s
 #endif
     }
     impl_->session = std::make_unique<Ort::Session>(impl_->environment, impl_->model_path.c_str(), impl_->options);
+    if (impl_->require_embedding_output && impl_->session->GetOutputCount() < 2U) {
+        throw std::runtime_error{"FinBERT ONNX graph is logits-only but pooled embeddings are required"};
+    }
     impl_->ready = true;
 #else
     throw std::runtime_error("FinBERT ONNX Runtime support is not enabled in this build; install the pinned ONNX Runtime C++ package");

@@ -17,7 +17,7 @@ target_link_libraries(arrakis_feature_engine_core PUBLIC arrakis_market_core arr
 
 add_executable(feature-engine src/main.cpp)
 target_compile_features(feature-engine PRIVATE cxx_std_20)
-target_link_libraries(feature-engine PRIVATE arrakis_feature_engine_core arrakis_market_core arrakis_bar_aggregator_core)
+target_link_libraries(feature-engine PRIVATE arrakis_feature_engine_core arrakis_market_core arrakis_bar_aggregator_core arrakis_database_core)
 set_target_properties(feature-engine PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")

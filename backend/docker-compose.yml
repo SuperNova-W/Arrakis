@@ -1,19 +1,25 @@
 services:
   kafka:
-    image: bitnamilegacy/kafka:3.8
+    image: bitnamilegacy/kafka:3.8@sha256:945bed29b8a1026d1c27fe1440ba039910746a49e7b6f17708960aed4f99157b
     ports:
-      - "9092:9092"
-      - "9094:9094"
+      - "${KAFKA_INTERNAL_HOST_PORT:-9092}:9092"
+      - "${KAFKA_EXTERNAL_HOST_PORT:-9094}:9094"
+    volumes:
+      - kafka_data:/bitnami/kafka
     environment:
       KAFKA_CFG_NODE_ID: 1
       KAFKA_CFG_PROCESS_ROLES: controller,broker
       KAFKA_CFG_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
       KAFKA_CFG_LISTENERS: PLAINTEXT://:9092,EXTERNAL://:9094,CONTROLLER://:9093
-      KAFKA_CFG_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:9094
+      KAFKA_CFG_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:${KAFKA_EXTERNAL_HOST_PORT:-9094}
       KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
       KAFKA_CFG_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_CFG_AUTO_CREATE_TOPICS_ENABLE: "false"
       KAFKA_CFG_LOG_RETENTION_HOURS: 72
+      # Single-broker local development/test settings; these do not provide HA.
+      KAFKA_CFG_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_CFG_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_CFG_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       ALLOW_PLAINTEXT_LISTENER: "yes"
     healthcheck:
       test: ["CMD-SHELL", "kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
@@ -22,23 +28,25 @@ services:
       retries: 20
 
   kafka-init:
-    image: bitnamilegacy/kafka:3.8
+    image: bitnamilegacy/kafka:3.8@sha256:945bed29b8a1026d1c27fe1440ba039910746a49e7b6f17708960aed4f99157b
     depends_on:
       kafka:
         condition: service_healthy
     entrypoint: ["/bin/sh", "-c"]
-    command: >-
-      "kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists
-      --topic market.raw.trades --partitions 6 --replication-factor 1;
-      kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists
-      --topic news.raw.articles --partitions 6 --replication-factor 1;
-      kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists
-      --topic news.enriched.features --partitions 6 --replication-factor 1"
+    command:
+      - |-
+        set -eu
+        for topic in market.raw.trades market.bars.1m market.bars.5m market.late.trades market.features market.feature.errors model.predictions news.raw.articles news.enriched.features news.daily.features research.signals dead-letter.events; do
+          kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic "$$topic" --partitions 6 --replication-factor 1
+        done
+        # Keep the canonical raw trade log replayable for at least 72 hours,
+        # independent of future broker-wide retention defaults.
+        kafka-configs.sh --bootstrap-server kafka:9092 --entity-type topics --entity-name market.raw.trades --alter --add-config retention.ms=259200000
 
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777
     ports:
-      - "5432:5432"
+      - "${POSTGRES_HOST_PORT:-5432}:5432"
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-market_data}
       POSTGRES_USER: ${POSTGRES_USER:-market_app}
@@ -52,7 +60,7 @@ services:
       retries: 20
 
   postgres-migrations:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777
     depends_on:
       postgres:
         condition: service_healthy
@@ -70,20 +78,32 @@ services:
       for file in /migrations/V*.sql; do version=$$(basename $$file | cut -d_ -f1); if ! psql -tAc \"SELECT 1 FROM schema_migrations WHERE version='$$version'\" | grep -q 1; then psql -v ON_ERROR_STOP=1 -f $$file; psql -v ON_ERROR_STOP=1 -c \"INSERT INTO schema_migrations(version) VALUES ('$$version')\"; fi; done"
 
   market-ingestion:
-    build:
-      context: .
+    image: ${ARRAKIS_BACKEND_IMAGE:-arrakis-backend:local}
     command: ["/opt/arrakis/market-ingestion"]
     environment:
       FINNHUB_API_KEY: ${FINNHUB_API_KEY:-}
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       ARRAKIS_INGESTION_CONFIG: /opt/arrakis/config/ingestion.json
+      ARRAKIS_MARKET_INGESTION_SPOOL_PATH: /var/lib/arrakis/ingestion-spool
+      ARRAKIS_MARKET_INGESTION_SPOOL_MAX_RECORDS: ${ARRAKIS_MARKET_INGESTION_SPOOL_MAX_RECORDS:-200000}
+      ARRAKIS_MARKET_INGESTION_SPOOL_MAX_BYTES: ${ARRAKIS_MARKET_INGESTION_SPOOL_MAX_BYTES:-268435456}
+    volumes:
+      - market_ingestion_spool:/var/lib/arrakis/ingestion-spool
     depends_on:
       kafka-init:
         condition: service_completed_successfully
+    healthcheck:
+      # Liveness via the configured Prometheus endpoint; broker/PostgreSQL
+      # readiness is measured separately by consumer-lag and error metrics.
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:9101/metrics"]
+      interval: 10s
+      timeout: 3s
+      start_period: 15s
+      retries: 6
+    restart: unless-stopped
 
   news-ingestion:
-    build:
-      context: .
+    image: ${ARRAKIS_BACKEND_IMAGE:-arrakis-backend:local}
     command: ["/opt/arrakis/news-ingestion", "--finnhub-poll", "XLK"]
     environment:
       FINNHUB_API_KEY: ${FINNHUB_API_KEY:-}
@@ -91,7 +111,8 @@ services:
       NEWS_RAW_TOPIC: news.raw.articles
       NEWS_POLL_INTERVAL_SECONDS: ${NEWS_POLL_INTERVAL_SECONDS:-900}
       NEWS_POLL_LOOKBACK_DAYS: ${NEWS_POLL_LOOKBACK_DAYS:-3}
-      XLK_HOLDINGS_HISTORY: /opt/arrakis/data/metadata/xlk_holdings_history.csv
+      NEWS_POLL_MAX_CONSTITUENTS: ${NEWS_POLL_MAX_CONSTITUENTS:-20}
+      ARRAKIS_SECTOR_HOLDINGS_HISTORY: /opt/arrakis/data/metadata/sector_holdings_history.csv
     volumes:
       - ./data/metadata:/opt/arrakis/data/metadata:ro
     depends_on:
@@ -100,8 +121,7 @@ services:
     restart: unless-stopped
 
   bar-aggregator:
-    build:
-      context: .
+    image: ${ARRAKIS_BACKEND_IMAGE:-arrakis-backend:local}
     command: ["/opt/arrakis/bar-aggregator"]
     environment:
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
@@ -117,8 +137,43 @@ services:
         condition: service_completed_successfully
       postgres-migrations:
         condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:9102/metrics"]
+      interval: 10s
+      timeout: 3s
+      start_period: 15s
+      retries: 6
+    restart: unless-stopped
+
+  feature-engine:
+    image: ${ARRAKIS_BACKEND_IMAGE:-arrakis-backend:local}
+    command: ["/opt/arrakis/feature-engine"]
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      ARRAKIS_FEATURE_CONFIG: /opt/arrakis/config/feature_engine.json
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-market_data}
+      POSTGRES_USER: ${POSTGRES_USER:-market_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-arrakis-local-dev-only}
+      POSTGRES_SSLMODE: disable
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      bar-aggregator:
+        condition: service_started
+      postgres-migrations:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:9103/metrics"]
+      interval: 10s
+      timeout: 3s
+      start_period: 15s
+      retries: 6
+    restart: unless-stopped
 
   market-api:
+    image: ${ARRAKIS_BACKEND_IMAGE:-arrakis-backend:local}
     build:
       context: .
     command: ["/opt/arrakis/market-api"]
@@ -137,10 +192,11 @@ services:
       MARKET_API_CONSUMER_GROUP: market-api-live-v1
       ARRAKIS_ETF_UNIVERSE: /opt/arrakis/config/etf_universe.json
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
-      ARRAKIS_XLK_NEWS_MODEL_PATH: /opt/arrakis/artifacts/xlk_news_xgboost.json
-      ARRAKIS_XLK_NEWS_MODEL_VALIDATED: ${ARRAKIS_XLK_NEWS_MODEL_VALIDATED:-false}
+      ARRAKIS_NEWS_MODEL_DIR: /opt/arrakis/deploy/news_models
+      ARRAKIS_NEWS_MODEL_ENABLED: ${ARRAKIS_NEWS_MODEL_ENABLED:-true}
       ARRAKIS_MARKET_MODEL_DIR: /opt/arrakis/deploy/market_models
-      ARRAKIS_FINBERT_ONNX_PATH: /opt/arrakis/models/finbert/model.onnx
+      ARRAKIS_SECTOR_HOLDINGS_HISTORY: /opt/arrakis/data/metadata/sector_holdings_history.csv
+      ARRAKIS_FINBERT_ONNX_PATH: /opt/arrakis/models/finbert/model_with_pooled_embedding.onnx
       ARRAKIS_FINBERT_VOCAB_PATH: /opt/arrakis/models/finbert/vocab.txt
     depends_on:
       kafka-init:
@@ -156,8 +212,7 @@ services:
     restart: unless-stopped
 
   daily-bar-loader:
-    build:
-      context: .
+    image: ${ARRAKIS_BACKEND_IMAGE:-arrakis-backend:local}
     command: ["/opt/arrakis/daily-bar-loader", "/opt/arrakis/data/history"]
     environment:
       POSTGRES_HOST: postgres
@@ -175,13 +230,13 @@ services:
     restart: "no"
 
   news-enricher:
-    build:
-      context: .
+    image: ${ARRAKIS_BACKEND_IMAGE:-arrakis-backend:local}
     command: ["/opt/arrakis/news-enricher"]
     environment:
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       NEWS_RAW_TOPIC: news.raw.articles
       NEWS_ENRICHED_TOPIC: news.enriched.features
+      NEWS_DAILY_FEATURES_TOPIC: news.daily.features
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
       POSTGRES_DB: ${POSTGRES_DB:-market_data}
@@ -191,9 +246,7 @@ services:
       NEWS_PREDICTION_CUTOFF_UNIX_MS: ${NEWS_PREDICTION_CUTOFF_UNIX_MS:-}
       NEWS_PREDICTION_CUTOFF_ISO: ${NEWS_PREDICTION_CUTOFF_ISO:-}
       NEWS_TRADING_DATE: ${NEWS_TRADING_DATE:-}
-      ARRAKIS_FEATURE_SCHEMA_HASH: ${ARRAKIS_FEATURE_SCHEMA_HASH:-xlk-combined-features-v1}
-      ARRAKIS_XLK_NEWS_FEATURE_COUNT: ${ARRAKIS_XLK_NEWS_FEATURE_COUNT:-36}
-      ARRAKIS_FINBERT_ONNX_PATH: /opt/arrakis/models/finbert/model.onnx
+      ARRAKIS_FINBERT_ONNX_PATH: /opt/arrakis/models/finbert/model_with_pooled_embedding.onnx
       ARRAKIS_FINBERT_VOCAB_PATH: /opt/arrakis/models/finbert/vocab.txt
     depends_on:
       kafka-init:
@@ -204,17 +257,68 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  news-prediction-service:
+    image: ${ARRAKIS_BACKEND_IMAGE:-arrakis-backend:local}
+    command: ["/opt/arrakis/news-prediction-service"]
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      NEWS_DAILY_FEATURES_TOPIC: news.daily.features
+      RESEARCH_SIGNALS_TOPIC: research.signals
+      NEWS_DEAD_LETTER_TOPIC: dead-letter.events
+      NEWS_PREDICTION_SYMBOLS: ${NEWS_PREDICTION_SYMBOLS:-XLK}
+      NEWS_PREDICTION_CONSUMER_GROUP: news-prediction-v1
+      NEWS_PREDICTION_METRICS_PORT: ${NEWS_PREDICTION_METRICS_PORT:-9105}
+      ARRAKIS_NEWS_MODEL_DIR: /opt/arrakis/deploy/news_models
+      ARRAKIS_FINBERT_ONNX_PATH: /opt/arrakis/models/finbert/model_with_pooled_embedding.onnx
+      ARRAKIS_FINBERT_VOCAB_PATH: /opt/arrakis/models/finbert/vocab.txt
+      ARRAKIS_SECTOR_HOLDINGS_HISTORY: /opt/arrakis/data/metadata/sector_holdings_history.csv
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-market_data}
+      POSTGRES_USER: ${POSTGRES_USER:-market_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-arrakis-local-dev-only}
+      POSTGRES_SSLMODE: disable
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      postgres-migrations:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:${NEWS_PREDICTION_METRICS_PORT:-9105}/metrics"]
+      interval: 10s
+      timeout: 3s
+      start_period: 15s
+      retries: 6
+    restart: unless-stopped
+
   market-ui:
+    image: ${ARRAKIS_FRONTEND_IMAGE:-arrakis-frontend:local}
     build:
-      context: ../frontend
+      context: ..
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_MARKET_API_BASE_URL: ${VITE_MARKET_API_BASE_URL:-/api/v1}
+        VITE_MARKET_API_WS_URL: ${VITE_MARKET_API_WS_URL:-/ws/v1/market}
+        # Vite values are compiled into public browser assets. Keep the optional
+        # browser-client credential separate from the backend Finnhub secret.
+        VITE_FINNHUB_API_KEY: ${VITE_FINNHUB_API_KEY:-}
+        VITE_TWELVE_DATA_API_KEY: ${VITE_TWELVE_DATA_API_KEY:-}
+        VITE_SUPABASE_URL: ${SUPABASE_URL:-}
+        VITE_SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-}
     ports:
-      - "3000:80"
+      - "${MARKET_UI_HOST_PORT:-3000}:80"
     depends_on:
       market-api:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/"]
+      interval: 5s
+      timeout: 3s
+      start_period: 5s
+      retries: 6
 
   kafka-ui:
-    image: provectuslabs/kafka-ui:latest
+    image: provectuslabs/kafka-ui:latest@sha256:8f2ff02d64b0a7a2b71b6b3b3148b85f66d00ec20ad40c30bdcd415d46d31818
     ports:
       - "8081:8080"
     environment:
@@ -225,21 +329,29 @@ services:
         condition: service_healthy
 
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:latest@sha256:3c42b892cf723fa54d2f262c37a0e1f80aa8c8ddb1da7b9b0df9455a35a7f893
     ports:
       - "9090:9090"
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus-alerts.yml:/etc/prometheus/prometheus-alerts.yml:ro
     depends_on:
       market-api:
         condition: service_healthy
 
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:latest@sha256:1c1bd67c54c5fcf6e759897852b5a584191bd6796e8d328a5ace457799801261
     ports:
-      - "3001:3000"
+      - "${GRAFANA_HOST_PORT:-3001}:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-arrakis-local-dev-only}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
     depends_on:
       - prometheus
 
 volumes:
+  kafka_data:
   postgres_data:
+  market_ingestion_spool:

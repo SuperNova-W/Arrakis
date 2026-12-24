@@ -1,0 +1,101 @@
+syntax = "proto3";
+
+package market.events.compat.v1;
+
+message EventMetadata {
+  string event_id = 1;
+  int64 event_time_unix_ms = 2;
+  int64 produced_time_unix_ms = 3;
+  string producer = 4;
+  string schema_version = 5;
+  string correlation_id = 6;
+}
+
+message NewsDailyFeatures {
+  EventMetadata metadata = 1;
+  string symbol = 2;
+  string trading_date = 3;
+  int64 cutoff_unix_ms = 4;
+  int64 window_start_unix_ms = 5;
+  string run_kind = 6;
+  string coverage_status = 7;
+  int32 article_count = 8;
+  string feature_schema_hash = 9;
+  repeated string feature_names = 10;
+  repeated double feature_values = 11;
+}
+
+message ResearchArticleCitation {
+  string article_id = 1;
+  string headline = 2;
+  string canonical_url = 3;
+  int64 published_at_unix_ms = 4;
+  repeated string company_symbols = 5;
+  string source = 6;
+  double sentiment_score = 7;
+  double positive_probability = 8;
+  double neutral_probability = 9;
+  double negative_probability = 10;
+}
+
+message ResearchSignal {
+  EventMetadata metadata = 1;
+  string symbol = 2;
+  string trading_date = 3;
+  int64 cutoff_unix_ms = 4;
+  int64 window_start_unix_ms = 5;
+  string run_kind = 6;
+  string coverage_status = 7;
+  int32 article_count = 8;
+  bool model_validated = 9;
+  string model_id = 10;
+  string direction = 11;
+  string model_direction = 12;
+  double probability_positive_return = 13;
+  double classification_threshold = 14;
+  double uncalibrated_signal_strength = 15;
+  string feature_schema_hash = 16;
+  string finbert_version = 17;
+  string tokenizer_version = 18;
+  repeated ResearchArticleCitation article_citations = 19;
+  string research_only_disclaimer = 20;
+  bool confidence_calibrated = 21;
+  string feature_names_sha256 = 22;
+}
+
+// Frozen pre-provenance MarketBar reader used to check additive schema evolution.
+message MarketBar {
+  EventMetadata metadata = 1;
+  string symbol = 2;
+  string interval = 3;
+  int64 bar_start_unix_ms = 4;
+  int64 bar_end_unix_ms = 5;
+  double open = 6;
+  double high = 7;
+  double low = 8;
+  double close = 9;
+  double volume = 10;
+  uint64 trade_count = 11;
+  int64 first_trade_timestamp_unix_ms = 12;
+  int64 last_trade_timestamp_unix_ms = 13;
+  bool finalized = 14;
+}
+
+// Frozen pre-provenance FeatureEvent reader used to check additive evolution.
+message FeatureEvent {
+  string event_id = 1;
+  string source_bar_event_id = 2;
+  string target_symbol = 3;
+  int64 event_time_unix_ms = 4;
+  int64 produced_time_unix_ms = 5;
+  string feature_version = 6;
+  string feature_schema_hash = 7;
+  repeated NamedFeature features = 8;
+  repeated string source_symbols = 9;
+  bool complete_context = 10;
+}
+
+message NamedFeature {
+  string name = 1;
+  double value = 2;
+}

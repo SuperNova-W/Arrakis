@@ -1,5 +1,20 @@
 # Arrakis deployment plan (costed)
 
+> **Historical plan, not current authorization (2026-12-04):** The 2026-11-07 AWS acceptance statement
+> below is superseded by the current handoff. Managed cloud execution and spend are not authorized.
+> The Terraform/Actions files are unexecuted local code and do not establish deployment readiness.
+> See `../../handoff/ARRAKIS_V2_HANDOFF.md` (Accepted choices and Remaining work item 7) and
+> `../../docs/operations/decision-gates.md`.
+
+## Project scope update — 2026-11-07
+
+At the time of this 2026-11-07 update, the then-current acceptance criteria called for an AWS deployment. This historical direction is superseded by the 2026-12-04 handoff, which leaves cloud execution and spend unapproved. A reviewable Terraform and manual GitHub Actions
+deployment path now lives in [`deploy/aws`](../deploy/aws/README.md). It reuses the Docker Compose
+services on one encrypted EC2 host to keep the first AWS milestone close to the verified local
+topology. It has not been applied to an AWS account, and this document's historical price comparison
+does not certify a current invoice. Recheck region pricing and review `terraform plan` before
+provisioning.
+
 Date of pricing research: **2026-08-08**. Every dollar/euro figure below carries the URL it came
 from and the region it applies to. Nothing here is estimated from memory. Where I could not fetch a
 number, the document says so instead of guessing.
@@ -8,12 +23,10 @@ Design constraint accepted for this document: **there is no latency requirement.
 cadence is sufficient for the XLK recommendation path. The optimization target is *minimum recurring
 dollars*, not architectural impressiveness.
 
-`AGENTS.md` says the platform should be "deployable to AWS". This plan takes that seriously and
-prices AWS honestly against the alternatives. The conclusion is that AWS is 2-7x the cost of the
-recommended option for identical capability, and that the resume claim is better served by a
-*reproducible container deployment plus real CI* than by paying AWS rent. See
-[AWS: what it would actually cost](#aws-what-it-would-actually-cost) for the numbers and
-[Honest note on the AWS goal](#honest-note-on-the-aws-goal) for the recommendation.
+This document's August 2026 pricing research originally recommended deploying outside AWS. The November 2026 AWS direction below is also historical and is superseded by the 2026-12-04 handoff.
+The price figures below are useful background only; they are not a cost estimate for the current
+Terraform design. See [AWS: what it would actually cost](#aws-what-it-would-actually-cost) for the
+dated comparison and [historical deployment plan](#8-historical-deployment-plan-2026-11-07) for the current path.
 
 ---
 
@@ -436,84 +449,48 @@ portfolio without paying RAM rent for Grafana 24/7.
 
 ---
 
-## 8. Recommendation and bottom line
+## 8. Historical deployment plan (2026-11-07)
 
-### Recommended stack — **~$6.49/month**
+The acceptance criteria in effect when this section was written called for AWS deployment. The August 2026 provider comparison
+above is retained as historical cost research; its recommendation to avoid AWS is superseded.
+Recheck AWS pricing for the selected region before provisioning because this document's older quotes
+do not estimate the current design or bill.
 
-| Component | Choice | Monthly |
-| --- | --- | --- |
-| Compute | Hetzner **CX23** (2 vCPU, 4 GB, 40 GB), Falkenstein or Helsinki | **€5.49 / $6.49** excl. VAT, excl. IPv4 |
-| Kafka | Single-broker KRaft container, same VM, `-Xmx512m` | $0.00 |
-| PostgreSQL | `postgres:16-alpine` container, same VM, named volume | $0.00 |
-| Model artifact | Cloudflare R2 `arrakis-artifacts/finbert-v1/`, public + SHA-256 pinned | $0.00 (free tier) |
-| DB backups | nightly `pg_dump.gz` → same R2 bucket | $0.00 (free tier) |
-| Frontend | Vercel Hobby (`vercel.json` already committed) | $0.00 |
-| Observability | `/metrics` retained; scrapers dropped from deploy profile; Grafana Cloud Free optional | $0.00 |
-| CI | GitHub Actions, standard runners, **public repo** | $0.00 |
-| **Total** | | **≈ $6.49/mo, ≈ $78/yr** |
+### Current deployment shape
 
-Add the Hetzner IPv4 surcharge and VAT, both of which I could not source; realistically **under
-$9/month all-in**. Upgrading to CX33 (8 GB) if the §1 memory budget proves optimistic takes it to
-**€8.49 / $9.99**, still under half of Lightsail's 4 GB plan.
+The repository's [`deploy/aws`](../deploy/aws/README.md) Terraform stack runs the local Compose
+services on one EC2 host behind a public Application Load Balancer. It provisions ECR repositories,
+an encrypted 100 GiB gp3 root volume, VPC networking, runtime Secrets Manager metadata, CloudWatch
+logs and a host status alarm, an SSM role for the instance, and a branch-scoped GitHub OIDC role for
+publishing and deployment. Kafka and PostgreSQL remain on the host. This is a research deployment,
+not a multi-AZ or highly available service.
 
-**Zero promotional cloud credits are consumed.** Nothing in this stack is on a trial clock.
+Terraform formatting and validation pass. A read-only plan against account `878553493463` shows 30
+resources to add and none to change or destroy; it has not been applied. The configured AWS
+principal lacks permissions for automatic AMI/AZ discovery, so the plan pins a Canonical Ubuntu 24.04
+image ID and two regional Availability Zone IDs in a private `terraform.tfvars` file. The sample
+values and runbook are in `deploy/aws/terraform.tfvars.example` and `deploy/aws/README.md`.
 
-### Runner-up — **$0.00/month**
+For a 730-hour month with no credits, a rough always-on baseline is **about $96/month before
+traffic-based or account-specific charges**: approximately $61 for the `t3.large`, $16 for the ALB's
+hourly fee, $8 for 100 GiB gp3 using AWS's published $0.08/GB-month example rate, and $11 for the
+minimum three in-use public IPv4 addresses (one EC2 and two ALB). AWS lists additional ALB LCU,
+CloudWatch log ingestion/storage, ECR storage, Secrets Manager, outbound data, tax, and possible T3
+CPU-credit costs separately. The gp3 rate above is an estimate, not a region-specific quote; verify
+the current `us-east-1` design in the [AWS Pricing Calculator](https://calculator.aws/) before apply.
+The inputs are from AWS's [T3 pricing](https://aws.amazon.com/ec2/instance-types/t3/),
+[ALB pricing](https://aws.amazon.com/elasticloadbalancing/pricing/),
+[EBS pricing](https://aws.amazon.com/ebs/pricing/), and
+[VPC public IPv4 pricing](https://aws.amazon.com/vpc/pricing/) pages.
 
-**Oracle Cloud Always Free**, Ampere A1, 2 OCPU / 12 GB, everything else identical (R2, Vercel,
-GitHub Actions all remain free). Genuinely $0.00/month and *more* RAM than the recommendation.
+### Provision and verify
 
-Chosen against because of demonstrated provider behaviour, not ideology: Oracle halved the A1 free
-allowance on 15 June 2026 with no announcement and is terminating non-conforming instances from
-18 August 2026. Combined with chronic "Out of capacity" errors when provisioning A1 shapes and no
-SLA, the expected value of "$6.49/month for a box that stays up" is higher than "$0.00/month for a
-box that might not." It also requires `aarch64` builds of `onnxruntime`, `xgboost`, and `librdkafka`
-— buildable, but unvalidated work this repo has not done.
-
-**Take the runner-up if** the €5.49 genuinely matters more than uptime, or if you want a free warm
-standby: provision the OCI instance, run the same Compose file, and keep it as the failover target.
-
-### Explicitly rejected
-
-- **MSK Serverless — ≥ $567/mo.** 87x the recommended total stack.
-- **MSK Provisioned — $148.92/mo per broker.** 23x.
-- **Fargate as persistent services — $34.03/mo per 1 vCPU / 4 GB ARM task**, ~$170/mo for five,
-  before Kafka, Postgres, and load balancing.
-- **Lightsail 4 GB — $24/mo.** Same RAM as CX23 at 3.7x the price.
-- **Neon Free.** Not actually free for a workload with a persistent connection (§4).
-- **Supabase Pro — $25/mo.** Four times the entire recommended stack, to escape a 500 MB cap that a
-  $0 container on an already-paid-for disk does not have.
-
----
-
-## Honest note on the AWS goal
-
-`AGENTS.md` lists AWS as the deployment target and the resume line reads "Containerized and deployed
-the distributed platform to AWS with automated testing, sanitizers, CI/CD, structured logging, and
-Prometheus/Grafana monitoring."
-
-The cheapest configuration that honestly satisfies that sentence is roughly **Lightsail 4 GB at
-$24/mo** (or `t4g.medium` + IPv4 + EBS, which I did not fully price but which exceeds $16/mo before
-storage) — call it **$288/year for a wording change**, since the container images, Compose file,
-Kafka topology, migrations, and CI are byte-identical on either host.
-
-Two ways to reconcile this without spending $288/year and without overclaiming:
-
-1. **Preferred.** Deploy to Hetzner. Adjust the resume line to what is verifiably true —
-   *"Containerized the platform with Docker Compose and deployed it to a single cloud VM with CI,
-   structured logging, and Prometheus metrics"* — and make the **CI workflow, the checksum-pinned
-   artifact fetch, the KRaft broker ops, and the walk-forward evaluation** the substance of the
-   claim. Those are what a competent interviewer probes. Nobody has ever been rejected for hosting a
-   portfolio project on the wrong VPS; plenty have been caught out claiming AWS depth they could not
-   describe.
-2. **If the AWS line is non-negotiable**, buy the cheapest *honest* version of it: Lightsail 4 GB at
-   $24/mo, same Compose file, and additionally use the free tier of ECR, plus EventBridge Scheduler
-   → ECS `RunTask` for the daily enricher (§2.3, $0.26/mo) so there is at least one genuinely
-   AWS-native, genuinely cost-motivated design decision to talk about. Do not use MSK.
-
-**Recommendation: option 1.** Update `AGENTS.md`'s deployment target to reflect the decision, and
-record the cost reasoning — an explicit, costed "we chose not to use AWS and here is the arithmetic"
-is a stronger engineering artifact than an AWS deployment nobody asked about.
+After reviewing current AWS charges and the exact Terraform plan, provision the stack, populate the
+runtime secret, configure the documented repository secrets, and run the manual **AWS deploy**
+workflow. The deployment script checks API/UI health and rolls back application images on failure.
+Then exercise instance restart, database-volume recovery, Kafka replay, monitoring, and rollback
+before describing the system as deployed. Terraform and workflow configuration alone do not prove
+those operational claims.
 
 ---
 

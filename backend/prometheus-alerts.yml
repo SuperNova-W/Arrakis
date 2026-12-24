@@ -1,0 +1,140 @@
+groups:
+  - name: arrakis-streaming
+    rules:
+      - alert: ArrakisStreamTargetDown
+        expr: up{job=~"market-ingestion|bar-aggregator|feature-engine"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Arrakis stream service is not scrapeable"
+          description: "Prometheus cannot scrape {{ $labels.job }} at {{ $labels.instance }}."
+      - alert: ArrakisConsumerLagUnavailable
+        expr: kafka_consumer_lag_available == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Arrakis consumer lag estimate is unavailable"
+          description: "{{ $labels.job }} has no usable partition position/high-watermark sample."
+      - alert: ArrakisConsumerLagEstimatePartial
+        expr: kafka_consumer_lag_available == 1 and kafka_consumer_lag_partitions_estimated < kafka_consumer_lag_partitions_assigned
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Arrakis consumer lag estimate omits assigned partitions"
+          description: "{{ $labels.job }} did not obtain lag for every assigned partition."
+      - alert: ArrakisKafkaClientErrors
+        expr: increase(kafka_consumer_transient_errors_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Arrakis Kafka client error observed"
+          description: "{{ $labels.job }} recorded a transient Kafka client error."
+      - alert: ArrakisKafkaProducerBackpressure
+        expr: increase(kafka_producer_queue_full_retries_total[5m]) > 0 or increase(kafka_bar_producer_queue_full_retries_total[5m]) > 0 or increase(kafka_dead_letter_producer_queue_full_retries_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Arrakis Kafka producer queue filled"
+          description: "{{ $labels.job }} retried a publish after producer queue saturation."
+      - alert: ArrakisIngestionPublishFailures
+        expr: increase(kafka_trade_publish_failure_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Arrakis market ingestion could not publish a trade"
+          description: "{{ $labels.job }} retained failed frames in its local spool and is retrying."
+      - alert: ArrakisIngestionSpoolCapacityFailure
+        expr: increase(market_ingestion_spool_capacity_failures_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Arrakis market-ingestion spool reached capacity"
+          description: "Ingestion stopped before accepting another frame. Inspect Kafka and durable spool storage."
+      - alert: ArrakisIngestionSpoolReplayFailures
+        expr: increase(market_ingestion_spool_replay_failures_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Arrakis could not replay its market-ingestion spool"
+          description: "The source will not be read until Kafka accepts all pending records."
+      - alert: ArrakisDeadLetterTraffic
+        expr: rate(trade_events_dead_lettered_total[5m]) > 0 or rate(feature_bars_rejected_total[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Arrakis is dead-lettering or rejecting stream input"
+          description: "Inspect the stream error counters and dead-letter topics."
+
+      # Restored 2026-12-05 by root review: pre-existing operational guards removed without request.
+      # Numeric lag/latency thresholds here are provisional until D015 SLO burn-rate alerts replace them.
+      - alert: ArrakisConsumerLagHigh
+        expr: kafka_consumer_lag_available == 1 and kafka_consumer_lag_messages_estimate > 5000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Arrakis consumer lag estimate is high"
+          description: "{{ $labels.job }} estimates {{ $value }} queued messages; the estimate can omit partitions without cached offsets."
+
+      - alert: ArrakisConsumerLagQueryFailures
+        expr: increase(kafka_consumer_lag_query_failures_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Arrakis consumer lag sampling failed"
+          description: "{{ $labels.job }} recorded a Kafka lag query failure."
+
+      - alert: ArrakisIngestionSpoolNearCapacity
+        expr: market_ingestion_spool_pending_records / market_ingestion_spool_capacity_records > 0.8 or market_ingestion_spool_pending_bytes / market_ingestion_spool_capacity_bytes > 0.8
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Arrakis market-ingestion spool is near capacity"
+          description: "{{ $labels.job }} has used {{ $value | humanizePercentage }} of a configured spool limit; restore Kafka throughput or increase the bound after checking disk capacity."
+
+      - alert: ArrakisHandlerLatencyHigh
+        expr: histogram_quantile(0.95, sum by (le, job) (rate({__name__=~"(bar_aggregator|feature_engine)_processing_seconds_bucket"}[5m]))) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Arrakis per-record handler p95 is high"
+          description: "{{ $labels.job }} p95 processing duration is {{ $value }} seconds. This excludes Kafka poll wait."
+
+      - alert: ArrakisTradeDedupCacheNearCapacity
+        expr: bar_aggregator_deduplication_cache_entries / bar_aggregator_deduplication_cache_capacity > 0.8
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Arrakis trade deduplication cache is near capacity"
+          description: "The aggregator retains {{ $value | humanizePercentage }} of its configured trade-ID cache; inspect input rate and increase capacity only after checking available memory."
+
+      - alert: ArrakisFeatureProcessedCacheNearCapacity
+        expr: (feature_processed_bar_id_cache_entries / feature_processed_bar_id_cache_capacity > 0.8) or (feature_seen_event_id_cache_entries / feature_seen_event_id_cache_capacity > 0.8)
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Arrakis feature processed-ID cache is near capacity"
+          description: "A feature-engine event-ID cache is near its configured limit at {{ $value | humanizePercentage }}; inspect stream time ordering, input volume, and database retention."
+
+      - alert: ArrakisFeatureProcessedCacheMaintenanceFailures
+        expr: increase(feature_processed_bar_prune_failures_total[10m]) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Arrakis feature processed-ID retention cleanup failed"
+          description: "The feature engine could not prune persisted processed-bar IDs; inspect PostgreSQL availability and service logs."
