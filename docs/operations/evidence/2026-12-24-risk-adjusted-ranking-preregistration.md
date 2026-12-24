@@ -70,6 +70,10 @@ SHA-256 values, the input checksum, schema fingerprint and cutoff details are in
 `backend/artifacts/risk-adjusted-ranker-20261224/run-manifest.json`. These are datasets only; no
 model was fit and no 2023 row was used.
 
+The finite risk-scaled target ranges were [-8.914, 3.643] for 5 sessions and [-12.610, 4.525] for
+20 sessions. The medians were 0.128 and 0.259, respectively. Both panels have 11,891 finite target
+values; rank relevance is ordinal and average-ranked within each complete session.
+
 The deferred two-horizon run is captured by
 `backend/scripts/run_risk_adjusted_ranking_dev.sh`. It runs 40 expanding monthly folds per horizon
 with the registered 20-session purge, refuses to overwrite reports, verifies that both fold counts
