@@ -231,3 +231,15 @@ measured evidence before any related checklist item is checked.
 - Evidence: `docs/operations/evidence/2026-12-24-forward-return-ranking-development.md`,
   `docs/operations/evidence/2026-12-24-volatility-regression-development.md`, and
   `experiments/HOLDOUT_LEDGER.md`.
+
+## D019 — No promotion after H006 and H009 results (2026-12-24)
+
+- Choice: keep the deployed experimental models unchanged. H006's full-coverage news comparison
+  found no consistent improvement over the capped panel; its eleven per-sector comparisons were
+  not multiplicity-adjusted, and its costed long/flat results were weak. H009 failed both
+  pre-registered 5-session development gates. Do not open another H009 2023 holdout.
+- Evidence: `docs/operations/evidence/2026-12-24-h006-h009-results.md`, H006 artifacts under
+  `backend/artifacts/finbert-full-run-20261224T021753Z/comparison/`, H009 run manifest under
+  `backend/artifacts/risk-adjusted-ranker-20261224/`, and `experiments/HOLDOUT_LEDGER.md`.
+- Caveats: FNSPID publication-time availability is still unverified. H006's 2023 look is spent;
+  H009 did not access 2023. Neither result supports a profitability claim.
