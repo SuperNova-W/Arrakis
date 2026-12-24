@@ -131,6 +131,21 @@ void rejects_malformed_prices() {
     assert(rejected);
 }
 
+void volatility_scale_uses_only_prices_through_feature_date() {
+    History history;
+    for (std::size_t index = 0; index <= 20; ++index) {
+        history.closes.push_back(100.0 + static_cast<double>(index) +
+                                 0.2 * static_cast<double>(index % 3));
+    }
+    const auto before_future_row = trailing_volatility(history, 20);
+    const auto scaled = ranking_target(0.04, history, 20, 5, true);
+    assert(before_future_row > 0.0);
+    history.closes.push_back(10000.0);
+    assert(trailing_volatility(history, 20) == before_future_row);
+    assert(ranking_target(0.04, history, 20, 5, true) == scaled);
+    assert(std::abs(scaled - 0.04 / (before_future_row * std::sqrt(5.0))) < 1e-12);
+}
+
 }  // namespace
 
 int main() {
@@ -139,4 +154,5 @@ int main() {
     drops_sessions_without_horizon_prices();
     never_uses_prices_after_the_explicit_cutoff();
     rejects_malformed_prices();
+    volatility_scale_uses_only_prices_through_feature_date();
 }
