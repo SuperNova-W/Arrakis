@@ -48,3 +48,24 @@ feature order, model parameters, threshold and costed strategy in a new ledger e
 
 The H009 panel is not yet built or scored at registration. The running FinBERT inference process
 retains CPU priority; no XGBoost fold job will start until that process finishes.
+
+## Dataset construction check — 2026-12-24
+
+After registration, both datasets were built with the frozen cutoff and target:
+
+```sh
+backend/build/v2-ranking-dev/arrakis-build-forward-return-rank-dataset \
+  backend/data/features_v3_1/pooled.csv backend/data/history \
+  backend/artifacts/risk-adjusted-ranker-20261224/dataset_5d.csv \
+  5 2022-10-31 2022-12-31 volatility_scaled_return
+backend/build/v2-ranking-dev/arrakis-build-forward-return-rank-dataset \
+  backend/data/features_v3_1/pooled.csv backend/data/history \
+  backend/artifacts/risk-adjusted-ranker-20261224/dataset_20d.csv \
+  20 2022-10-31 2022-12-31 volatility_scaled_return
+```
+
+Each output contains 11,891 rows across 1,081 complete dates from 2018-07-18 through 2022-10-31.
+The post-build audit found 11 ETF rows on each date and no rank target after the feature cutoff.
+SHA-256 values, the input checksum, schema fingerprint and cutoff details are in the local
+`backend/artifacts/risk-adjusted-ranker-20261224/run-manifest.json`. These are datasets only; no
+model was fit and no 2023 row was used.
