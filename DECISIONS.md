@@ -30,6 +30,7 @@ Full original text: git tag `pre-cleanup-2026-12-25`.
 | D013 | 1,000 randomized fault trials, then 2,000 on the fixed build | 998/1,000 passed; the user stopped the 2,000-trial rerun |
 | D020 (12-24) | Homelab replaces GitHub Actions and Supabase | Deployed; private access over Tailscale |
 | D021 (12-25) | Repository cleanup: closed experiments, the old prediction service and duplicate docs removed | Recoverable from the tag |
+| D022 (12-25) | Predictions refresh during the session; the after-close run stays the signal of record | Models were trained on full days, so intraday output is provisional |
 
 ## Research
 

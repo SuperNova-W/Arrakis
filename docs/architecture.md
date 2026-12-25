@@ -10,8 +10,8 @@ choices are in [DECISIONS.md](../DECISIONS.md); measurements are in [benchmarks.
 | `market-ingestion` | Finnhub WebSocket or JSONL fixture → `market.raw.trades` | Writes to a bounded local spool before Kafka. Also has a capture-only mode. |
 | `bar-aggregator` | `market.raw.trades` → PostgreSQL, `market.bars.1m`, `market.bars.5m`, `market.late.trades` | Event-time 1-minute bars, derived 5-minute bars |
 | `feature-engine` | `market.bars.5m` → `market.features`, `market.feature.errors` | Incremental features. **No model consumes them.** |
-| `news-ingestion` | Finnhub company news or JSONL → `news.raw.articles` | `--finnhub-once SYMBOL` for the daily job |
-| `news-enricher` | `news.raw.articles` + PostgreSQL bars → `news.enriched.features`, `news.daily.features` | FinBERT scoring and the daily feature vector |
+| `news-ingestion` | Finnhub company news or JSONL → `news.raw.articles` | `--finnhub-poll SYMBOLS` runs all day; `--finnhub-once SYMBOLS` for the daily job |
+| `news-enricher` | `news.raw.articles` + PostgreSQL bars → `news.enriched.features`, `news.daily.features` | FinBERT scoring and the daily feature vector. `NEWS_ENRICHER_REFRESH_SECONDS` > 0 also publishes during the session |
 | `news-prediction-service` | `news.daily.features` → PostgreSQL `research_signals`, `research.signals` | One XGBoost model per sector ETF |
 | `market-api` | PostgreSQL, Kafka trades → REST, WebSocket | Also runs the market-only models |
 | `daily-bar-loader` | Daily history CSV → PostgreSQL | One-shot; exits after loading |
@@ -90,7 +90,7 @@ Single broker, replication factor one: losing the Kafka volume loses the data in
 1. Normalize the article, hash it, store it with publication and retrieval times.
 2. Score `title + summary` with frozen FinBERT (ONNX Runtime): three sentiment probabilities and a
    pooled embedding.
-3. At the New York 16:00 cutoff, aggregate the day's visible articles with market features from
+3. At the New York 16:00 cutoff, or on each intraday refresh, aggregate the day's visible articles with market features from
    stored daily and current-session bars into a named, versioned 36-column vector.
 4. Run the sector's XGBoost model and store a cited document in `research_signals`.
 

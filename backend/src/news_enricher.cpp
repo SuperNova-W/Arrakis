@@ -433,6 +433,21 @@ int main() {
           last_published[symbol] = std::move(inputs);
           return true;
         };
+        const auto dead_letter = [&](const arrakis::streaming::KafkaRecord &record,
+                                     const std::string &code, const std::string &reason) {
+          const auto now = std::chrono::duration_cast<std::chrono::milliseconds>(
+                               std::chrono::system_clock::now().time_since_epoch())
+                               .count();
+          const auto dead = arrakis::streaming::serialize_dead_letter(
+              "news-enricher", record.payload, code, reason, now, record.topic,
+              record.partition, record.offset, record.key);
+          const auto event_id = "news-enricher:dead-letter:" + record.topic + ":" +
+                                std::to_string(record.partition) + ":" +
+                                std::to_string(record.offset);
+          producer.publish(env("NEWS_DEAD_LETTER_TOPIC", "dead-letter.events"), event_id, dead);
+          producer.flush(std::chrono::seconds{5});
+          metrics.increment("news_enricher_articles_dead_lettered_total");
+        };
         std::size_t idle_polls = 0;
         std::string finalized_date;
         auto next_refresh = std::chrono::steady_clock::now();
@@ -528,22 +543,7 @@ int main() {
           try {
             article = arrakis::news::deserialize_article(record->payload);
           } catch (const std::exception &error) {
-            const auto now =
-                std::chrono::duration_cast<std::chrono::milliseconds>(
-                    std::chrono::system_clock::now().time_since_epoch())
-                    .count();
-            const auto dead = arrakis::streaming::serialize_dead_letter(
-                "news-enricher", record->payload, "invalid_news_article",
-                error.what(), now, record->topic, record->partition,
-                record->offset, record->key);
-            const auto event_id = "news-enricher:dead-letter:" + record->topic +
-                                  ":" + std::to_string(record->partition) +
-                                  ":" + std::to_string(record->offset);
-            producer.publish(
-                env("NEWS_DEAD_LETTER_TOPIC", "dead-letter.events"), event_id,
-                dead);
-            producer.flush(std::chrono::seconds{5});
-            metrics.increment("news_enricher_articles_dead_lettered_total");
+            dead_letter(*record, "invalid_news_article", error.what());
             commit_or_log(consumer, *record, metrics);
             continue;
           }
@@ -603,7 +603,7 @@ int main() {
               0.0,
               article.entity_ids};
           arrakis::database::StoredNewsArticle stored_article;
-          {
+          try {
             arrakis::runtime::ScopedMetricsTimer database_timer(
                 metrics, "news_enricher_postgres_persist_seconds");
             boost::json::object provenance;
@@ -615,6 +615,11 @@ int main() {
             stored_article = database.persist_news_article(
                 database_article, article.normalized_content_hash,
                 article.entity_ids, boost::json::serialize(provenance));
+          } catch (const arrakis::database::NewsArticleRevised &error) {
+            // Keep the original evidence; retrying the edited story can never succeed.
+            dead_letter(*record, "revised_news_article", error.what());
+            commit_or_log(consumer, *record, metrics);
+            continue;
           }
           arrakis::observability::stage_trace().mark(incoming_article_id,
                                                      "news_article_persist");
@@ -629,15 +634,10 @@ int main() {
               stored_article.article.retrieved_at.time_since_epoch().count(),
               "en",
               stored_article.article.entities};
-          std::string canonical_target_symbol;
-          for (const auto &entity : canonical_article.entity_ids) {
-            if (is_target(entity)) {
-              canonical_target_symbol = entity;
-              break;
-            }
-          }
-          if (!canonical_target_symbol.empty())
-            target_symbol = canonical_target_symbol;
+          // A story shared by several sectors is delivered once per sector. Keep the
+          // sector of this delivery; the stored row lists every sector.
+          if (!contains(canonical_article.entity_ids, target_symbol))
+            throw std::runtime_error("stored news article lost its ETF entity for " + target_symbol);
           article = std::move(canonical_article);
           const bool canonical_in_window =
               article.published_at_unix_ms >= window_start &&

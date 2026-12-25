@@ -181,6 +181,12 @@ public:
         : std::runtime_error("capture occurrence already exists in the durable aggregation ledger") {}
 };
 
+// A provider changed a story at a URL whose original text already has immutable features.
+class NewsArticleRevised final : public std::runtime_error {
+public:
+    using std::runtime_error::runtime_error;
+};
+
 class PostgresPool final {
 public:
     explicit PostgresPool(DatabaseConfig config);

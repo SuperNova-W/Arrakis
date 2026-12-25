@@ -1,6 +1,7 @@
 #include "arrakis/database/postgres.hpp"
 #include "arrakis/news/aggregation.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <iostream>
@@ -77,7 +78,7 @@ int main() {
         try {
             static_cast<void>(database.persist_news_article(
                 changed_story, "hash1-revised", {"XLK"}, "{}"));
-        } catch (const std::runtime_error&) { changed_story_rejected = true; }
+        } catch (const arrakis::database::NewsArticleRevised&) { changed_story_rejected = true; }
         require(changed_story_rejected, "same-URL revised story did not fail closed");
 
         auto syndication = restored[1].article;
@@ -96,6 +97,13 @@ int main() {
         require(database.news_enrichment_history("XLK", unix_ms(sys_days{year{2026}/month{9}/9}, hours{4}),
                     unix_ms(sys_days{year{2026}/month{9}/9}, hours{20})).empty(),
                 "next-day syndicated content became eligible using its noncanonical publication time");
+
+        // The enricher keeps each delivery's own sector, so a shared story must retain all of them.
+        const auto shared = database.persist_news_article(syndication, "hash1", {"XLF"}, "{}");
+        require(shared.article.article_id == "eligible" &&
+                    std::ranges::find(shared.article.entities, "XLF") != shared.article.entities.end() &&
+                    std::ranges::find(shared.article.entities, "XLK") != shared.article.entities.end(),
+                "a story shared by two sectors did not keep both");
 
         const auto citations = database.news_articles_at_cutoff("XLK", start, cutoff, 20);
         require(citations.size() == 2U && citations[0].article_id == "eligible" &&

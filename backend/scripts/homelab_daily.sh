@@ -27,8 +27,14 @@ sectors="XLB XLC XLE XLF XLI XLK XLP XLRE XLU XLV XLY"
 context="SPY QQQ IWM TLT HYG GLD USO"
 
 # The live enricher shares this job's consumer group, and both share one Finnhub quota.
-trap 'compose start news-ingestion news-enricher >/dev/null 2>&1 || true' EXIT
-compose stop news-ingestion news-enricher >/dev/null 2>&1 || true
+# Restart only what was running, so a deliberate stop survives this job.
+live_news=$(compose ps --services --status running news-ingestion news-enricher)
+if [ -n "$live_news" ]; then
+    # shellcheck disable=SC2086
+    trap 'compose start $live_news || echo "could not restart: $live_news" >&2' EXIT
+    # shellcheck disable=SC2086
+    compose stop $live_news
+fi
 
 for symbol in $sectors $context; do
     compose run --rm --no-deps -T --user "$(id -u):$(id -g)" \
@@ -56,5 +62,5 @@ compose run --rm -T \
 
 bash backend/scripts/homelab_context_signals.sh "$signal_date" post_close
 
-published=$(sql -c "SELECT count(DISTINCT symbol) FROM research_signals WHERE trading_date='$signal_date' AND source_event_id IS NOT NULL")
+published=$(sql -c "SELECT count(DISTINCT symbol) FROM research_signals WHERE trading_date='$signal_date' AND run_kind='post_close' AND source_event_id IS NOT NULL")
 echo "research documents for $signal_date: $published/18"

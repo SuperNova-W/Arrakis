@@ -2317,9 +2317,9 @@ StoredNewsArticle PostgresPool::persist_news_article(
         "FROM news_articles WHERE article_id=$1 FOR SHARE",
         1, nullptr, stored_values, nullptr, nullptr, 0));
     require_result(stored.get(), PGRES_TUPLES_OK);
-    if (PQntuples(stored.get()) != 1 ||
-        std::string_view(PQgetvalue(stored.get(), 0, 2)) != normalized_content_hash) {
-        throw std::runtime_error("canonical news URL was revised with different content; refusing to overwrite immutable FinBERT evidence");
+    if (PQntuples(stored.get()) != 1) throw std::runtime_error("Stored news article disappeared: " + stored_id);
+    if (std::string_view(PQgetvalue(stored.get(), 0, 2)) != normalized_content_hash) {
+        throw NewsArticleRevised("canonical news URL was revised with different content; refusing to overwrite immutable FinBERT evidence");
     }
     for (const auto& entity : entities) {
         const auto [type, entity_id] = news_entity_identity(entity);

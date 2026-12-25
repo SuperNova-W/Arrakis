@@ -18,8 +18,9 @@ This file is authoritative. Read it first, then open only the doc you need.
 
 - The backend runs on the homelab with Docker Compose. The public UI is on Vercel and reaches the API through
   a Cloudflare quick tunnel. GitHub Actions and Supabase are no longer used.
-- A weekday cron job publishes 18 documents: 11 sector ETFs (FinBERT + XGBoost) and 7 context ETFs
-  (market-only XGBoost).
+- 18 ETFs get predictions: 11 sectors (FinBERT + XGBoost) and 7 context ETFs (market-only XGBoost). They
+  refresh about every 5 minutes while the market is open (`run_kind: intraday`, provisional); a weekday
+  cron job at 22:30 UTC publishes the final after-close set.
 - Every model is experimental. **No tested model has shown a reproducible edge**; AUCs are about 0.5.
 - The Finnhub live trade feed (`market-ingestion`) runs on the homelab since 2026-12-25, approved by the
   user. Raw-frame capture to disk (`bench/capture_live.sh`) is still off and needs approval.

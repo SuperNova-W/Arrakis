@@ -11,7 +11,8 @@ How to run, deploy and recover Arrakis.
 | Private UI | `127.0.0.1:3087` on the server; no other port is published |
 | Public UI | https://arrakis-ten.vercel.app (Vercel project `arrakis`), using the API through Cloudflare Tunnel |
 | Secrets | `homelab.env`, mode 600, never committed: `ARRAKIS_HOMELAB_PORT`, `POSTGRES_PASSWORD`, `FINNHUB_API_KEY`, `CORS_ALLOWED_ORIGINS` |
-| Schedule | cron `30 22 * * 1-5`, log `~/apps/arrakis/daily.log` |
+| Intraday schedule | cron `*/5 13-21 * * 1-5`, log `~/apps/arrakis/context.log` |
+| Daily schedule | cron `30 22 * * 1-5`, log `~/apps/arrakis/daily.log` |
 
 From a Tailscale-connected machine: `ssh -L 3087:127.0.0.1:3087 yash@<tailscale-ip>`, then http://localhost:3087.
 
@@ -39,7 +40,6 @@ dc ps && curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3087/
 
 ### Profiles that are off by default
 
-`live-news` (continuous news polling), `research-batch` (the enricher, started by the daily job) and
 `observability` (Kafka UI, Prometheus, Grafana).
 
 ### Public access
@@ -74,14 +74,30 @@ dc stop market-ingestion     # turn the feed off
 Finnhub allows one WebSocket per API key, so do not run a second copy with the same key. The service
 reconnects if it receives nothing for 180 seconds, including Finnhub's own pings.
 
+## Intraday predictions
+
+While the regular New York session is open, predictions refresh from the live feed:
+
+- **11 sectors:** `news-enricher` rechecks every 60 seconds and publishes only when a price input or the
+  article count changed, so about once per closed 5-minute bar. `news-ingestion` polls company news every 120 seconds.
+- **7 context ETFs:** cron runs `homelab_context_signals.sh live` every 5 minutes. It exits quietly when the
+  market is closed or any of the 7 has no bar from the last 15 minutes.
+
+These rows have `run_kind = intraday` and are provisional: the models were trained on full days. The daily job
+below writes the final `post_close` row. Until the close, volume uses the mean of the last 5 finished sessions.
+Edited stories are not rescored; they go to `dead-letter.events` as `revised_news_article`.
+
+Turn it off: `dc stop news-enricher news-ingestion` and remove the `*/5` cron line. The daily job restarts
+only the services that were running.
+
 ## Daily job
 
 [`backend/scripts/homelab_daily.sh`](../backend/scripts/homelab_daily.sh) `[YYYY-MM-DD]`:
 
 1. Fetches daily bars for 18 ETFs and loads them.
 2. Stops cleanly if any ETF has no bar for the date (holiday or late data).
-3. Fetches company news for the 11 sectors, runs the enricher once; the prediction service writes documents.
-4. Exports market-only predictions for the 7 context ETFs and stores them.
+3. Stops the live news services, fetches company news for the 11 sectors, runs the enricher once; the prediction service writes documents.
+4. Exports market-only predictions for the 7 context ETFs and stores them, then restarts the live news services.
 5. Prints `research documents for DATE: 18/18`.
 
 It holds a lock, so overlapping runs exit. Rerunning a date is safe. For fewer than 18 documents, check
