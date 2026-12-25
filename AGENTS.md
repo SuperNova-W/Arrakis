@@ -16,8 +16,8 @@ This file is authoritative. Read it first, then open only the doc you need.
 
 ## Current state (2026-12-25)
 
-- Runs on the homelab with Docker Compose, private to the operator. GitHub Actions and Supabase are
-  no longer used.
+- The backend runs on the homelab with Docker Compose. The public UI is on Vercel and reaches the API through
+  a Cloudflare quick tunnel. GitHub Actions and Supabase are no longer used.
 - A weekday cron job publishes 18 documents: 11 sector ETFs (FinBERT + XGBoost) and 7 context ETFs
   (market-only XGBoost).
 - Every model is experimental. **No tested model has shown a reproducible edge**; AUCs are about 0.5.

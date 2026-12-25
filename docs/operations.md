@@ -8,8 +8,9 @@ How to run, deploy and recover Arrakis.
 |---|---|
 | Host | `yash-server` (Ubuntu, UTC), reached over Tailscale |
 | Directory | `~/apps/arrakis`, Compose project `arrakis` |
-| UI | `127.0.0.1:3087` on the server; no other port is published |
-| Secrets | `homelab.env`, mode 600, never committed: `ARRAKIS_HOMELAB_PORT`, `POSTGRES_PASSWORD`, `FINNHUB_API_KEY` |
+| Private UI | `127.0.0.1:3087` on the server; no other port is published |
+| Public UI | https://arrakis-ten.vercel.app (Vercel project `arrakis`), using the API through Cloudflare Tunnel |
+| Secrets | `homelab.env`, mode 600, never committed: `ARRAKIS_HOMELAB_PORT`, `POSTGRES_PASSWORD`, `FINNHUB_API_KEY`, `CORS_ALLOWED_ORIGINS` |
 | Schedule | cron `30 22 * * 1-5`, log `~/apps/arrakis/daily.log` |
 
 From a Tailscale-connected machine: `ssh -L 3087:127.0.0.1:3087 yash@<tailscale-ip>`, then http://localhost:3087.
@@ -40,6 +41,25 @@ dc ps && curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3087/
 
 `live-news` (continuous news polling), `research-batch` (the enricher, started by the daily job) and
 `observability` (Kafka UI, Prometheus, Grafana).
+
+### Public access
+
+`cloudflared` → `edge` → `market-api`. [`edge`](../backend/deploy/edge/nginx.conf) allows only `GET /api/v1/*` and
+`/ws/v1/market` from the Vercel origin, with per-visitor rate and connection limits. `/metrics`, `/health`,
+Kafka and PostgreSQL are not reachable. A new UI domain must be added to both `CORS_ALLOWED_ORIGINS` and
+`edge/nginx.conf`.
+
+This is a Cloudflare quick tunnel: free, no account, no uptime guarantee, and **the URL changes whenever
+`cloudflared` restarts** (including a server reboot). The Vercel site then has no data until you run this from
+a machine logged in to Vercel:
+
+```sh
+ARRAKIS_HOMELAB_SSH=yash@<tailscale-ip> backend/scripts/publish_tunnel_url.sh
+```
+
+It deploys the committed frontend. For a permanent URL, create a named tunnel (needs a domain on Cloudflare),
+store its token in `homelab.env`, and replace the `cloudflared` command with `tunnel run`.
+Stop public access with `dc stop cloudflared`.
 
 ### Live trade feed
 
