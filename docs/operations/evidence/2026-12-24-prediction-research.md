@@ -88,7 +88,7 @@ The prefix test checks all emitted columns during and after warmup.
    clean market-only comparator. [ALFRED real-time periods](https://fred.stlouisfed.org/docs/api/fred/realtime_period.html)
 3. Register one candidate and seal a genuinely unused, timestamp-verified
    later period. January 2024 through July 2026 already appears in the
-   [prior market-only study](../../../backend/docs/xlk-xgboost-retrain-2026-08-10.md#later-untouched-market-holdout-and-per-etf-architecture-check-2026-08-11).
+   [prior market-only study](../../research.md#closed-branches).
    Record all model variants and score the sealed period only after the candidate
    passes development gates for both predictive and cost-aware results.
    [Harvey, Liu and Zhu on multiple testing](https://academic.oup.com/rfs/article-abstract/29/1/5/1843824?login=false)

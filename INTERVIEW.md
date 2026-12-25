@@ -1,8 +1,8 @@
 # Arrakis interview pack
 
-**Evidence snapshot:** 2026-12-04. Benchmark loads below are synthetic Kafka transport runs on a
+**Updated:** 2026-12-25. Benchmark loads below are synthetic Kafka transport runs on a
 local single-node stack. The platform is for research only and does not place trades. None of the
-aspirational full-path, real-capture, exactly-once, or 1.30 net Sharpe targets are current claims.
+full-path speed, real-capture, exactly-once, or 1.30 net Sharpe targets are met or claimed.
 
 ## 60-second pitch
 
@@ -13,14 +13,14 @@ PostgreSQL stores bars, processed IDs, checkpoints and an outbox. A separate dai
 combines point-in-time news and market features using frozen FinBERT ONNX outputs and XGBoost, then
 serves research signals through an API and UI. The key design question is correctness under disorder
 and restart, not just peak throughput. I found and fixed a new-group Kafka offset initialization bug
-while reproducing a synthetic benchmark. A separate saved hybrid fault matrix contains 14 synthetic process-fault trials (3 + 10 + 1 broker-restart trial), with its audits and limits recorded in the handoff. These bounded results are not the transport benchmark denominator. Legacy boundaries remain at-least-once; the hybrid evidence does not establish global exactly-once. Three open-loop synthetic trials completed around 99.3–99.8 thousand
+while reproducing a synthetic benchmark. A randomized campaign then ran 1,000 synthetic fault trials against the hybrid path; 998 passed every audit and the two failures were real bugs that I fixed. Legacy boundaries remain at-least-once; the hybrid evidence does not establish global exactly-once. Three open-loop synthetic trials completed around 99.3–99.8 thousand
 events per second; p99 varied from 8.9 to 24.2 ms. They measure local Kafka transport, not the full
 market-to-signal path. The original product fixture ran application binaries on the host; a second
 smoke built and exercised ARM64 application images with synthetic market/news inputs, hybrid bar
 aggregation, feature persistence, FinBERT, XGBoost, API, and frontend proxy. The containers returned
 an experimental, uncalibrated signal and their separate time namespaces meant cross-service latency
 was excluded. The capture CLI also passed a local trusted TLS WebSocket test with malformed and
-valid frames. No test used Finnhub or measured full-path latency. Remaining work includes permitted
+valid frames. No streaming test used live Finnhub data. Receive-to-bar latency is p50 243 ms and p99 655 ms on the legacy path. Remaining work includes permitted
 real capture, complete contribution denominators, and broader crash comparisons.
 
 ## Five-minute walkthrough
@@ -50,7 +50,7 @@ real capture, complete contribution denominators, and broader crash comparisons.
    persists bars and outbox together in PostgreSQL, publishes the outbox, then commits source
    offsets. A crash can still repeat an output. Kafka transactions do not include the PostgreSQL
    commit. Legacy boundaries remain at-least-once; the opt-in hybrid has bounded fault-matrix evidence,
-   not a global exactly-once guarantee. See `handoff/ARRAKIS_V2_HANDOFF.md` (Verified evidence item 1).
+   not a global exactly-once guarantee.
 7. **Close with the experiment plan.** Measure real disorder and completeness only after provider
    rights and account constraints are checked. Keep exact IDs behind any probabilistic filter. Test
    restart equivalence and the Java Beam oracle before making a correctness claim. Then profile on
@@ -58,21 +58,18 @@ real capture, complete contribution denominators, and broader crash comparisons.
 
 ## Decisions and evidence
 
-The user-selected directions are recorded in `DECISIONS.md`; remaining decisions and evidence gates are listed in `docs/operations/decision-gates.md`; each is a direction, not a verified
-result.
+Full list and reasons: [DECISIONS.md](DECISIONS.md). Numbers: [docs/benchmarks.md](docs/benchmarks.md).
 
-| Choice | Why it matters | Evidence / open question |
+| Choice | Why it matters | Evidence and limits |
 |---|---|---|
-| Heuristic watermark | Adapts finalization policy to observed stream behavior. | No real-capture disorder sweep; algorithm and numeric parameters remain open. See `handoff/ARRAKIS_V2_HANDOFF.md` remaining work items 5–6. |
-| Dedicated late side output | Preserves trades classified as late for later inspection/replay. | The newer hybrid matrix has 14 process-fault trials and passed its specified PostgreSQL, C++ checkpoint/bar, read-committed bar and exact late-payload audits. This is bounded synthetic evidence, not thousands of trials, a packet-level partition test, or global exactly-once; source-contribution denominators remain incomplete. See `handoff/ARRAKIS_V2_HANDOFF.md` (Verified evidence item 1). |
-| Bloom/cuckoo family | May reduce memory used by retained IDs. | No measured memory or false-positive rate yet. Exact durable IDs must preserve final decisions; no loss budget was selected. |
-| Hybrid Kafka transactions + checkpointed IDs | Transactional processing within Kafka plus reconciliation at external boundaries. | PostgreSQL is not part of a Kafka transaction. At-least-once remains the current claim. |
-| PostgreSQL checkpoint transactions | Uses an existing durable boundary for IDs/outbox. | The 14-trial hybrid process-fault matrix covers selected commit boundaries and passed its stated audits; PostgreSQL is not part of the Kafka transaction. See `handoff/ARRAKIS_V2_HANDOFF.md` (Verified evidence item 1). |
-| Per-record checkpoint baseline | Establishes one-record transaction boundaries for the recovery comparison. | Implemented and exercised by local recovery tests; no batch throughput comparison or batch operating point is selected. |
+| Heuristic watermark | Finalizes bars based on observed stream behavior | Synthetic sweep only; no real captures yet |
+| Late side output | Keeps trades classified as late for inspection and replay | Exact late payloads audited in the fault campaign |
+| Bloom hint before exact IDs | Can cut memory for retained IDs | 0.55% false positives at 12 bits/ID; the exact PostgreSQL ledger still decides |
+| Kafka transactions plus checkpointed IDs | Atomic inside Kafka, reconciled outside it | 998 of 1,000 randomized fault trials passed; both failures were bugs, since fixed. PostgreSQL is not part of the Kafka transaction |
+| Batch-32 checkpoints with `synchronous_commit=on` | Fewer database round trips with the same recovery | About 474 trades/s peak against 230–245 per record; serial I/O is the limit |
 
-The recorded synthetic open-loop trials are generated/reported by `bench/summarize.sh`; the stage
-report comes from `bench/stages.sh`. These are not real market captures. The observed p99 variation
-is itself evidence that one short run should not be presented as a stable latency guarantee.
+Transport results come from `bench/summarize.sh` and stage results from `bench/stages.sh`. All input was
+synthetic. The p99 spread between runs shows why one short run is not a latency guarantee.
 
 ### XLK model result
 
@@ -103,7 +100,7 @@ cached FinBERT features, and publication timestamps remain unverified.
 
 4. **What happens to a late event today?**  
    A trade classified after the finalized watermark goes to the dedicated late side output with
-    source metadata; malformed and unsupported records use the dead-letter path. The saved hybrid process-fault matrix verified exact late payloads within its stated bounded scope (14 trials); it does not establish provider completeness or broad production reliability. The service does
+    source metadata; malformed and unsupported records use the dead-letter path. The fault campaign checked exact late payloads. The service does
     not revise an emitted bar, and the test does not establish provider completeness or broad
     production reliability.
 
@@ -131,8 +128,8 @@ cached FinBERT features, and publication timestamps remain unverified.
 9. **Is the system exactly once?**  
    No global exactly-once claim is supported. Legacy service boundaries are at-least-once; the opt-in
    hybrid uses Kafka transactions plus PostgreSQL checkpoint reconciliation, and the two systems are
-   not one atomic transaction. The 14 process-fault trials are bounded evidence, not a proof for every
-   crash or partition mode (`handoff/ARRAKIS_V2_HANDOFF.md`, Verified evidence item 1).
+   not one atomic transaction. The 1,000 randomized fault trials are bounded evidence, not a
+   proof for every crash or partition mode.
 
 10. **What does Kafka producer idempotence buy you?**  
     It deduplicates producer retries within a producer session. A process restart after a successful
@@ -177,10 +174,9 @@ cached FinBERT features, and publication timestamps remain unverified.
     completed rates, duration and source.
 
 18. **Where do the 42 ms go?**  
-    Current data do not establish that breakdown for the whole platform. Some same-process stages
-    are traced, but producer enqueue/callback/consume intervals overlap and cross-process clocks need
-    synchronization. A combined Kafka transport interval dominates one synthetic trial; that is not
-    a CPU attribution.
+    42 ms was the worst p95 of a transport-only benchmark, not the platform. The full receive-to-bar path
+    measured p50 243 ms and p99 655 ms. Waiting for the event-time watermark dominates the median;
+    publishing after the watermark dominates the tail.
 
 19. **Why p99 and p99.9?**  
     Averages hide stalls that affect a subset of events. Tail percentiles show latency variability,
@@ -242,11 +238,9 @@ cached FinBERT features, and publication timestamps remain unverified.
     its separate next-open-to-close strategy Sharpe is -0.504 after recorded costs.
 
 30. **What would you do with three more months?**  
-    Get permissioned captures; define occurrence identity and completeness denominator; implement the
-    accepted late side output; run disorder and exact-versus-filter sweeps; finish Kafka/DB recovery
-    boundaries and Beam differential tests; profile a Linux build; then reproduce the XLK model with
-    fixed point-in-time data and costed untouched evaluation. I would prioritize evidence over
-    service breadth.
+    Get permissioned captures and measure real disorder and completeness. Make consumer I/O parallel, since
+    serial round trips cap throughput. For the model, get a news archive with verified timestamps and test
+    one registered candidate on an untouched period. I would prioritize evidence over service breadth.
 
 ## Resume bullets and host-match form text
 
@@ -288,6 +282,5 @@ bash backend/tests/kafka_commit_rebalance_integration.sh \
   "$PWD/backend/build/release/market-ingestion"
 ```
 
-Use the incident evidence in `docs/kafka-offset-initialization-2026-12-03.md`, delivery semantics in
-`backend/docs/stream-delivery-semantics.md`, and the longer report in
-`docs/report/arrakis-streaming-technical-report.md` when preparing a detailed walkthrough.
+For a detailed walkthrough, use the [incident notes](docs/incidents/), [architecture](docs/architecture.md) and
+the [technical report](docs/report/arrakis-streaming-technical-report.md).

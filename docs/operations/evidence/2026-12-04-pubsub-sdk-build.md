@@ -11,7 +11,7 @@ ARRAKIS_PUBSUB_BUILD_ROOT=/tmp/arrakis-pubsub-sdk-v3.14.2 \
 ARRAKIS_BUILD_JOBS=2 cloud/pubsub/build-local.sh
 ```
 
-The build script downloaded and checked pinned source archives from [`cloud/pubsub/dependency.lock`](../../../cloud/pubsub/dependency.lock), built OpenTelemetry 1.24.0 with STL compatibility enabled and C++17, built google-cloud-cpp 3.14.2 and compiled the opt-in C++20 producer adapter. The complete successful console output is [pubsub-sdk-build.log](2026-12-04-pubsub-sdk-build.log). An initial attempt with OpenTelemetry's default non-STL mode failed at the google-cloud-cpp tracing bridge; a second attempt also exposed the missing C++17 requirement. The final command with both settings passed.
+The build script downloaded and checked pinned source archives from [`cloud/pubsub/dependency.lock`](../../../cloud/pubsub/dependency.lock), built OpenTelemetry 1.24.0 with STL compatibility enabled and C++17, built google-cloud-cpp 3.14.2 and compiled the opt-in C++20 producer adapter. The console logs are at git tag `pre-cleanup-2026-12-25`. An initial attempt with OpenTelemetry's default non-STL mode failed at the google-cloud-cpp tracing bridge; a second attempt also exposed the missing C++17 requirement. The final command with both settings passed.
 
 Host tool versions:
 
@@ -47,9 +47,7 @@ cloud/pubsub/test-emulator.sh \
 
 Result: `Pub/Sub emulator test passed: ordered per-symbol delivery, exact frame payload, and idle-duration cap.` The test also checked that missing or non-loopback emulator configuration is refused before publishing; numeric argument validation; truncated/oversized frame rejection; XLK ordering, a separate XLF ordering key, and binary payload round trip including NUL and `0xff`. It creates and deletes only its loopback test topic and subscription. Emulator shutdown was confirmed by Ctrl-C after the test.
 
-Checksums for this evidence, both failed diagnostic build attempts, the successful build log,
-dependency lock, build script and final report PDF are in
-[`2026-12-04-pubsub-sdk-build.sha256`](2026-12-04-pubsub-sdk-build.sha256).
+Checksums and logs are at git tag `pre-cleanup-2026-12-25`.
 
 ## Limits
 

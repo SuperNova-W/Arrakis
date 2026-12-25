@@ -1,7 +1,0 @@
-5d981eee9fbd98dc3ce24f141972f4c0d50be1eeaf77181bce929b097d618fa7  docs/operations/evidence/2026-12-04-pubsub-sdk-build.md
-dbef94e8a7bfb5200564cd9793c32e8a9c9d31fa8351d0d9212aa26ef4a484a2  docs/operations/evidence/2026-12-04-pubsub-sdk-build.log
-e4d0c772154a65b9063f929748f474cc5256fe24dd1ef589896803462a4a37ca  docs/operations/evidence/2026-12-04-pubsub-sdk-build-attempt1.log
-737c32ca50d3f73c474b3716e1d5e56228f6b4f79a55785f7fcef8ffc3144924  docs/operations/evidence/2026-12-04-pubsub-sdk-build-attempt2.log
-5dd24f1212626678373d158cfc5a857486918e79f7545b9c6199e4e52b7365da  cloud/pubsub/build-local.sh
-3a7f844334c590aeda26ada9a9dde8559c61259444b1faf31ca60616fbe650e5  cloud/pubsub/dependency.lock
-d9346ba4e1ca9f7f42c6e268033eeb2006763f4ec55288fd558e4e0f08086c4e  docs/report/arrakis-streaming-technical-report.pdf

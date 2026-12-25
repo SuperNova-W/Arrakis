@@ -48,7 +48,7 @@ The modeled reconciliation closes that interval by comparing the durable frontie
 
 Code mapping: the hybrid publish/send-offset/commit sequence and stable transactional ID are in [`main.cpp`](../backend/services/bar_aggregator/src/main.cpp#L395); Kafka transactional ID setup and `read_committed` configuration are in [`kafka.cpp`](../backend/src/kafka.cpp#L154); exact occurrence lookup and checkpoint fencing/CAS are in [`postgres.cpp`](../backend/libs/database/src/postgres.cpp#L791) and [`postgres.cpp`](../backend/libs/database/src/postgres.cpp#L909); the occurrence ledger, active trade state, output links, and checkpoint tables are introduced in [V015](../backend/migrations/V015__create_market_aggregation_checkpoints.sql), with recovery provenance in [V016](../backend/migrations/V016__persist_bar_recovery_provenance.sql), watermark candidates in [V017](../backend/migrations/V017__persist_watermark_candidate_state.sql), and per-offset dispositions in [V018](../backend/migrations/V018__persist_aggregation_admission_dispositions.sql).
 
-The existing [`stream-delivery-semantics.md`](../backend/docs/stream-delivery-semantics.md) says neither the legacy nor hybrid path has a global exactly-once guarantee and describes PostgreSQL/Kafka as separate durability domains. That is consistent with the scoped invariant above. Its earlier generic “implemented boundary is at least once” paragraph and “crash after Kafka flush ... can still duplicate” statement are historically framed as the v1 path; if read as applying to the current hybrid transaction-and-offset path, they are broader than the current hybrid recovery description and should be clarified by the document owner. This model does not edit that delivery-semantics document.
+[docs/architecture.md](../docs/architecture.md#delivery-guarantee) states the same limit: neither path is exactly once overall, and PostgreSQL and Kafka are separate durability domains.
 
 ## Model structure and fault coverage
 
@@ -102,8 +102,7 @@ This is a small scheduling model, not a proof of the C++ threads or librdkafka's
 metadata handoff. The finite model wraps assignment epochs between two values and abstracts worker
 processing and Kafka transactions as atomic actions. PostgreSQL recovery, fencing, and output
 reconciliation continue to be checked in the existing `HybridCheckpointReplay` configurations. The
-new protocol uses the single-committer choice documented in
-[consumer-concurrency-design.md](../docs/operations/consumer-concurrency-design.md).
+new protocol uses one committer thread; workers never commit offsets themselves.
 
 ## Deliberate mutation configs
 

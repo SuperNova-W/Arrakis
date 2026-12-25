@@ -24,7 +24,7 @@ No-fault reference differential, including the 1m and hierarchical 5m Beam check
 JAVA_HOME=/opt/homebrew/opt/openjdk@21 \
 PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH \
 ./beam_oracle/run_differential.sh \
-  /Users/supernova/Documents/Arrakis/backend/build/v2-experiments \
+  backend/build/v2-experiments \
   /private/tmp/arrakis-beam-diff-final2-20261205
 ```
 

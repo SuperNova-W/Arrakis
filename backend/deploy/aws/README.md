@@ -57,15 +57,14 @@ plan is reproducible.
 The default instance type is `t3.large`; `root_volume_size_gib` defaults to 100 GiB. Review AWS
 pricing for the selected region before applying; these resources can incur ongoing charges. With
 the current defaults and no account credits, the always-on baseline is approximately $96/month
-before variable usage and other account-specific charges. See the itemized assumptions in
-[`backend/docs/deployment-plan.md`](../../docs/deployment-plan.md) and confirm them in the AWS
-Pricing Calculator before applying.
+before variable usage and other account-specific charges. Confirm it in the AWS Pricing Calculator
+before applying.
 
 Terraform creates an empty Secrets Manager secret. Populate it with a JSON object before the first
 deployment. At minimum it must contain `POSTGRES_PASSWORD` (at least 16 characters) and
 `FINNHUB_API_KEY`. Optional keys include `NEWS_POLL_INTERVAL_SECONDS`, `NEWS_POLL_LOOKBACK_DAYS`,
-`ARRAKIS_NEWS_MODEL_ENABLED`, `ARRAKIS_MARKET_MODEL_ENABLED`, `SUPABASE_URL`,
-`SUPABASE_ANON_KEY`, `TWELVE_DATA_API_KEY`, and `GRAFANA_ADMIN_PASSWORD`.
+`ARRAKIS_NEWS_MODEL_ENABLED`, `ARRAKIS_MARKET_MODEL_ENABLED`,
+`TWELVE_DATA_API_KEY`, and `GRAFANA_ADMIN_PASSWORD`.
 
 ```sh
 aws secretsmanager put-secret-value \
@@ -78,7 +77,8 @@ Compose-only development fallback must never be used here.
 
 ## Build and deploy
 
-Run the manual **AWS deploy** workflow from the configured branch. It downloads and checks the exact
+The **AWS deploy** GitHub workflow this stack expects was removed with the rest of `.github`; restore
+it from `git show pre-cleanup-2026-12-25:.github/workflows/aws-deploy.yml` before deploying. It downloads and checks the exact
 FinBERT artifacts, verifies all sector model checksums and feature manifests, builds immutable
 backend and frontend images tagged with the commit SHA and run number, publishes them to ECR, then
 uses GitHub OIDC and SSM Run Command to deploy them. The workflow requires the following repository
@@ -89,7 +89,6 @@ secrets:
 - `ARRAKIS_FINBERT_POOLED_MODEL_URL`
 - `VITE_FINNHUB_API_KEY`
 - `VITE_TWELVE_DATA_API_KEY`
-- optionally `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
 
 Pass the `github_deploy_role_arn`, `instance_id`, and `aws_region` Terraform outputs to the workflow.
 The job polls the SSM command and fails unless the API `/health` route and frontend root both return

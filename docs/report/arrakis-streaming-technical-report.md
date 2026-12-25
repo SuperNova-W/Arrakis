@@ -1,7 +1,8 @@
 # Arrakis: Event-Time Market Stream Processing, Recovery Boundaries, and Evidence
 
 **Status:** engineering report on the repository state as of 2026-12-04. This is a progress report,
-not a claim that all phases or acceptance criteria are complete. **Load source for every benchmark
+not a claim that all phases or acceptance criteria are complete. Later results are in
+[benchmarks](../benchmarks.md) and [research](../research.md). **Load source for every benchmark
 reported here is synthetic.** The system is a research platform and does not execute trades.
 
 ## Abstract
@@ -119,7 +120,7 @@ Arrakis routes input arriving after a finalized window to the dedicated `market.
 output with source metadata; malformed and unsupported events use the separate dead-letter path. It
 does not publish a versioned retraction that revises an earlier research signal. The original
 lost-watermark recovery bug passed ten bounded SIGKILL/restart trials, including ten exact
-read-committed late outputs; see the [Phase 3 postmortem](../operations/postmortem-phase3-late-reclassification-recovery.md).
+read-committed late outputs; see the [Phase 3 postmortem](../incidents/late-reclassification-recovery.md).
 Counting late messages is not a completeness denominator: completeness requires knowing how many
 expected inputs should have contributed to the primary result and whether each appeared there.
 
@@ -251,7 +252,7 @@ failed state. New partitions begin at the retained beginning. Existing commits m
 queried retained range; a retention gap fails closed. Revocation does not auto-commit. The benchmark
 harness now joins/cancels the worker and shares the failure state. The test suite covers fresh groups,
 owned versus revoked commit behavior, expired offsets, queue pressure, and spool replay. The bug and
-fix are documented in [`docs/kafka-offset-initialization-2026-12-03.md`](../kafka-offset-initialization-2026-12-03.md).
+fix are documented in [the incident note](../incidents/2026-12-03-kafka-offset-initialization.md).
 
 This is one reproduced Phase 1 bug, not a Phase 3 postmortem and not evidence of thousands of
 randomized failures. The tests use synthetic input and local single-node Kafka. They do not prove
@@ -532,8 +533,8 @@ ctest --test-dir backend/build/release -R arrakis_market_stream_replay_integrati
 
 Evidence files: `bench/results/2026-12-03-summary.md`, per-trial `result.json` and `samples.json`,
 `bench/results/2026-12-03-checks/kafka-recovery.log`,
-`docs/kafka-offset-initialization-2026-12-03.md`, `docs/arrakis-v2-scope.md`,
-`backend/docs/stream-delivery-semantics.md`, `backend/docs/local-operations-runbook.md`,
+`docs/incidents/2026-12-03-kafka-offset-initialization.md`, `docs/architecture.md`,
+`docs/operations.md`,
 `backend/prometheus-alerts.yml`, and `backend/grafana/dashboards/market-stream.json`. Current
 benchmark fixtures and transport trials are synthetic. Keep private provider captures outside the
 public repository. No repository-wide license has been selected; the vendored HDR histogram license is in

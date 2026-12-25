@@ -63,7 +63,7 @@ During final reconciliation, the differential helper's continuation-directory gl
 
 ## Bugs found
 
-Two product recovery faults were observed and documented in [the bug note](../bugs/2026-12-05-kafka-offset-transaction-timeout-after-partition.md). No backend source was patched during this campaign.
+Two product recovery faults were observed and documented in [the bug note](../../incidents/2026-12-05-kafka-transaction-timeout.md). No backend source was patched during this campaign.
 
 1. Seed `2026120660`, batch 01: after transient network and packet partitions, the aggregator's Kafka `TxnOffsetCommitRequest` timed out after 60,049 ms; the process exited before the planned SIGKILL boundary. See `backend/services/bar_aggregator/src/main.cpp:453-457` and the preserved trial logs.
 2. Seed `2026121331`, batch 08: after broker restart under overlapping reconnect and packet-partition faults, the broker passed its health check and accepted the reconnect probe, but the running service did not advance the PostgreSQL checkpoint from offset `15045` to `15046` before timeout. The exact broker-side cause was not captured.

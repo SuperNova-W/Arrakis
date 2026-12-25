@@ -183,7 +183,7 @@ domains are measured. Missing stages, repeated IDs/stages, negative intervals, s
 and missing shutdown summaries remain visible. Exchange-to-receive is explicitly an unbounded
 source-clock offset and has no percentile. Identity edges are summarized separately with
 missing-parent, fan-in/fan-out and receive-bound coverage. See
-[`docs/operations/latency-anatomy.md`](../docs/operations/latency-anatomy.md) for stage semantics and
+[`LATENCY_STAGES.md`](LATENCY_STAGES.md) for stage semantics and
 the compatible-clock end-to-end harness.
 
 ## Profiling and verification
@@ -235,5 +235,5 @@ accounting for most observed completion latency in that run. It is not a perf-de
 attribution. These short trials reproduce the historical **scope**, not the historical machine
 state, payload or latency percentiles. The scheduled-arrival workload is rate-limited; its
 completed rate is not maximum throughput. No new resume capacity claim is made.
-See the [startup incident note](../docs/kafka-offset-initialization-2026-12-03.md) for the failure
+See the [startup incident note](../docs/incidents/2026-12-03-kafka-offset-initialization.md) for the failure
 uncovered during reproduction.

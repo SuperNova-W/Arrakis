@@ -1,6 +1,6 @@
-# Latency anatomy
+# Latency stage definitions
 
-This document records where each requested stage is timestamped, which clock it uses, and which intervals are safe to calculate. The corrected synthetic result is in [the 2026-12-05 evidence report](evidence/2026-12-05-latency-anatomy.md); its note explains why the earlier full-run percentiles mixed the consumer-group join transient into steady-state results. The aspirational end-to-end 42 ms figure remains unachieved.
+This document records where each requested stage is timestamped, which clock it uses, and which intervals are safe to calculate. The corrected synthetic result is in [the 2026-12-05 evidence report](../docs/operations/evidence/2026-12-05-latency-anatomy.md); its note explains why the earlier full-run percentiles mixed the consumer-group join transient into steady-state results. The aspirational end-to-end 42 ms figure remains unachieved.
 
 ## Stage coverage and clock domains
 
@@ -49,4 +49,4 @@ For a longer run, set `ARRAKIS_LATENCY_FRAMES`, `ARRAKIS_LATENCY_RATE`, `ARRAKIS
 
 ## Updated measured breakdown
 
-The earlier note describes stage timestamp semantics. The three-run steady-state p50/p99/p99.9 tables, raw-sample pooled values, watermark→emit attribution, measured saturation interpretation, and regenerated charts are in [the revised 2026-12-05 evidence report](evidence/2026-12-05-latency-anatomy.md). The report explicitly separates the many-to-many receive→emit percentiles from the component spans. The 42 ms aspiration remains unmet in these artifacts.
+The earlier note describes stage timestamp semantics. The three-run steady-state p50/p99/p99.9 tables, raw-sample pooled values, watermark→emit attribution, measured saturation interpretation, and regenerated charts are in [the revised 2026-12-05 evidence report](../docs/operations/evidence/2026-12-05-latency-anatomy.md). The report explicitly separates the many-to-many receive→emit percentiles from the component spans. The 42 ms aspiration remains unmet in these artifacts.

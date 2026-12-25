@@ -1,0 +1,132 @@
+# Operations
+
+How to run, deploy and recover Arrakis.
+
+## Homelab deployment
+
+| Item | Value |
+|---|---|
+| Host | `yash-server` (Ubuntu, UTC), reached over Tailscale |
+| Directory | `~/apps/arrakis`, Compose project `arrakis` |
+| UI | `127.0.0.1:3087` on the server; no other port is published |
+| Secrets | `homelab.env`, mode 600, never committed: `ARRAKIS_HOMELAB_PORT`, `POSTGRES_PASSWORD`, `FINNHUB_API_KEY` |
+| Schedule | cron `30 22 * * 1-5`, log `~/apps/arrakis/daily.log` |
+
+From a Tailscale-connected machine: `ssh -L 3087:127.0.0.1:3087 yash@<tailscale-ip>`, then http://localhost:3087.
+
+All commands below run in `~/apps/arrakis` with:
+
+```sh
+dc() { docker compose -p arrakis --env-file homelab.env \
+  -f backend/docker-compose.yml -f backend/docker-compose.homelab.yml "$@"; }
+```
+
+### Deploy a new version
+
+```sh
+# copy the source to ~/apps/arrakis first, keeping homelab.env, backups/ and data
+dc build --build-arg ARRAKIS_BUILD_JOBS=4 market-api
+dc build market-ui
+dc up -d
+docker restart arrakis-market-ui-1
+dc ps && curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3087/
+```
+
+- Restart `market-ui` whenever `market-api` is recreated. nginx caches the old address and returns 502.
+- `up --wait` exits 1 because `daily-bar-loader` is a one-shot container. That is harmless.
+- FinBERT files must exist before the build; run `backend/scripts/bootstrap_finbert_assets.sh`.
+
+### Profiles that are off by default
+
+`live-market` (Finnhub trades), `live-news` (continuous news polling), `research-batch` (the enricher, started
+by the daily job) and `observability` (Kafka UI, Prometheus, Grafana). Do not start `live-market` without the
+user's approval.
+
+## Daily job
+
+[`backend/scripts/homelab_daily.sh`](../backend/scripts/homelab_daily.sh) `[YYYY-MM-DD]`:
+
+1. Fetches daily bars for 18 ETFs and loads them.
+2. Stops cleanly if any ETF has no bar for the date (holiday or late data).
+3. Fetches company news for the 11 sectors, runs the enricher once; the prediction service writes documents.
+4. Exports market-only predictions for the 7 context ETFs and stores them.
+5. Prints `research documents for DATE: 18/18`.
+
+It holds a lock, so overlapping runs exit. Rerunning a date is safe. For fewer than 18 documents, check
+`daily.log`, then `dc logs --since=1h news-prediction-service market-api`.
+
+## Local stack
+
+From `backend/`: `cp .env.example .env`, then `docker compose up --build`. UI on port 3000, API on 8080,
+Prometheus 9090, Grafana 3001. The default passwords are for local use only. A missing `FINNHUB_API_KEY`
+stops only live ingestion. For test data without a key, use the fixture mode in
+[backend/README.md](../backend/README.md).
+
+`docker compose down --volumes` deletes the database, topics and spool. Plain `down` keeps them.
+
+## Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| UI returns 502 | Restart `market-ui`; then `market-api` health |
+| Prediction missing or stale | Daily bars for the date, `news.daily.features`, model/schema/FinBERT version errors in `news-prediction-service` logs |
+| Ingestion stops, spool grows | Broker health and disk; `market_ingestion_spool_pending_records`, `market_ingestion_spool_capacity_failures_total`. Keep the spool volume. |
+| Aggregator or feature engine exits | PostgreSQL and Kafka health, ID-cache capacity, offset errors. Fix the dependency and restart; uncommitted input replays. |
+| Consumer lag missing or partial | It means unknown, not zero. Use `kafka-consumer-groups.sh --describe --group bar-aggregator-v1` |
+| Rising late, malformed or duplicate counts | They are different problems; inspect the original record in its side topic |
+
+Restart services with `restart`; volumes and offsets are kept. After a PostgreSQL or Kafka outage, bring the
+dependency back first, then the consumers.
+
+### Outbox
+
+```sh
+dc exec -T postgres psql -U market_app -d market_data -c \
+  "SELECT count(*) FROM market_bar_outbox WHERE published_at IS NULL;"
+```
+
+Pending rows publish on aggregator restart. Never mark rows published by hand.
+
+### Expired Kafka offsets
+
+A consumer that stops with an offset outside retention needs a person to decide:
+
+```sh
+dc exec -T kafka kafka-consumer-groups.sh --bootstrap-server kafka:9092 --describe --group bar-aggregator-v1
+dc exec -T kafka kafka-get-offsets.sh --bootstrap-server kafka:9092 --topic market.raw.trades --time -2
+```
+
+Restore the missing input if possible. If not, record the topic, partition and range, and treat the output for
+that interval as incomplete before choosing a new offset. Do not reset offsets blindly.
+
+## Backup and restore
+
+There is no automatic backup. Manual dumps go in `~/apps/arrakis/backups/`:
+
+```sh
+dc exec -T postgres pg_dump -U market_app -d market_data --format=custom > backups/market_data-$(date +%F).dump
+```
+
+Restore into a separate database first; `pg_restore --clean` is destructive. A dump does not include Kafka
+topics. Dumps contain Finnhub-derived data, so keep them private.
+
+## Live capture
+
+Off by default and not approved to run. `bench/capture_live.sh --duration 3600` records raw Finnhub frames
+locally: one connection, 18 symbols, regular US session only, at most one hour and 256 MiB per run (allow
+512 MiB of disk). Finnhub allows one WebSocket per API key.
+
+Finnhub terms (checked 2026-12-05) limit plans to personal use and prohibit sharing data **or derived
+results** without written approval. This also applies to exposing the UI publicly.
+
+## Other deployment targets
+
+- [`backend/deploy/aws/`](../backend/deploy/aws/README.md): Terraform for one host. Never provisioned; costs
+  money, so it needs approval.
+- [`cloud/`](../cloud/README.md): Pub/Sub adapter, tested on the emulator only.
+
+## Alerts and incidents
+
+Prometheus rules in `backend/prometheus-alerts.yml` have no receiver and no agreed SLO; see
+[backend/observability/README.md](../backend/observability/README.md). Past incidents are in
+[docs/incidents/](incidents/).

@@ -120,7 +120,7 @@ training dataset, or deployed artifact was changed.
 - `docs/operations/evidence/2026-12-24-h006-h009-results.md`
 - `docs/operations/evidence/2026-12-24-full-coverage-comparison-preregistration.md`
 - `docs/operations/evidence/2026-12-23-fnspid-full-coverage-cap-audit.md`
-- `backend/docs/xlk-xgboost-retrain-2026-08-10.md`, especially the canonical
+- `backend/docs/xlk-xgboost-retrain-2026-08-10.md` (git tag `pre-cleanup-2026-12-25`), especially the canonical
   FNSPID timing audit and follow-up alignment sections.
 - `backend/services/news_nlp/src/build_full_sector_training.cpp`
 - `backend/src/news_enricher.cpp` and
