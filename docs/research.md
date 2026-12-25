@@ -33,6 +33,8 @@ ETF universe: XLB XLC XLE XLF XLI XLK XLP XLRE XLU XLV XLY; context SPY QQQ IWM 
 | Yahoo, Luckycat | Closed experiments | Date-only or shifted timestamps; Yahoo restricts automated collection |
 | FinBERT weights | Text scoring | CC-BY-NC-SA-4.0; not committed |
 
+Known live/training mismatch: `time_decayed_sentiment` has a different range live than in training. Fix it before the next retrain.
+
 ## Method
 
 - Chronological expanding windows, monthly test folds, six-month validation, a purge between windows.
