@@ -1,7 +1,6 @@
 # Point-in-time XLK constituent membership is a leaf dependency with no ONNX,
-# Boost or serialization requirements. It lives in its own target so the FNSPID
-# importer in services/ml_model can reuse the single implementation without
-# pulling in FinBERT/onnxruntime.
+# Boost or serialization requirements. It lives in its own target so callers
+# do not pull in FinBERT/onnxruntime.
 add_library(arrakis_xlk_membership src/xlk_membership.cpp)
 target_compile_features(arrakis_xlk_membership PUBLIC cxx_std_20)
 target_include_directories(arrakis_xlk_membership PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
@@ -54,46 +53,11 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     target_compile_options(arrakis-build-xlk-combined PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
 endif()
 
-add_executable(arrakis-build-finbert-embedding-cache src/build_finbert_embedding_cache.cpp)
-target_compile_features(arrakis-build-finbert-embedding-cache PRIVATE cxx_std_20)
-target_link_libraries(arrakis-build-finbert-embedding-cache PRIVATE arrakis_news_nlp_core)
-if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-    target_compile_options(arrakis-build-finbert-embedding-cache PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
-endif()
-
 add_executable(arrakis-build-sector-finbert-embedding-cache src/build_sector_finbert_embedding_cache.cpp)
 target_compile_features(arrakis-build-sector-finbert-embedding-cache PRIVATE cxx_std_20)
 target_link_libraries(arrakis-build-sector-finbert-embedding-cache PRIVATE arrakis_news_nlp_core OpenSSL::Crypto)
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     target_compile_options(arrakis-build-sector-finbert-embedding-cache PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
-endif()
-
-add_executable(arrakis-build-sec-finbert-article-csv src/build_sec_finbert_article_csv.cpp)
-target_compile_features(arrakis-build-sec-finbert-article-csv PRIVATE cxx_std_20)
-if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-    target_compile_options(arrakis-build-sec-finbert-article-csv PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
-    endif()
-
-add_executable(arrakis-build-sec-exhibit-article-csv src/build_sec_exhibit_article_csv.cpp)
-target_compile_features(arrakis-build-sec-exhibit-article-csv PRIVATE cxx_std_20)
-target_link_libraries(arrakis-build-sec-exhibit-article-csv PRIVATE OpenSSL::Crypto)
-if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-    target_compile_options(arrakis-build-sec-exhibit-article-csv PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
-endif()
-
-add_executable(arrakis-build-sec-finbert-sentiment-cache src/build_sec_finbert_sentiment_cache.cpp)
-target_compile_features(arrakis-build-sec-finbert-sentiment-cache PRIVATE cxx_std_20)
-target_link_libraries(arrakis-build-sec-finbert-sentiment-cache PRIVATE arrakis_news_nlp_core)
-if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-    target_compile_options(arrakis-build-sec-finbert-sentiment-cache PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
-endif()
-
-add_executable(arrakis-repair-xlk-market-features src/repair_xlk_market_features.cpp)
-target_compile_features(arrakis-repair-xlk-market-features PRIVATE cxx_std_20)
-target_include_directories(arrakis-repair-xlk-market-features PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
-target_link_libraries(arrakis-repair-xlk-market-features PRIVATE OpenSSL::Crypto)
-if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
-    target_compile_options(arrakis-repair-xlk-market-features PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Werror)
 endif()
 
 add_executable(arrakis-build-full-sector-training src/build_full_sector_training.cpp)

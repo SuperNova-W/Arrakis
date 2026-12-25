@@ -18,7 +18,7 @@ task_tmp=$(mktemp -d)
 aggregator_pid=''
 feature_pid=''
 rebalance_probe_pid=''
-compose=(docker compose --project-name "$project")
+compose=(docker compose --project-name "$project" --file "$backend_root/docker-compose.yml")
 
 cleanup() {
     if [ -n "$rebalance_probe_pid" ]; then kill -TERM "$rebalance_probe_pid" 2>/dev/null || true; wait "$rebalance_probe_pid" 2>/dev/null || true; fi
@@ -541,7 +541,7 @@ sleep 1
 rebalance_recovery_bar_query="SELECT COUNT(*) FROM etf_bars_5m WHERE bar_id LIKE '%:5m:$rebalance_recovery_base_time'"
 wait_for '18 bars persisted after consumer-group reassignment' \
     "\${compose[*]} exec -T postgres psql -U market_app -d market_data -Atqc \"$rebalance_recovery_bar_query\" 2>/dev/null | grep -qx 18"
-rebalance_recovery_marker_query="SELECT COUNT(*) FROM feature_engine_processed_bars WHERE event_time=to_timestamp(1893458700)"
+rebalance_recovery_marker_query="SELECT COUNT(*) FROM feature_engine_processed_bars WHERE event_time=to_timestamp($((rebalance_recovery_base_time / 1000 + 300)))"
 wait_for '18 feature inputs processed after consumer-group reassignment' \
     "\${compose[*]} exec -T postgres psql -U market_app -d market_data -Atqc \"$rebalance_recovery_marker_query\" 2>/dev/null | grep -qx 18"
 if ! kill -0 "$aggregator_pid" 2>/dev/null; then
@@ -576,7 +576,7 @@ wait_for 'unpublished bars retained in the transactional outbox' \
 persist_failpoint_trade_ids_query="SELECT COUNT(*) FROM market_processed_trade_events WHERE event_time >= to_timestamp($persist_failpoint_base_time::double precision/1000.0) AND event_time < to_timestamp(($persist_failpoint_base_time::double precision/1000.0)+300)"
 wait_for 'finalized trade IDs stored with their bars' \
     "\${compose[*]} exec -T postgres psql -U market_app -d market_data -Atqc \"$persist_failpoint_trade_ids_query\" 2>/dev/null | grep -Eq '^[1-9][0-9]*$'"
-persist_failpoint_marker_query="SELECT COUNT(*) FROM feature_engine_processed_bars WHERE event_time=to_timestamp(1893459300)"
+persist_failpoint_marker_query="SELECT COUNT(*) FROM feature_engine_processed_bars WHERE event_time=to_timestamp($((persist_failpoint_base_time / 1000 + 300)))"
 if ! "${compose[@]}" exec -T postgres psql -U market_app -d market_data -Atqc "$persist_failpoint_marker_query" 2>/dev/null | grep -qx 0; then
     echo 'feature engine observed target-window output before the persist-before-publish crash' >&2
     exit 1
@@ -585,7 +585,7 @@ start_aggregator 'bar-after-persist-recovered.log'
 persist_recovery_bar_query="SELECT COUNT(*) FROM etf_bars_5m WHERE bar_id LIKE '%:5m:$persist_failpoint_base_time'"
 wait_for 'all 18 bars recovered after persist-before-publish crash' \
     "\${compose[*]} exec -T postgres psql -U market_app -d market_data -Atqc \"$persist_recovery_bar_query\" 2>/dev/null | grep -qx 18"
-persist_recovery_marker_query="SELECT COUNT(*) FROM feature_engine_processed_bars WHERE event_time=to_timestamp(1893459300)"
+persist_recovery_marker_query="SELECT COUNT(*) FROM feature_engine_processed_bars WHERE event_time=to_timestamp($((persist_failpoint_base_time / 1000 + 300)))"
 wait_for 'all feature inputs recovered after persist-before-publish crash' \
     "\${compose[*]} exec -T postgres psql -U market_app -d market_data -Atqc \"$persist_recovery_marker_query\" 2>/dev/null | grep -qx 18"
 persist_recovery_outbox_query="SELECT COUNT(*) FROM market_bar_outbox WHERE event_id LIKE '%:5m:$persist_failpoint_base_time' AND published_at IS NULL"
@@ -613,7 +613,7 @@ wait_for 'aggregator restored persisted raw trade IDs at startup' \
 publish_recovery_bar_query="SELECT COUNT(*) FROM etf_bars_5m WHERE bar_id LIKE '%:5m:$publish_failpoint_base_time'"
 wait_for 'all 18 bars persisted after output replay' \
     "\${compose[*]} exec -T postgres psql -U market_app -d market_data -Atqc \"$publish_recovery_bar_query\" 2>/dev/null | grep -qx 18"
-publish_recovery_marker_query="SELECT COUNT(*) FROM feature_engine_processed_bars WHERE event_time=to_timestamp(1893459900)"
+publish_recovery_marker_query="SELECT COUNT(*) FROM feature_engine_processed_bars WHERE event_time=to_timestamp($((publish_failpoint_base_time / 1000 + 300)))"
 wait_for 'all feature inputs processed after output replay' \
     "\${compose[*]} exec -T postgres psql -U market_app -d market_data -Atqc \"$publish_recovery_marker_query\" 2>/dev/null | grep -qx 18"
 duplicate_count_after=$(curl -fsS "http://127.0.0.1:$feature_metrics_port/metrics" | awk '$1=="feature_duplicate_bars_total" {print $2}')

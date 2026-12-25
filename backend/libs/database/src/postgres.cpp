@@ -2610,7 +2610,7 @@ std::optional<StoredResearchSignal> PostgresPool::research_signal(
 
 DatabaseConfig database_config_from_environment() {
     DatabaseConfig config;
-    config.connection_string = env_value("SUPABASE_DB_URL", env_value("DATABASE_URL"));
+    config.connection_string = env_value("DATABASE_URL");
     if (config.connection_string.empty()) {
         config.connection_string =
             "host=" + env_value("POSTGRES_HOST", "localhost") +

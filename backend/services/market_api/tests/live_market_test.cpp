@@ -9,17 +9,15 @@ namespace {
 
 arrakis::market::NormalizedTrade trade(
     std::string id, double price, double volume, std::uint64_t timestamp_ms) {
-    return {
-        std::move(id),
-        "finnhub",
-        "XLK",
-        price,
-        volume,
-        timestamp_ms,
-        {},
-        {},
-        timestamp_ms + 1U,
-    };
+    arrakis::market::NormalizedTrade result;
+    result.event_id = std::move(id);
+    result.source = "finnhub";
+    result.symbol = "XLK";
+    result.price = price;
+    result.volume = volume;
+    result.source_timestamp_unix_ms = timestamp_ms;
+    result.received_timestamp_unix_ms = timestamp_ms + 1U;
+    return result;
 }
 
 TEST(LiveMarketStoreTest, BuildsInMemoryBarsAndRejectsDuplicates) {

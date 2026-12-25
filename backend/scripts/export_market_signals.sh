@@ -4,14 +4,14 @@
 # The market-only baseline is deliberately separate from the XLK FinBERT news
 # document. Each symbol has its own artifact, manifest, and promotion gate. A
 # gated candidate produces a document with prediction_error rather than an
-# unsupported prediction, so Supabase and the frontend can distinguish
+# unsupported prediction, so the frontend can distinguish
 # "published candidate" from "validated model".
 set -euo pipefail
 
 api_url=${ARRAKIS_MARKET_API_URL:-http://127.0.0.1:8080}
 signal_date=${ARRAKIS_SIGNAL_DATE:?ARRAKIS_SIGNAL_DATE must be set (YYYY-MM-DD)}
 out_dir=${ARRAKIS_SIGNAL_OUT_DIR:?ARRAKIS_SIGNAL_OUT_DIR must be set}
-# Sector research rows are owned by export_daily_signal.sh. Keep this
+# Sector research rows are owned by news-prediction-service. Keep this
 # market-only baseline default scoped to context funds so an ad-hoc run cannot
 # replace a sector's FinBERT document with an empty news snapshot.
 symbols=${ARRAKIS_SIGNAL_SYMBOLS:-"SPY QQQ IWM TLT HYG GLD USO"}

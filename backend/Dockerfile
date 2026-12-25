@@ -45,7 +45,6 @@ RUN cmake -S . -B build/container -G Ninja \
     -DARRAKIS_BUILD_XGBOOST_TRAINER=OFF \
     -DARRAKIS_BUILD_MARKET_API=ON \
     -DARRAKIS_BUILD_ML_RUNTIME=ON \
-    -DARRAKIS_BUILD_PREDICTION_SERVICE=OFF \
     -DBUILD_TESTING=OFF \
     -DPostgreSQL_ROOT=/usr \
     && cmake --build build/container --parallel "${ARRAKIS_BUILD_JOBS}" --target \

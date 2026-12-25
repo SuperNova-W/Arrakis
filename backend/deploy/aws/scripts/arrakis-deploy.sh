@@ -34,7 +34,7 @@ write_compose_env() {
       | map(select(.key | IN(
           "POSTGRES_DB", "POSTGRES_USER", "POSTGRES_PASSWORD", "FINNHUB_API_KEY",
           "NEWS_POLL_INTERVAL_SECONDS", "NEWS_POLL_LOOKBACK_DAYS", "ARRAKIS_NEWS_MODEL_ENABLED",
-          "ARRAKIS_MARKET_MODEL_ENABLED", "SUPABASE_URL", "SUPABASE_ANON_KEY",
+          "ARRAKIS_MARKET_MODEL_ENABLED",
           "TWELVE_DATA_API_KEY", "GRAFANA_ADMIN_PASSWORD"
         )))
       | .[] | "\(.key)=\(.value | tostring | @json)"

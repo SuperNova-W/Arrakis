@@ -1,11 +1,6 @@
 import { useEffect, useState } from 'react'
 
-// Local Compose builds point this client at the C++ market API. Hosted builds
-// can omit that setting and read the published research view from Supabase.
-// Plain fetch keeps both read paths small and makes the local API's versioned
-// response contract explicit.
-const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL ?? '').trim().replace(/\/$/, '')
-const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim()
+// Research documents come from the C++ market API, same-origin behind nginx or the Vite proxy.
 const MARKET_API_BASE_URL = (import.meta.env.VITE_MARKET_API_BASE_URL ?? '').trim().replace(/\/$/, '')
 
 export type MlErrorCode = 'MODEL_UNAVAILABLE' | 'NO_VALIDATED_MODEL' | 'FEATURE_SCHEMA_MISMATCH' | 'ML_DATABASE_UNAVAILABLE' | 'FEATURES_UNAVAILABLE' | 'INVALID_DATE' | 'NOT_CONFIGURED' | 'NETWORK_ERROR' | 'UNKNOWN'
@@ -145,15 +140,6 @@ function asErrorCode(code: string | undefined): MlErrorCode {
   return SUPPORTED_CODES.includes(code as MlErrorCode) ? code as MlErrorCode : 'UNKNOWN'
 }
 
-/** One row of `public_research_signal_latest`. */
-interface SignalRow {
-  trading_date: string
-  generated_at: string
-  run_kind: string
-  model_validated: boolean
-  document: MlPayload
-}
-
 function hasValidSignalStrength(prediction: MlPrediction) {
   const strength = prediction.uncalibrated_signal_strength
   return strength == null || (
@@ -167,104 +153,39 @@ async function fetchDocument(date: string, symbol: string, signal: AbortSignal, 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     throw new MlApiError('Date must be formatted YYYY-MM-DD.', 'INVALID_DATE')
   }
-  if (MARKET_API_BASE_URL) {
-    const query = new URLSearchParams({ date })
-    if (latest) query.set('latest', 'true')
-    const response = await fetch(
-      `${MARKET_API_BASE_URL}/etfs/${encodeURIComponent(symbol)}/insights?${query}`,
-      { signal, headers: { Accept: 'application/json' }, cache: 'no-cache' },
-    )
-    const payload = await response.json().catch(() => null) as (MlPayload & {
-      error?: { code?: string; message?: string }
-    }) | null
-    if (!response.ok) {
-      throw new MlApiError(
-        payload?.error?.message ?? `The market API returned HTTP ${response.status}.`,
-        asErrorCode(payload?.error?.code),
-        response.status,
-      )
-    }
-    const document = payload
-    if (!document || document.symbol !== symbol || !/^\d{4}-\d{2}-\d{2}$/.test(document.date) ||
-        (latest ? document.date > date : document.date !== date) ||
-        typeof document.feature_schema_hash !== 'string' || !Array.isArray(document.articles)) {
-      throw new MlApiError('The market API returned a malformed research document.', 'FEATURES_UNAVAILABLE', response.status)
-    }
-    if (document.prediction && ((document.model_validated !== true && document.prediction_status !== 'experimental') ||
-        !Number.isFinite(document.prediction.probability_positive_return) ||
-        document.prediction.probability_positive_return < 0 || document.prediction.probability_positive_return > 1 ||
-        !hasValidSignalStrength(document.prediction) ||
-        !['Bullish', 'Neutral', 'Bearish'].includes(document.prediction.direction))) {
-      throw new MlApiError('The market API forecast could not be verified.', 'MODEL_UNAVAILABLE')
-    }
-    return { ...document, articles: document.articles ?? [] }
+  if (!MARKET_API_BASE_URL) {
+    throw new MlApiError('VITE_MARKET_API_BASE_URL is not configured for this build.', 'NOT_CONFIGURED')
   }
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-    throw new MlApiError(
-      'VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are not configured for this build.',
-      'NOT_CONFIGURED',
-    )
-  }
-
-  const query = new URLSearchParams({
-    symbol: `eq.${symbol}`,
-    trading_date: latest ? `lte.${date}` : `eq.${date}`,
-    select: 'trading_date,generated_at,run_kind,model_validated,document',
-    limit: '1',
-  })
-  if (latest) query.set('order', 'trading_date.desc,generated_at.desc')
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/public_research_signal_latest?${query}`, {
-    signal,
-    headers: {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-      Accept: 'application/json',
-    },
-    cache: 'no-cache',
-  })
-
+  const query = new URLSearchParams({ date })
+  if (latest) query.set('latest', 'true')
+  const response = await fetch(
+    `${MARKET_API_BASE_URL}/etfs/${encodeURIComponent(symbol)}/insights?${query}`,
+    { signal, headers: { Accept: 'application/json' }, cache: 'no-cache' },
+  )
+  const payload = await response.json().catch(() => null) as (MlPayload & {
+    error?: { code?: string; message?: string }
+  }) | null
   if (!response.ok) {
     throw new MlApiError(
-      `The research store returned HTTP ${response.status}.`,
-      response.status === 401 || response.status === 403 ? 'ML_DATABASE_UNAVAILABLE' : 'UNKNOWN',
+      payload?.error?.message ?? `The market API returned HTTP ${response.status}.`,
+      asErrorCode(payload?.error?.code),
       response.status,
     )
   }
-
-  const rows = await response.json().catch(() => null) as SignalRow[] | null
-  const row = Array.isArray(rows) ? rows[0] : undefined
-  if (!row) {
-    throw new MlApiError(
-      latest
-        ? `No research document has been published on or before ${date} for ${symbol}.`
-        : `No research document has been published for ${date}. Documents are generated on trading days only.`,
-      'FEATURES_UNAVAILABLE',
-      404,
-    )
+  const document = payload
+  if (!document || document.symbol !== symbol || !/^\d{4}-\d{2}-\d{2}$/.test(document.date) ||
+      (latest ? document.date > date : document.date !== date) ||
+      typeof document.feature_schema_hash !== 'string' || !Array.isArray(document.articles)) {
+    throw new MlApiError('The market API returned a malformed research document.', 'FEATURES_UNAVAILABLE', response.status)
   }
-
-  const document = row.document
-  if (!document || document.symbol !== symbol || document.date !== row.trading_date ||
-      (document.articles != null && !Array.isArray(document.articles))) {
-    throw new MlApiError(`The research document for ${date} is malformed.`, 'FEATURES_UNAVAILABLE', response.status)
-  }
-  if (document.prediction && ((row.model_validated !== true && document.prediction_status !== 'experimental') ||
+  if (document.prediction && ((document.model_validated !== true && document.prediction_status !== 'experimental') ||
       !Number.isFinite(document.prediction.probability_positive_return) ||
       document.prediction.probability_positive_return < 0 || document.prediction.probability_positive_return > 1 ||
       !hasValidSignalStrength(document.prediction) ||
       !['Bullish', 'Neutral', 'Bearish'].includes(document.prediction.direction))) {
-    throw new MlApiError('The published forecast could not be verified.', 'MODEL_UNAVAILABLE')
+    throw new MlApiError('The market API forecast could not be verified.', 'MODEL_UNAVAILABLE')
   }
-  // Trust the indexed columns over the embedded copy: they are what the
-  // pipeline wrote and what the view ordered by.
-  return {
-    ...document,
-    articles: document.articles ?? [],
-    generated_at: row.generated_at ?? document.generated_at,
-    run_kind: row.run_kind ?? document.run_kind,
-    signal_of_record: (row.run_kind ?? document.run_kind) === 'post_close',
-    model_validated: row.model_validated ?? document.model_validated,
-  }
+  return { ...document, articles: document.articles ?? [] }
 }
 
 function toError(error: unknown): MlApiError {

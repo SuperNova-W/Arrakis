@@ -43,10 +43,10 @@ INSERT INTO news_article_entities(article_id,entity_type,entity_id) SELECT artic
 INSERT INTO news_article_entities(article_id,entity_type,entity_id) VALUES
 ('eligible','company','MSFT'),('eligible','company','NVDA');
 SQL
-SUPABASE_DB_URL="postgresql://postgres:test-only@127.0.0.1:${pg_port}/postgres" \
+DATABASE_URL="postgresql://postgres:test-only@127.0.0.1:${pg_port}/postgres" \
 ARRAKIS_ETF_UNIVERSE="$backend_root/config/etf_universe.json" \
 ARRAKIS_SECTOR_HOLDINGS_HISTORY="$task_tmp/sector_holdings.csv" \
-ARRAKIS_XLK_NEWS_MODEL_ENABLED=false ARRAKIS_XLK_NEWS_MODEL_VALIDATED=false ARRAKIS_MARKET_MODEL_DIR='' ARRAKIS_FEATURE_SCHEMA_HASH=test-schema \
+ARRAKIS_NEWS_MODEL_ENABLED=false ARRAKIS_NEWS_MODEL_VALIDATED=false ARRAKIS_MARKET_MODEL_DIR='' ARRAKIS_FEATURE_SCHEMA_HASH=test-schema \
 KAFKA_BOOTSTRAP_SERVERS=127.0.0.1:1 MARKET_API_PORT="$api_port" \
 "$api_binary" > "$task_tmp/api.log" 2>&1 &
 api_pid=$!
@@ -104,7 +104,7 @@ VALUES ('stream-fixture','XLK','2026-09-08','post_close','2026-09-08T20:00:00Z',
         'articles','[]'::jsonb,'research_only_disclaimer',
         'Research signals only. Not investment advice. No trades are executed by this platform.'));
 SQL
-    SUPABASE_DB_URL="postgresql://postgres:test-only@127.0.0.1:${pg_port}/postgres" \
+    DATABASE_URL="postgresql://postgres:test-only@127.0.0.1:${pg_port}/postgres" \
     ARRAKIS_ETF_UNIVERSE="$backend_root/config/etf_universe.json" \
     ARRAKIS_NEWS_MODEL_DIR="$backend_root/deploy/news_models" \
     ARRAKIS_NEWS_MODEL_ENABLED=true \
@@ -123,20 +123,18 @@ SQL
     done
     curl -fsS "http://127.0.0.1:${api_port}/health" |
         jq -e '.status == "ok" and .news_model_count == 11' >/dev/null
-    ARRAKIS_SIGNAL_DATE=2026-09-08 ARRAKIS_SIGNAL_OUT_DIR="$task_tmp/output" \
-    ARRAKIS_MARKET_API_URL="http://127.0.0.1:${api_port}" ARRAKIS_NEWS_MODEL_VALIDATED=false \
-        bash "$backend_root/scripts/export_daily_signal.sh"
+    curl -fsS "$url/insights?date=2026-09-08" > "$task_tmp/insights.json"
     jq -e --argjson expected "$(jq '.expected_probability' "$fixture")" '
         .prediction_status == "experimental" and .model_validated == false and
         .prediction.model_id == "XLK-finbert-xgboost-v1" and
         .prediction_source == "persisted_kafka_signal" and .prediction.direction == "Neutral" and
         ((.prediction.probability_positive_return - $expected) | fabs < 0.000001)
-    ' "$task_tmp/output/latest.json" >/dev/null
+    ' "$task_tmp/insights.json" >/dev/null
     curl -fsS "$url/insights?date=2026-09-09&latest=true" |
         jq -e '.symbol == "XLK" and .date == "2026-09-08" and
             .prediction_status == "experimental" and .prediction.model_id == "XLK-finbert-xgboost-v1" and
             .prediction_source == "persisted_kafka_signal"' >/dev/null
-    echo 'PASS: selected model matches held-out probability through database, C++ API and export'
+    echo 'PASS: selected model matches held-out probability through database and C++ API'
 fi
 # Break only our disposable schema: database errors must be HTTP failures, not empty arrays.
 docker exec "$container_id" psql -U postgres -v ON_ERROR_STOP=1 -qc 'DROP TABLE news_nlp_features'

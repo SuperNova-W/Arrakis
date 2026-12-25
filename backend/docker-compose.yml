@@ -36,7 +36,7 @@ services:
     command:
       - |-
         set -eu
-        for topic in market.raw.trades market.bars.1m market.bars.5m market.late.trades market.features market.feature.errors model.predictions news.raw.articles news.enriched.features news.daily.features research.signals dead-letter.events; do
+        for topic in market.raw.trades market.bars.1m market.bars.5m market.late.trades market.features market.feature.errors news.raw.articles news.enriched.features news.daily.features research.signals dead-letter.events; do
           kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic "$$topic" --partitions 6 --replication-factor 1
         done
         # Keep the canonical raw trade log replayable for at least 72 hours,
@@ -303,8 +303,6 @@ services:
         # browser-client credential separate from the backend Finnhub secret.
         VITE_FINNHUB_API_KEY: ${VITE_FINNHUB_API_KEY:-}
         VITE_TWELVE_DATA_API_KEY: ${VITE_TWELVE_DATA_API_KEY:-}
-        VITE_SUPABASE_URL: ${SUPABASE_URL:-}
-        VITE_SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:-}
     ports:
       - "${MARKET_UI_HOST_PORT:-3000}:80"
     depends_on:

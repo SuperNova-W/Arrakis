@@ -14,12 +14,10 @@ project(
 include(CTest)
 
 option(ARRAKIS_BUILD_XGBOOST_TRAINER "Build the XGBoost baseline trainer" ON)
-option(ARRAKIS_BUILD_TCN_TRAINER "Build the Apple MLX C++ TCN trainer" OFF)
 option(ARRAKIS_BUILD_MARKET_STREAM "Build the Finnhub market-data WebSocket client" ON)
 option(ARRAKIS_BUILD_STREAM_BENCHMARKS "Build opt-in Arrakis v2 benchmarks from ../bench" OFF)
 option(ARRAKIS_BUILD_MARKET_API "Build the market REST/WebSocket API and XGBoost inference runtime" ON)
-option(ARRAKIS_BUILD_ML_RUNTIME "Build deferred feature and prediction services" ON)
-option(ARRAKIS_BUILD_PREDICTION_SERVICE "Build the legacy single-symbol prediction service" ON)
+option(ARRAKIS_BUILD_ML_RUNTIME "Build the feature engine" ON)
 option(ARRAKIS_BUILD_NEWS_PREDICTION_SERVICE "Build the FinBERT plus XGBoost Kafka signal service" ON)
 set(ARRAKIS_SANITIZER "none" CACHE STRING "C++ sanitizer: none, address-undefined, or thread")
 set_property(CACHE ARRAKIS_SANITIZER PROPERTY STRINGS none address-undefined thread)
@@ -67,8 +65,7 @@ if(BUILD_TESTING)
     find_package(GTest REQUIRED)
 endif()
 
-# news_nlp is added first because it defines arrakis_xlk_membership, the shared
-# point-in-time XLK constituent resolver that the ml_model FNSPID importer links.
+# news_nlp defines the point-in-time constituent resolvers used by later targets.
 add_subdirectory(services/news_nlp)
 add_subdirectory(services/ml_model)
 
@@ -93,7 +90,6 @@ if(ARRAKIS_BUILD_MARKET_STREAM)
         ${CMAKE_CURRENT_SOURCE_DIR}/proto/dead_letter_event.proto
         ${CMAKE_CURRENT_SOURCE_DIR}/proto/feature_event.proto
         ${CMAKE_CURRENT_SOURCE_DIR}/proto/feature_error_event.proto
-        ${CMAKE_CURRENT_SOURCE_DIR}/proto/model_prediction.proto
         ${CMAKE_CURRENT_SOURCE_DIR}/proto/news_article.proto
         ${CMAKE_CURRENT_SOURCE_DIR}/proto/news_daily_features.proto
         ${CMAKE_CURRENT_SOURCE_DIR}/proto/research_signal.proto
@@ -185,9 +181,6 @@ if(ARRAKIS_BUILD_MARKET_STREAM)
     endif()
     if(ARRAKIS_BUILD_ML_RUNTIME)
         add_subdirectory(services/feature_engine)
-        if(ARRAKIS_BUILD_PREDICTION_SERVICE)
-            add_subdirectory(services/prediction_service)
-        endif()
     endif()
 
     add_executable(market-ingestion src/market_stream.cpp)

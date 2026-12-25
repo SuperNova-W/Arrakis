@@ -25,7 +25,7 @@ docker exec -i "$container_id" psql -U postgres -v ON_ERROR_STOP=1 -q <<'SQL'
 INSERT INTO etf_metadata(symbol,name,category) VALUES ('XLK','Technology','sector');
 SQL
 
-SUPABASE_DB_URL="postgresql://postgres:test-only@127.0.0.1:${pg_port}/postgres" "$test_binary"
+DATABASE_URL="postgresql://postgres:test-only@127.0.0.1:${pg_port}/postgres" "$test_binary"
 result=$(docker exec -i "$container_id" psql -U postgres -v ON_ERROR_STOP=1 -Atq <<'SQL'
 SELECT COUNT(*) || '|' || MAX((document->>'revision')::int)
 FROM research_signals WHERE source_event_id='fixture-event-1';

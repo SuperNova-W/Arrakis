@@ -76,9 +76,7 @@ cmake -S "$backend_root" -B "$build_dir" \
   -DARRAKIS_BUILD_MARKET_STREAM=OFF \
   -DARRAKIS_BUILD_MARKET_API=OFF \
   -DARRAKIS_BUILD_ML_RUNTIME=OFF \
-  -DARRAKIS_BUILD_PREDICTION_SERVICE=OFF \
-  -DARRAKIS_BUILD_NEWS_PREDICTION_SERVICE=OFF \
-  -DARRAKIS_BUILD_TCN_TRAINER=OFF > "$output_dir/cmake-configure.log" 2>&1
+  -DARRAKIS_BUILD_NEWS_PREDICTION_SERVICE=OFF > "$output_dir/cmake-configure.log" 2>&1
 cmake --build "$build_dir" --target \
   arrakis-train-xgboost arrakis-research-backtest \
   arrakis-verify-next-close-labels arrakis_research_backtest_tests --parallel 4 > "$output_dir/build.log" 2>&1

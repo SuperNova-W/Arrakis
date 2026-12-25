@@ -68,7 +68,7 @@ VALUES ('citation-fixture','finbert-v1','finbert-tokenizer-v1',0.5,0.3,0.2,0.3,
 SQL
 
 KAFKA_BOOTSTRAP_SERVERS="localhost:$kafka_external_port" \
-SUPABASE_DB_URL="postgresql://market_app:arrakis-news-prediction-test-only@127.0.0.1:${postgres_port}/market_data" \
+DATABASE_URL="postgresql://market_app:arrakis-news-prediction-test-only@127.0.0.1:${postgres_port}/market_data" \
 NEWS_PREDICTION_SYMBOLS=XLK \
 NEWS_PREDICTION_METRICS_PORT="$news_metrics_port" \
 ARRAKIS_NEWS_MODEL_DIR="$backend_root/deploy/news_models" \

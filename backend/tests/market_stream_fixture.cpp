@@ -262,8 +262,8 @@ void publish_single_late_trade(arrakis::streaming::KafkaProducer& producer, std:
         };
         producer.publish(kRawTopic, trade.symbol, arrakis::streaming::serialize_trade(trade));
     };
-    publish("late-replay:primary", base_time_ms + 61000ULL, 100.0);
-    publish("late-replay:advance", base_time_ms + 310000ULL, 101.0);
+    publish("late-replay:primary:" + std::to_string(base_time_ms), base_time_ms + 61000ULL, 100.0);
+    publish("late-replay:advance:" + std::to_string(base_time_ms), base_time_ms + 310000ULL, 101.0);
     publish("late-replay:event:" + std::to_string(base_time_ms), base_time_ms + 61000ULL, 99.0);
     producer.flush(std::chrono::seconds(10));
 }

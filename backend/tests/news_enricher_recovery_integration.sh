@@ -39,4 +39,4 @@ VALUES
 ('eligible','finbert-v1','finbert-tokenizer-v1',0.6,0.3,0.1,0.5,'[1,2,3,4,5,6,7,8,9]'::jsonb,'xlk-news-features-v1');
 SQL
 
-SUPABASE_DB_URL="postgresql://postgres:test-only@127.0.0.1:${pg_port}/postgres" "$test_binary"
+DATABASE_URL="postgresql://postgres:test-only@127.0.0.1:${pg_port}/postgres" "$test_binary"

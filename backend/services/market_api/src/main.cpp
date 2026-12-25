@@ -143,11 +143,6 @@ public:
                 entry.threshold = entry.model->threshold();
                 entry.promotion_eligible = entry.model->promotion_eligible();
                 if (entry.model_id.empty()) entry.model_id = etf.symbol + "-finbert-xgboost-v1";
-                if (etf.symbol == "XLK" && std::getenv("ARRAKIS_XLK_NEWS_MODEL_PATH") != nullptr) {
-                    // Preserve the published identifier for legacy single-XLK
-                    // fixtures; the multi-sector registry uses manifest IDs.
-                    entry.model_id = "xlk-finbert-xgboost-rebuilt-v2-hpo";
-                }
                 entries_.emplace(etf.symbol, std::move(entry));
             } catch (const std::exception& error) {
                 std::cerr << "{\"service\":\"market-api\",\"event\":\"news_model_unavailable\",\"symbol\":\""
@@ -1127,20 +1122,11 @@ int main() {
               }
             }
         });
-        const bool model_validation_required = !env_true("ARRAKIS_NEWS_MODEL_VALIDATED") && !env_true("ARRAKIS_NEWS_MODEL_ENABLED") &&
-                                               !env_true("ARRAKIS_XLK_NEWS_MODEL_VALIDATED") && !env_true("ARRAKIS_XLK_NEWS_MODEL_ENABLED");
+        const bool model_validation_required = !env_true("ARRAKIS_NEWS_MODEL_VALIDATED") && !env_true("ARRAKIS_NEWS_MODEL_ENABLED");
         // Opt-in, and separate from the news flag: the market-only baselines
         // are their own model family with their own promotion gate.
         const bool market_model_enabled = env_true("ARRAKIS_MARKET_MODEL_ENABLED");
-        std::filesystem::path news_model_dir = env("ARRAKIS_NEWS_MODEL_DIR", "deploy/news_models");
-        // Keep the original single-XLK environment usable for local regression
-        // fixtures while the default path discovers every configured sector.
-        if (std::getenv("ARRAKIS_NEWS_MODEL_DIR") == nullptr) {
-            if (const auto* legacy_path = std::getenv("ARRAKIS_XLK_NEWS_MODEL_PATH");
-                legacy_path != nullptr && *legacy_path != '\0') {
-                news_model_dir = std::filesystem::path{legacy_path}.parent_path();
-            }
-        }
+        const std::filesystem::path news_model_dir = env("ARRAKIS_NEWS_MODEL_DIR", "deploy/news_models");
         const auto finbert_model_path = env("ARRAKIS_FINBERT_ONNX_PATH");
         const auto finbert_vocab_path = env("ARRAKIS_FINBERT_VOCAB_PATH");
         const auto finbert_version = env("ARRAKIS_FINBERT_VERSION", "finbert-v1");
