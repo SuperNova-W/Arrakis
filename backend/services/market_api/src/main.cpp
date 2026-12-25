@@ -1062,6 +1062,7 @@ int main() {
                         commit_ready_offsets();
                         continue;
                     }
+                    if (commit_frontier.already_committed(*record)) continue;
                     commit_frontier.observe(*record);
 
                     arrakis::market::NormalizedTrade trade;

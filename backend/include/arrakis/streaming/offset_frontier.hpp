@@ -30,13 +30,23 @@ public:
         }
     }
 
+    // After a group rejoin the broker resumes from the position read at assignment.
+    // Work released between that read and the first fetch can commit a later
+    // position, so finished records arrive again. True only for offsets this
+    // process delivered and then committed; callers must skip those records.
+    [[nodiscard]] bool already_committed(const KafkaRecord& record) const {
+        const auto state = partitions_.find(record.partition);
+        return state != partitions_.end() && record.offset >= state->second.first_delivered_offset &&
+               record.offset < state->second.committed_next_offset;
+    }
+
     void observe(const KafkaRecord& record) {
         if (record.partition < 0) {
             throw std::invalid_argument("invalid Kafka record offset");
         }
         static_cast<void>(checked_next_offset(record.offset));
         auto [it, inserted] = partitions_.try_emplace(
-            record.partition, PartitionState{record.offset, record.offset});
+            record.partition, PartitionState{record.offset, record.offset, record.offset});
         if (!inserted) {
             if (record.offset < it->second.committed_next_offset) {
                 throw std::invalid_argument("Kafka replay moved behind the committed position");
@@ -107,6 +117,7 @@ private:
     struct PartitionState {
         std::int64_t latest_delivered_offset{};
         std::int64_t committed_next_offset{};
+        std::int64_t first_delivered_offset{};
     };
 
     std::map<std::int32_t, PartitionState> partitions_;

@@ -2375,6 +2375,10 @@ int main() {
                 continue;
             }
             arrakis::runtime::ScopedMetricsTimer processing_timer(metrics, "bar_aggregator_processing_seconds");
+            if (commit_frontier.already_committed(*record)) {
+                metrics.increment("kafka_committed_replays_skipped_total");
+                continue;
+            }
             commit_frontier.observe(*record);
 
             arrakis::market::NormalizedTrade trade;

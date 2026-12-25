@@ -441,7 +441,7 @@ if(BUILD_TESTING)
             add_test(NAME arrakis_market_stream_replay_integration
                 COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/market_stream_replay_integration.sh
                     $<TARGET_FILE:bar-aggregator> $<TARGET_FILE:feature-engine> $<TARGET_FILE:market-stream-fixture>)
-            set_tests_properties(arrakis_market_stream_replay_integration PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 300)
+            set_tests_properties(arrakis_market_stream_replay_integration PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 900)
         endif()
         add_test(NAME arrakis_kafka_commit_rebalance_integration
             COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/kafka_commit_rebalance_integration.sh

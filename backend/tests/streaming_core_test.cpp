@@ -824,6 +824,26 @@ TEST(OffsetCommitFrontierTest, RejectsReplayBehindCommittedPosition) {
     EXPECT_THROW(frontier.observe({"market.raw.trades", "XLK", {}, 0, 9}), std::invalid_argument);
 }
 
+TEST(OffsetCommitFrontierTest, IdentifiesOnlyItsOwnCommittedReplays) {
+    arrakis::streaming::OffsetCommitFrontier frontier;
+    const auto record = [](std::int32_t partition, std::int64_t offset) {
+        return arrakis::streaming::KafkaRecord{"market.bars.5m", "XLK", {}, partition, offset};
+    };
+    EXPECT_FALSE(frontier.already_committed(record(0, 10)));
+    frontier.observe(record(0, 10));
+    frontier.hold("bar", 0, 10);
+    frontier.observe(record(0, 11));
+    EXPECT_FALSE(frontier.already_committed(record(0, 10)));  // delivered, not durable
+
+    frontier.release("bar");
+    frontier.mark_committed({0, 12});
+    EXPECT_TRUE(frontier.already_committed(record(0, 10)));
+    EXPECT_TRUE(frontier.already_committed(record(0, 11)));
+    EXPECT_FALSE(frontier.already_committed(record(0, 12)));
+    EXPECT_FALSE(frontier.already_committed(record(0, 9)));   // never delivered here
+    EXPECT_FALSE(frontier.already_committed(record(1, 10)));
+}
+
 TEST(OffsetCommitFrontierTest, RejectsOffsetWhoseNextPositionWouldOverflow) {
     arrakis::streaming::OffsetCommitFrontier frontier;
     const arrakis::streaming::KafkaRecord last_offset{

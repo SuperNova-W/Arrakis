@@ -23,6 +23,8 @@
 
 namespace {
 volatile std::sig_atomic_t running = 1;
+// Matches the producer's delivery.timeout.ms so a short broker restart is ridden out in place.
+constexpr std::chrono::seconds kPublishTimeout{30};
 
 void stop(int) { running = 0; }
 
@@ -177,7 +179,7 @@ int main() {
             const auto error_event = arrakis::feature_engine::serialize_error(
                 record, "feature-engine", code, description, payload, missing_symbols);
             producer.publish(config.dead_letter_topic, record.key, error_event);
-            producer.flush(std::chrono::seconds(5));
+            producer.flush(kPublishTimeout);
             metrics.increment("feature_bars_rejected_total");
         };
 
@@ -244,7 +246,7 @@ int main() {
                     "alignment timeout", pending_it->second.front().payload, expired.missing_symbols);
                 const auto processed_bars = prepare_processed(pending_it->second);
                 producer.publish(config.error_topic, "", error_event);
-                producer.flush(std::chrono::seconds(5));
+                producer.flush(kPublishTimeout);
                 database.mark_feature_bars_processed(processed_bars);
                 remember_processed(processed_bars);
                 commit_frontier.release(alignment_key(timestamp));
@@ -261,6 +263,10 @@ int main() {
             }
             const auto consumed_at = arrakis::observability::stage_stamp();
             arrakis::runtime::ScopedMetricsTimer processing_timer(metrics, "feature_engine_processing_seconds");
+            if (commit_frontier.already_committed(*record)) {
+                metrics.increment("kafka_committed_replays_skipped_total");
+                continue;
+            }
             commit_frontier.observe(*record);
 
             arrakis::bar_aggregator::MarketBar bar;
@@ -391,7 +397,7 @@ int main() {
                         metrics.increment("feature_events_generated_total");
                     }
                     if (!features.empty()) {
-                        producer.flush(std::chrono::seconds(5));
+                        producer.flush(kPublishTimeout);
                         for (const auto& feature_id : generated_feature_ids)
                             stage_trace.mark(feature_id, "incremental_feature_publish_complete");
                     }
