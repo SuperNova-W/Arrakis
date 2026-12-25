@@ -1,17 +1,34 @@
+.DS_Store
 node_modules/
 dist/
 *.tsbuildinfo
+.venv/
 
-# Private market captures and local high-volume diagnostic artifacts.
+# Builds
+build/
+/bench/**/build*/
+/beam_oracle/target/
+
+# Large or licensed local data and model outputs. Never commit these.
 /captures/
 /data/captures/
-/bench/build*/
-/bench/results/**/samples.json
-/bench/results/**/perf.data*
-/bench/results/**/perf-script.txt
-/bench/results/**/stacks.folded
+/backend/artifacts/
+/backend/data/features_v3*/
+/backend/data/fnspid/cache/
+/backend/data/fnspid/sector_training_full/
+/backend/data/fnspid/sector_training/xlk_fresh_smoke_*
+/backend/data/market_extended/
 
-# Downloaded, checksum-pinned TLA+ model checker binary.
+# Raw run outputs; summaries live in docs/ and experiments/*.md
+/bench/results/
+/experiments/results/
+/experiments/feature-screening-*/
+/experiments/target-study-*/
+/handoff/checkpoints/
+
+# TLA+ model checker binary, states and traces
 /formal/tools/tla2tools.jar
+/formal/results/
 /formal/states/
-/formal/*_TTrace_*.tla
+/formal/*_TTrace_*
+/states/

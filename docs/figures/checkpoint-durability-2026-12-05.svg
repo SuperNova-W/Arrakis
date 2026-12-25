@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="592" viewBox="0 0 1180 592">
+<rect width="100%" height="100%" fill="white"/>
+<text x="36" y="42" font-family="Arial,sans-serif" font-size="24" font-weight="700">Hybrid checkpoint durability comparison</text>
+<text x="36" y="67" font-family="Arial,sans-serif" font-size="13" fill="#475569">Highest sustainable open-loop offer; sustained requires ≥99% drained, steady p99 growth ≤10%, and no persistent multi-second lag.</text>
+<line x1="300" y1="100" x2="300" y2="546" stroke="#e2e8f0"/>
+<text x="300" y="92" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#64748b">0 trades/s</text>
+<line x1="393.333" y1="100" x2="393.333" y2="546" stroke="#e2e8f0"/>
+<text x="393.333" y="92" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#64748b">300 trades/s</text>
+<line x1="486.667" y1="100" x2="486.667" y2="546" stroke="#e2e8f0"/>
+<text x="486.667" y="92" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#64748b">600 trades/s</text>
+<line x1="580" y1="100" x2="580" y2="546" stroke="#e2e8f0"/>
+<text x="580" y="92" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#64748b">900 trades/s</text>
+<line x1="673.333" y1="100" x2="673.333" y2="546" stroke="#e2e8f0"/>
+<text x="673.333" y="92" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#64748b">1200 trades/s</text>
+<line x1="766.667" y1="100" x2="766.667" y2="546" stroke="#e2e8f0"/>
+<text x="766.667" y="92" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#64748b">1500 trades/s</text>
+<line x1="860" y1="100" x2="860" y2="546" stroke="#e2e8f0"/>
+<text x="860" y="92" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#64748b">1800 trades/s</text>
+<text x="288" y="132" text-anchor="end" font-family="Arial,sans-serif" font-size="13" fill="#0f172a">per_record · sync_commit=on</text>
+<rect x="300" y="117" width="0" height="22" rx="4" fill="#2563eb"><title>per_record · sync_commit=on; highest sustainable offer=0 trades/s; PG checkpoint p50= ms, p99= ms, p99.9= ms; Kafka transaction plus transactional offset p50= ms, p99= ms, p99.9= ms</title></rect>
+<text x="308" y="133" font-family="Arial,sans-serif" font-size="12" fill="#334155">no sustainable step</text>
+<text x="288" y="187" text-anchor="end" font-family="Arial,sans-serif" font-size="13" fill="#0f172a">batch N=8 · sync_commit=on</text>
+<rect x="300" y="172" width="56" height="22" rx="4" fill="#2563eb"><title>batch N=8 · sync_commit=on; highest sustainable offer=180 trades/s; PG checkpoint p50=3.536875 ms, p99=14.298375 ms, p99.9=23.775333 ms; Kafka transaction plus transactional offset p50=1.782792 ms, p99=4.253542 ms, p99.9=7.551709 ms</title></rect>
+<text x="364" y="188" font-family="Arial,sans-serif" font-size="12" fill="#334155">180 trades/s</text>
+<text x="288" y="242" text-anchor="end" font-family="Arial,sans-serif" font-size="13" fill="#0f172a">batch N=32 · sync_commit=on</text>
+<rect x="300" y="227" width="0" height="22" rx="4" fill="#2563eb"><title>batch N=32 · sync_commit=on; highest sustainable offer=0 trades/s; PG checkpoint p50= ms, p99= ms, p99.9= ms; Kafka transaction plus transactional offset p50= ms, p99= ms, p99.9= ms</title></rect>
+<text x="308" y="243" font-family="Arial,sans-serif" font-size="12" fill="#334155">no sustainable step</text>
+<text x="288" y="297" text-anchor="end" font-family="Arial,sans-serif" font-size="13" fill="#0f172a">batch N=128 · sync_commit=on</text>
+<rect x="300" y="282" width="0" height="22" rx="4" fill="#2563eb"><title>batch N=128 · sync_commit=on; highest sustainable offer=0 trades/s; PG checkpoint p50= ms, p99= ms, p99.9= ms; Kafka transaction plus transactional offset p50= ms, p99= ms, p99.9= ms</title></rect>
+<text x="308" y="298" font-family="Arial,sans-serif" font-size="12" fill="#334155">no sustainable step</text>
+<text x="288" y="352" text-anchor="end" font-family="Arial,sans-serif" font-size="13" fill="#0f172a">per_record · sync_commit=local</text>
+<rect x="300" y="337" width="0" height="22" rx="4" fill="#0f9f73"><title>per_record · sync_commit=local; highest sustainable offer=0 trades/s; PG checkpoint p50= ms, p99= ms, p99.9= ms; Kafka transaction plus transactional offset p50= ms, p99= ms, p99.9= ms</title></rect>
+<text x="308" y="353" font-family="Arial,sans-serif" font-size="12" fill="#334155">no sustainable step</text>
+<text x="288" y="407" text-anchor="end" font-family="Arial,sans-serif" font-size="13" fill="#0f172a">batch N=8 · sync_commit=local</text>
+<rect x="300" y="392" width="56" height="22" rx="4" fill="#0f9f73"><title>batch N=8 · sync_commit=local; highest sustainable offer=180 trades/s; PG checkpoint p50=3.592833 ms, p99=13.777792 ms, p99.9=22.747792 ms; Kafka transaction plus transactional offset p50=1.772625 ms, p99=3.901417 ms, p99.9=6.679333 ms</title></rect>
+<text x="364" y="408" font-family="Arial,sans-serif" font-size="12" fill="#334155">180 trades/s</text>
+<text x="288" y="462" text-anchor="end" font-family="Arial,sans-serif" font-size="13" fill="#0f172a">batch N=32 · sync_commit=local</text>
+<rect x="300" y="447" width="56" height="22" rx="4" fill="#0f9f73"><title>batch N=32 · sync_commit=local; highest sustainable offer=180 trades/s; PG checkpoint p50=3.591500 ms, p99=14.654542 ms, p99.9=21.658375 ms; Kafka transaction plus transactional offset p50=1.776458 ms, p99=4.844209 ms, p99.9=8.314833 ms · selected per D014</title></rect>
+<text x="364" y="463" font-family="Arial,sans-serif" font-size="12" fill="#334155">180 trades/s · selected per D014</text>
+<text x="288" y="517" text-anchor="end" font-family="Arial,sans-serif" font-size="13" fill="#0f172a">batch N=128 · sync_commit=local</text>
+<rect x="300" y="502" width="0" height="22" rx="4" fill="#0f9f73"><title>batch N=128 · sync_commit=local; highest sustainable offer=0 trades/s; PG checkpoint p50= ms, p99= ms, p99.9= ms; Kafka transaction plus transactional offset p50= ms, p99= ms, p99.9= ms</title></rect>
+<text x="308" y="518" font-family="Arial,sans-serif" font-size="12" fill="#334155">no sustainable step</text>
+<text x="580" y="587" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#64748b">Offered trade events per second (tested steps: 180, 360, 720, 1440, 1800)</text>
+</svg>

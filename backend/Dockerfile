@@ -48,7 +48,9 @@ RUN cmake -S . -B build/container -G Ninja \
     -DARRAKIS_BUILD_PREDICTION_SERVICE=OFF \
     -DBUILD_TESTING=OFF \
     -DPostgreSQL_ROOT=/usr \
-    && cmake --build build/container --parallel "${ARRAKIS_BUILD_JOBS}"
+    && cmake --build build/container --parallel "${ARRAKIS_BUILD_JOBS}" --target \
+        market-ingestion news-ingestion news-enricher news-prediction-service \
+        bar-aggregator feature-engine market-api daily-bar-loader fetch-historical-data
 
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS runtime
 ARG LIBRDKAFKA_VERSION=2.0.2-1
@@ -72,6 +74,7 @@ COPY --from=builder /src/build/container/bar-aggregator /opt/arrakis/bar-aggrega
 COPY --from=builder /src/build/container/feature-engine /opt/arrakis/feature-engine
 COPY --from=builder /src/build/container/market-api /opt/arrakis/market-api
 COPY --from=builder /src/build/container/daily-bar-loader /opt/arrakis/daily-bar-loader
+COPY --from=builder /src/build/container/fetch-historical-data /opt/arrakis/fetch-historical-data
 COPY config /opt/arrakis/config
 COPY data/metadata/sector_holdings_history.csv /opt/arrakis/data/metadata/sector_holdings_history.csv
 COPY deploy/market_models /opt/arrakis/deploy/market_models

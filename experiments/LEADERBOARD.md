@@ -5,6 +5,11 @@ prior looks; see [HOLDOUT_LEDGER.md](HOLDOUT_LEDGER.md). New candidate selection
 development windows through 2022. Metrics are copied from the dated evidence notes and are not
 recomputed here.
 
+The [feature warmup audit](../docs/operations/evidence/2026-12-24-prediction-research.md)
+found next-bar leakage in v3.2 warmup rows. The historical v3.2 entries below
+retain their original values. The matched fixed-warmup H001 rerun scored 0.4844
+pooled development AUC versus 0.4864 for the fold-local base rate.
+
 | Candidate | Schema / target | Selection protocol | Selection metrics | 2023 holdout | Cost-aware result | Artifacts / reproduction | Status |
 |---|---|---|---|---|---|---|---|
 | Per-sector news XGBoost, capped inputs | 36 features; `target_next_close_up` | Train 2019–2020, validate 2021–2022, test 2023; one model per sector | Per-sector test AUC 0.43–0.55; accuracy near the base rate; early stopping selected 1–8 trees. No selection-period pooled CI is available in the supplied evidence. | Already exposed, H005; exact model results in the cap audit. | No evidence of a positive net strategy edge. | `backend/deploy/news_models/*.manifest.json`; `backend/scripts/run_xlk_news_training.sh` | Experimental; do not promote. |

@@ -376,8 +376,9 @@ jobs:
         # One-shot ingestion exits nonzero on an incomplete provider poll.
         env:
           NEWS_POLL_LOOKBACK_DAYS: '3'
+          NEWS_POLL_MAX_CONSTITUENTS: '20'
           NEWS_TRADING_DATE: ${{ steps.window.outputs.date }}
-          XLK_HOLDINGS_HISTORY: ${{ github.workspace }}/backend/data/metadata/xlk_holdings_history.csv
+          ARRAKIS_SECTOR_HOLDINGS_HISTORY: ${{ github.workspace }}/backend/data/metadata/sector_holdings_history.csv
         run: |
           set -euo pipefail
           for symbol in XLB XLC XLE XLF XLI XLK XLP XLRE XLU XLV XLY; do

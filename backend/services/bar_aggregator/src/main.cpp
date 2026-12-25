@@ -1516,7 +1516,7 @@ int run_hybrid_aggregation(const arrakis::runtime::BarConfig& config, const std:
             poll_timeout = std::min(poll_timeout, remaining);
           }
         }
-        const auto record = consumer.poll(poll_timeout);
+        const auto polled = consumer.poll(poll_timeout);
         assignment_snapshot = capture_assignment_snapshot();
         service_concurrent_work();
         fail_closed_if_requested();
@@ -1524,7 +1524,7 @@ int run_hybrid_aggregation(const arrakis::runtime::BarConfig& config, const std:
         fail_closed_if_requested();
         metrics.set("kafka_consumer_assigned_partitions",
                     static_cast<std::int64_t>(assignment_snapshot.assigned_partitions.size()));
-        if (!record) {
+        if (!polled) {
             if (worker_config.worker_count == 1U && checkpoint_batch_config.mode ==
                        arrakis::bar_aggregator::HybridCheckpointMode::batch) {
                 const auto now = std::chrono::steady_clock::now();
@@ -1568,13 +1568,13 @@ int run_hybrid_aggregation(const arrakis::runtime::BarConfig& config, const std:
             }
             continue;
         }
-        const auto consumed_at = arrakis::observability::stage_stamp();
+        const auto polled_at = arrakis::observability::stage_stamp();
         drain_assignment_epoch(assignment_snapshot.assignment_epoch);
-        auto& state = initialize_partition(record->partition, assignment_snapshot);
-        const auto record_partition = record->partition;
-        auto process_record = [&, record_value = std::move(*record),
-                               assignment_snapshot, state_pointer = &state,
-                               consumed_at_copy = consumed_at]() mutable {
+        auto& partition_state = initialize_partition(polled->partition, assignment_snapshot);
+        const auto record_partition = polled->partition;
+        auto process_record = [&, record_value = std::move(*polled),
+                               assignment_snapshot, state_pointer = &partition_state,
+                               consumed_at_copy = polled_at]() mutable {
         arrakis::runtime::ScopedMetricsTimer processing_timer(
             metrics, "bar_aggregator_processing_seconds");
         const auto consumed_at = consumed_at_copy;
@@ -2101,7 +2101,7 @@ int run_hybrid_aggregation(const arrakis::runtime::BarConfig& config, const std:
           const auto commands = process_record();
           execute_commands(commands, assignment_snapshot);
         } else {
-          dispatch_concurrent_work(record_partition, &state,
+          dispatch_concurrent_work(record_partition, &partition_state,
                                    assignment_snapshot,
                                    std::move(process_record));
         }

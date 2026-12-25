@@ -18,7 +18,9 @@ double mean(const std::vector<double>& x, std::size_t a, std::size_t b) {
     double s=0; for(std::size_t j=a;j<=b;++j) s+=x[j]; return s/static_cast<double>(b-a+1);
 }
 double sd(const std::vector<double>& x, std::size_t a, std::size_t b) {
-    if (b<=a) return kNan; const double m=mean(x,a,b); double s=0;
+    if (b <= a) return kNan;
+    const double m = mean(x, a, b);
+    double s = 0;
     for(std::size_t j=a;j<=b;++j) s+=(x[j]-m)*(x[j]-m);
     return std::sqrt(s/static_cast<double>(b-a));
 }
@@ -76,9 +78,19 @@ std::vector<NamedValue> calculate(const std::vector<Bar>& b,std::size_t i,const 
     auto window_start=[&](int h){return i>=static_cast<std::size_t>(h)?i-static_cast<std::size_t>(h):i+1;};
     for(int h:kHorizons) add(o,"return_"+std::to_string(h),i>=static_cast<std::size_t>(h)?b[i].close/b[i-static_cast<std::size_t>(h)].close-1.0:kNan,"price_momentum");
     auto ma=[&](std::size_t n){return i+1>=n?mean(closes,i+1-n,i):kNan;};
-    const double m20=ma(20),m50=ma(50),m200=ma(200); const std::size_t hi0=window_start(252);
-    double high=b[hi0].high,low=b[hi0].low,peak=b[hi0].close;
-    for(std::size_t j=hi0;j<=i;++j){high=std::max(high,b[j].high);low=std::min(low,b[j].low);peak=std::max(peak,b[j].close);}
+    const double m20=ma(20),m50=ma(50),m200=ma(200);
+    double high = kNan, low = kNan, peak = kNan;
+    if (i >= 252) {
+        const auto first = i - 252;
+        high = b[first].high;
+        low = b[first].low;
+        peak = b[first].close;
+        for (auto j = first + 1; j <= i; ++j) {
+            high = std::max(high, b[j].high);
+            low = std::min(low, b[j].low);
+            peak = std::max(peak, b[j].close);
+        }
+    }
     add(o,"reversal_1d",-r[i],"price_momentum"); add(o,"momentum_accel_5_21",(i>=21?b[i].close/b[i-5].close-1.0:kNan)-(i>=42?b[i-5].close/b[i-26].close-1.0:kNan),"price_momentum");
     add(o,"dist_ma20",safe_div(b[i].close,m20)-1,"price_momentum");add(o,"dist_ma50",safe_div(b[i].close,m50)-1,"price_momentum");add(o,"dist_ma200",safe_div(b[i].close,m200)-1,"price_momentum");add(o,"ma20_ma50_spread",safe_div(m20,m50)-1,"price_momentum");add(o,"ma50_ma200_spread",safe_div(m50,m200)-1,"price_momentum");
     add(o,"dist_52w_high",safe_div(b[i].close,high)-1,"price_momentum");add(o,"dist_52w_low",safe_div(b[i].close,low)-1,"price_momentum");add(o,"drawdown_252",safe_div(b[i].close,peak)-1,"price_momentum");
@@ -89,13 +101,16 @@ std::vector<NamedValue> calculate(const std::vector<Bar>& b,std::size_t i,const 
     const double vs=sd(lr,window_start(21)+((window_start(21)==0)?1:0),i); add(o,"vol_of_vol_21",vs,"volatility");add(o,"vol_ratio_5_63",safe_div(sd(lr,window_start(5)+1,i),sd(lr,window_start(63)+1,i)),"volatility");
     double tr=0,down=0;const auto a14=window_start(14);for(std::size_t j=a14;j<=i;++j){double prev=j?b[j-1].close:b[j].close;tr+=std::max({b[j].high-b[j].low,std::abs(b[j].high-prev),std::abs(b[j].low-prev)});if(j&&r[j]<0)down+=r[j]*r[j];}add(o,"atr_14",tr/static_cast<double>(i-a14+1),"volatility");add(o,"downside_semivar_21",down/21.0,"volatility");
     double skew=kNan,kurt=kNan;if(v21.size()>2){double m=0;for(double x:v21)m+=x;m/=static_cast<double>(v21.size());double s2=0,s3=0,s4=0;for(double x:v21){double d=x-m;s2+=d*d;s3+=d*d*d;s4+=d*d*d*d;}const double n=static_cast<double>(v21.size());s2/=n;s3/=n;s4/=n;skew=s2>0?s3/std::pow(s2,1.5):kNan;kurt=s2>0?s4/(s2*s2)-3:kNan;}add(o,"skew_21",skew,"volatility");add(o,"kurtosis_21",kurt,"volatility");
-    std::vector<double> vols,amih;for(std::size_t j=window_start(21);j<=i;++j){vols.push_back(b[j].volume);if(j)amih.push_back(std::abs(r[j])/std::max(1.0,b[j].close*b[j].volume));}double vm=0,vsq=0;for(double x:vols){vm+=x;vsq+=x*x;}vm/=std::max(1.0,static_cast<double>(vols.size()));vsq=std::sqrt(std::max(0.0,vsq/std::max(1.0,static_cast<double>(vols.size()))-vm*vm));add(o,"volume_z_21",safe_div(b[i].volume-vm,vsq),"volume_liquidity");add(o,"relative_volume_21",safe_div(b[i].volume,vm),"volume_liquidity");add(o,"dollar_volume",b[i].close*b[i].volume,"volume_liquidity");add(o,"amihud_21",amih.empty()?kNan:mean(amih,0,amih.size()-1),"volume_liquidity");add(o,"obv_slope_21",obv[i]-obv[window_start(21)],"volume_liquidity");
+    std::vector<double> vols,amih;for(std::size_t j=window_start(21);j<=i;++j){vols.push_back(b[j].volume);if(j)amih.push_back(std::abs(r[j])/std::max(1.0,b[j].close*b[j].volume));}double vm=0,vsq=0;for(double x:vols){vm+=x;vsq+=x*x;}vm/=std::max(1.0,static_cast<double>(vols.size()));vsq=std::sqrt(std::max(0.0,vsq/std::max(1.0,static_cast<double>(vols.size()))-vm*vm));add(o,"volume_z_21",safe_div(b[i].volume-vm,vsq),"volume_liquidity");add(o,"relative_volume_21",safe_div(b[i].volume,vm),"volume_liquidity");add(o,"dollar_volume",b[i].close*b[i].volume,"volume_liquidity");add(o,"amihud_21",amih.empty()?kNan:mean(amih,0,amih.size()-1),"volume_liquidity");
+    add(o, "obv_slope_21", i >= 21 ? obv[i] - obv[i - 21] : kNan, "volume_liquidity");
     double pxm=0,vlm=0,pv=0,px2=0,vl2=0;std::size_t corr_n=0;for(std::size_t j=window_start(21)+1;j<=i;++j){double x=lr[j],y=std::log(std::max(1.0,b[j].volume)/std::max(1.0,b[j-1].volume));pxm+=x;vlm+=y;pv+=x*y;px2+=x*x;vl2+=y*y;++corr_n;}double corr=kNan;if(corr_n>1){double n=static_cast<double>(corr_n),cov=pv-pxm*vlm/n,varx=px2-pxm*pxm/n,vary=vl2-vlm*vlm/n;corr=safe_div(cov,std::sqrt(varx*vary));}add(o,"price_volume_corr_21",corr,"volume_liquidity");
     const double ns=news.available&&std::isfinite(news.sentiment)?news.sentiment:kNan;add(o,"sentiment_momentum_5",ns,"news");add(o,"sentiment_surprise_21",ns,"news");add(o,"sentiment_dispersion",news.available?news.sentiment_stddev:kNan,"news");add(o,"news_volume_shock_21",news.available?news.article_count:kNan,"news");for(int h:{1,3,7})add(o,"decay_sentiment_h"+std::to_string(h),ns,"news");add(o,"holdings_sentiment",news.available?news.holding_sentiment:kNan,"news");add(o,"news_novelty",news.available?news.novelty:kNan,"news");add(o,"sentiment_x_volatility",news.available?ns*sd(lr,window_start(21)+1,i):kNan,"news");add(o,"has_news",news.available?1.0:0.0,"news");for(int k=0;k<8;++k)add(o,"embedding_"+std::to_string(k),news.available?news.embedding[k]:kNan,"news_embedding");
     const int day=std::stoi(b[i].date.substr(8,2)),month=std::stoi(b[i].date.substr(5,2)),year=std::stoi(b[i].date.substr(0,4));using namespace std::chrono;const year_month_day ymd{std::chrono::year{year},std::chrono::month{static_cast<unsigned int>(month)},std::chrono::day{static_cast<unsigned int>(day)}};const auto weekday_value=weekday{sys_days{ymd}}.c_encoding();add(o,"day_of_week",static_cast<double>(weekday_value),"calendar");add(o,"month",month,"calendar");add(o,"turn_of_month",day<=3||day>=28?1:0,"calendar");add(o,"calendar_month_end_5",day>=26?1:0,"calendar");add(o,"options_expiry_week",day>=15&&day<=21?1:0,"calendar");
     for(auto sym:{"SPY","QQQ","IWM","TLT","HYG","GLD","USO"}){add(o,std::string(sym)+"_ret_1",kNan,"context_regime");add(o,std::string(sym)+"_ret_21",kNan,"context_regime");add(o,std::string(sym)+"_vol_21",kNan,"context_regime");}
     for(auto n:{"risk_on_hyg_tlt","risk_on_iwm_spy","vix_level","vix_change","yield_10y_2y","yield_10y_3m","credit_spread","dollar_change","oil_change","trend_regime","volatility_regime","risk_on_regime"})add(o,n,kNan,"context_regime");
     for(auto n:{"sector_equal_weight_ret_1","sector_momentum_rank","sector_news_rank","sector_return_dispersion","beta_spy_63","corr_spy_63","idiosyncratic_ret_1"})add(o,n,kNan,"relative_cross_sectional");
-    if(o.size()!=schema().size())throw std::logic_error("feature schema/value count mismatch");return o;
+    if (o.size() != schema().size())
+        throw std::logic_error("feature schema/value count mismatch");
+    return o;
 }
 } // namespace arrakis::model::features

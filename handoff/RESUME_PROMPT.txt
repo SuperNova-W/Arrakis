@@ -1,0 +1,17 @@
+Continue Arrakis v2 from the saved working tree in /Users/supernova/Documents/Arrakis.
+
+Read these files first:
+1. AGENTS.md
+2. handoff/ARRAKIS_V2_HANDOFF.md (newest state; older scope prose can be stale)
+3. handoff/ORIGINAL_BUILD_REQUEST.txt
+4. DECISIONS.md and the evidence linked by the handoff
+
+Use GPT Luna subagents for the heavy implementation, as previously requested. Reuse existing workers if available, otherwise create GPT-6 Luna workers with explicit context and fork_turns=none. Root should coordinate and review. Suggested ownership: backend/checkpoint core; recovery/Beam/performance experiments; operations/images/docs. If Luna is unavailable, report the actual error and ask before substituting a model.
+
+Preserve the entire dirty/untracked working tree and all ignored local datasets/models/artifacts. Do not reset, clean, stash, rewrite history, publish, spend money, connect to Finnhub, or execute trades. Live capture is OFF. Linux/scale uses shared-host Docker, not physical homelab claims. Numeric tuning/SLO/release decisions remain open. Final model path is frozen FinBERT plus XGBoost, no Logistic Regression classifier.
+
+Start with ./handoff/resume-arrakis.sh --status. Do not rerun every expensive test blindly: inspect saved evidence and current changes first. Docker was unavailable at handoff; inventory before starting it. Do not touch unrelated containers.
+
+Already verified: opt-in hybrid per-record PG/Kafka recovery with exact-backed Bloom and durable heuristic clock state; 14 seeded matrix SIGKILL trials across three commit boundaries including one active-consumer broker restart, with exact read_committed bar/late audits; ingestion ACK ambiguity replay; ARM64 full synthetic container smoke; actual Java Beam oracle; 36-fold/752-row negative XLK next-close evaluation; hash-exact C++ FinBERT bootstrap; local Pub/Sub SDK/emulator; inspected 10-page report. These are bounded evidence, NOT global exactly-once, a thousand trials, real capture, full-path 42ms/340K, profitability, managed cloud, or GitHub CI-green.
+
+Next work is detailed in the handoff: broader bounded chaos/network partitions, valid native Docker scale/tuning/production profiling, complete causal/compatible-clock latency measurement, explicit SLO decisions, optional real Dataflow bridge/source code, source-time/licensing research gaps, and final clean publication review. Keep real capture and cloud execution behind their existing gates. Reconcile stale scope docs with newest artifacts. Resume implementation/testing to completion when feasible; do not invent measurements or silently select reserved trade-offs.

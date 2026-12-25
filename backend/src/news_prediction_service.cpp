@@ -286,10 +286,14 @@ int main() {
             const double probability = model.predict(input.features);
             arrakis::observability::stage_trace().mark(
                 input.event_id, "xgboost_inference", "daily_feature_consume");
+            // Same switch as the market API: show the forecast, keep it marked experimental.
+            const char *enabled_flag = std::getenv("ARRAKIS_NEWS_MODEL_ENABLED");
+            const bool publish_experimental =
+                enabled_flag != nullptr && std::string_view{enabled_flag} == "true";
             const auto model_direction =
                 direction_for(probability, model.threshold());
             const auto direction =
-                model.promotion_eligible() ? model_direction : "Neutral";
+                (model.promotion_eligible() || publish_experimental) ? model_direction : "Neutral";
             const auto source_event_id =
                 input.event_id + ":" + model.model_id();
             const auto generated_at_ms = unix_now_ms();

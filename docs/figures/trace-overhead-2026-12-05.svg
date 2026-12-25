@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="470" viewBox="0 0 1040 470">
+<rect width="100%" height="100%" fill="white"/>
+<text x="32" y="38" font-family="Arial,sans-serif" font-size="23" font-weight="700">Stage-tracing overhead at an 1,800/s offer</text>
+<text x="32" y="62" font-family="Arial,sans-serif" font-size="13" fill="#475569">Pinned image; synthetic fixture; 999 Hz aggregator perf. Throughput is consumed events / offered-load elapsed time.</text>
+<text x="32" y="92" font-family="Arial,sans-serif" font-size="15" font-weight="700">__kernel_clock_gettime samples on rdk:main</text>
+<line x1="245" y1="97" x2="245" y2="241" stroke="#e2e8f0"/>
+<text x="245" y="87" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">0%</text>
+<line x1="353.333" y1="97" x2="353.333" y2="241" stroke="#e2e8f0"/>
+<text x="353.333" y="87" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">10%</text>
+<line x1="461.667" y1="97" x2="461.667" y2="241" stroke="#e2e8f0"/>
+<text x="461.667" y="87" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">20%</text>
+<line x1="570" y1="97" x2="570" y2="241" stroke="#e2e8f0"/>
+<text x="570" y="87" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">30%</text>
+<line x1="678.333" y1="97" x2="678.333" y2="241" stroke="#e2e8f0"/>
+<text x="678.333" y="87" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">40%</text>
+<line x1="786.667" y1="97" x2="786.667" y2="241" stroke="#e2e8f0"/>
+<text x="786.667" y="87" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">50%</text>
+<line x1="895" y1="97" x2="895" y2="241" stroke="#e2e8f0"/>
+<text x="895" y="87" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">60%</text>
+<text x="233" y="126" text-anchor="end" font-family="Arial,sans-serif" font-size="13">legacy · trace off</text>
+<rect x="245" y="108" width="10.5083" height="20" rx="3" fill="#2563eb"><title>legacy, stage trace off: rdk:main __kernel_clock_gettime 0.97% of sampled CPU entries; bar-aggregator symbol 0.47%</title></rect>
+<text x="262.508" y="124" font-family="Arial,sans-serif" font-size="12" fill="#334155">0.97% (aggregator thread 0.47%)</text>
+<text x="233" y="198" text-anchor="end" font-family="Arial,sans-serif" font-size="13">legacy · trace on</text>
+<rect x="245" y="180" width="9.31667" height="20" rx="3" fill="#f97316"><title>legacy, stage trace on: rdk:main __kernel_clock_gettime 0.86% of sampled CPU entries; bar-aggregator symbol 0.57%</title></rect>
+<text x="261.317" y="196" font-family="Arial,sans-serif" font-size="12" fill="#334155">0.86% (aggregator thread 0.57%)</text>
+<text x="233" y="270" text-anchor="end" font-family="Arial,sans-serif" font-size="13">hybrid · trace off</text>
+<rect x="245" y="252" width="515.883" height="20" rx="3" fill="#2563eb"><title>hybrid, stage trace off: rdk:main __kernel_clock_gettime 47.62% of sampled CPU entries; bar-aggregator symbol 0.18%</title></rect>
+<text x="767.883" y="268" font-family="Arial,sans-serif" font-size="12" fill="#334155">47.62% (aggregator thread 0.18%)</text>
+<text x="233" y="342" text-anchor="end" font-family="Arial,sans-serif" font-size="13">hybrid · trace on</text>
+<rect x="245" y="324" width="449.15" height="20" rx="3" fill="#f97316"><title>hybrid, stage trace on: rdk:main __kernel_clock_gettime 41.46% of sampled CPU entries; bar-aggregator symbol 0.23%</title></rect>
+<text x="701.15" y="340" font-family="Arial,sans-serif" font-size="12" fill="#334155">41.46% (aggregator thread 0.23%)</text>
+<text x="32" y="401" font-family="Arial,sans-serif" font-size="15" font-weight="700">Consumed throughput during the saturated offer</text>
+<line x1="245" y1="414" x2="245" y2="553" stroke="#e2e8f0"/>
+<text x="245" y="405" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">0 events/s</text>
+<line x1="337.857" y1="414" x2="337.857" y2="553" stroke="#e2e8f0"/>
+<text x="337.857" y="405" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">100 events/s</text>
+<line x1="430.714" y1="414" x2="430.714" y2="553" stroke="#e2e8f0"/>
+<text x="430.714" y="405" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">200 events/s</text>
+<line x1="523.571" y1="414" x2="523.571" y2="553" stroke="#e2e8f0"/>
+<text x="523.571" y="405" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">300 events/s</text>
+<line x1="616.429" y1="414" x2="616.429" y2="553" stroke="#e2e8f0"/>
+<text x="616.429" y="405" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">400 events/s</text>
+<line x1="709.286" y1="414" x2="709.286" y2="553" stroke="#e2e8f0"/>
+<text x="709.286" y="405" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">500 events/s</text>
+<line x1="802.143" y1="414" x2="802.143" y2="553" stroke="#e2e8f0"/>
+<text x="802.143" y="405" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">600 events/s</text>
+<line x1="895" y1="414" x2="895" y2="553" stroke="#e2e8f0"/>
+<text x="895" y="405" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">700 events/s</text>
+<text x="233" y="438" text-anchor="end" font-family="Arial,sans-serif" font-size="13">legacy · trace off</text>
+<rect x="245" y="420" width="619.994" height="20" rx="3" fill="#2563eb"><title>legacy, stage trace off: 667.685 consumed events/s</title></rect>
+<text x="871.994" y="436" font-family="Arial,sans-serif" font-size="12" fill="#334155">667.685 events/s</text>
+<text x="233" y="510" text-anchor="end" font-family="Arial,sans-serif" font-size="13">legacy · trace on</text>
+<rect x="245" y="492" width="398.177" height="20" rx="3" fill="#f97316"><title>legacy, stage trace on: 428.806 consumed events/s</title></rect>
+<text x="650.177" y="508" font-family="Arial,sans-serif" font-size="12" fill="#334155">428.806 events/s</text>
+<text x="233" y="582" text-anchor="end" font-family="Arial,sans-serif" font-size="13">hybrid · trace off</text>
+<rect x="245" y="564" width="235.067" height="20" rx="3" fill="#2563eb"><title>hybrid, stage trace off: 253.149 consumed events/s</title></rect>
+<text x="487.067" y="580" font-family="Arial,sans-serif" font-size="12" fill="#334155">253.149 events/s</text>
+<text x="233" y="654" text-anchor="end" font-family="Arial,sans-serif" font-size="13">hybrid · trace on</text>
+<rect x="245" y="636" width="169.68" height="20" rx="3" fill="#f97316"><title>hybrid, stage trace on: 182.732 consumed events/s</title></rect>
+<text x="421.68" y="652" font-family="Arial,sans-serif" font-size="12" fill="#334155">182.732 events/s</text>
+</svg>

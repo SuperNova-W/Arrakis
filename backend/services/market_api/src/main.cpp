@@ -700,6 +700,19 @@ boost::json::value route(
             return error_json("ML_DATABASE_UNAVAILABLE", "The ML feature database is unavailable; live market data is unaffected.");
         }
         const bool latest_on_or_before = query_value(target, "latest") == "true";
+        // Context ETFs have no news snapshot; their published document is the record.
+        if (path[4] == "insights" && (news_models == nullptr || news_models->find(symbol) == nullptr)) {
+            const auto persisted = database->research_signal(symbol, date, latest_on_or_before);
+            if (persisted) {
+                boost::system::error_code parse_error;
+                const auto document = boost::json::parse(persisted->document_json, parse_error);
+                if (parse_error || !document.is_object()) {
+                    status = 500;
+                    return error_json("PERSISTED_SIGNAL_INVALID", "The stored research document is malformed.");
+                }
+                return document.as_object();
+            }
+        }
         const auto snapshot = database->news_snapshot(symbol, date, 20, latest_on_or_before);
         if (latest_on_or_before && snapshot.coverage_status.empty()) {
             status = 404;

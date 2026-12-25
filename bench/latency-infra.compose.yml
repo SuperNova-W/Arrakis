@@ -1,0 +1,61 @@
+services:
+  kafka:
+    image: bitnamilegacy/kafka:3.8@sha256:945bed29b8a1026d1c27fe1440ba039910746a49e7b6f17708960aed4f99157b
+    environment:
+      KAFKA_CFG_NODE_ID: 1
+      KAFKA_CFG_PROCESS_ROLES: controller,broker
+      KAFKA_CFG_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CFG_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_CFG_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CFG_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CFG_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_CFG_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_CFG_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_CFG_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      ALLOW_PLAINTEXT_LISTENER: "yes"
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  kafka-init:
+    image: bitnamilegacy/kafka:3.8@sha256:945bed29b8a1026d1c27fe1440ba039910746a49e7b6f17708960aed4f99157b
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    volumes:
+      - ./latency_create_topics.sh:/scripts/latency_create_topics.sh:ro
+    entrypoint: ["/bin/bash", "/scripts/latency_create_topics.sh"]
+
+  postgres:
+    image: postgres:16-alpine@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777
+    environment:
+      POSTGRES_DB: market_data
+      POSTGRES_USER: market_app
+      POSTGRES_PASSWORD: arrakis-local-dev-only
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U market_app -d market_data"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  postgres-migrations:
+    image: postgres:16-alpine@sha256:57c72fd2a128e416c7fcc499958864df5301e940bca0a56f58fddf30ffc07777
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGPORT: 5432
+      PGDATABASE: market_data
+      PGUSER: market_app
+      PGPASSWORD: arrakis-local-dev-only
+    volumes:
+      - ../backend/migrations:/migrations:ro
+      - ./latency_migrate.sh:/scripts/latency_migrate.sh:ro
+    entrypoint: ["/bin/sh"]
+    command: ["/scripts/latency_migrate.sh"]

@@ -1,0 +1,50 @@
+services:
+  kafka:
+    ports: !reset []
+    environment:
+      KAFKA_CFG_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_CFG_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+    restart: unless-stopped
+
+  postgres:
+    ports: !reset []
+    restart: unless-stopped
+
+  market-ingestion:
+    profiles: [live-market]
+
+  news-ingestion:
+    profiles: [live-news]
+
+  news-enricher:
+    profiles: [research-batch]
+    volumes:
+      - ./data/fnspid/sector_training:/opt/arrakis/data/fnspid/sector_training:ro
+
+  news-prediction-service:
+    environment:
+      NEWS_PREDICTION_SYMBOLS: XLB,XLC,XLE,XLF,XLI,XLK,XLP,XLRE,XLU,XLV,XLY
+      ARRAKIS_NEWS_MODEL_ENABLED: "true"
+
+  market-api:
+    ports: !reset []
+    environment:
+      ARRAKIS_MARKET_MODEL_ENABLED: "true"
+
+  market-ui:
+    ports: !override
+      - "127.0.0.1:${ARRAKIS_HOMELAB_PORT:-3087}:80"
+    restart: unless-stopped
+
+  kafka-ui:
+    profiles: [observability]
+    ports: !reset []
+
+  prometheus:
+    profiles: [observability]
+    ports: !reset []
+
+  grafana:
+    profiles: [observability]
+    ports: !reset []

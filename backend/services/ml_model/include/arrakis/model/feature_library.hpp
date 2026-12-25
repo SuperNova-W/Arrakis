@@ -9,7 +9,7 @@
 
 namespace arrakis::model::features {
 
-inline constexpr std::string_view kSchemaVersion{"features-v3.2"};
+inline constexpr std::string_view kSchemaVersion{"features-v3.3"};
 
 struct Bar final {
     std::string date;

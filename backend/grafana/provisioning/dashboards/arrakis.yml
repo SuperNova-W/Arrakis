@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: Arrakis
+    orgId: 1
+    folder: Arrakis
+    type: file
+    disableDeletion: true
+    editable: false
+    options:
+      path: /var/lib/grafana/dashboards

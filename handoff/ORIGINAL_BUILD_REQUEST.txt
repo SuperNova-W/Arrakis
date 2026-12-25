@@ -1,0 +1,102 @@
+# Build prompt: Arrakis v2 — a correct, low-latency event-time streaming engine
+
+Paste everything below the line into your coding agent.
+
+---
+
+You are my engineering partner on **Arrakis v2**, a major upgrade of my existing project. I'm Yash, a UMD CS Honors + Applied Math student (Python primary, C++ secondary, Go). I'm in Google's SWE intern host-matching, and I want this to be a deep, rigorous, production-minded streaming-systems project that Google Cloud (Pub/Sub, Dataflow), Technical Infrastructure, SRE and YouTube/Ads engineers would recognize as their own problem space. **I make the trade-off decisions.** At every point marked `DECISION`, stop and give me 2-3 options with pros, cons and your recommendation, then wait for my pick. Record each pick in `DECISIONS.md` (context, options, choice, why, what would change my mind).
+
+## What exists today (read the repo first and confirm)
+- C++20 Finnhub WebSocket → Kafka ingestion (Boost.Beast) feeding a sector-ETF Buy/Sell/Hold signal engine with confidence scores.
+- Per-symbol watermarks, 5s allowed lateness, 15-minute dedup window.
+- Measured 340K+ events/sec **under synthetic load** at 42 ms p95 / 48 ms p99.
+- FinBERT + price features → XGBoost next-day direction model (reported 1.30 Sharpe).
+- Open questions interviewers already asked me, which this project must answer with data: **What happens to events later than 5s? Where do the 42 ms go? How do you know there are no duplicates or losses after a crash?**
+
+## The goal in one paragraph
+Turn Arrakis from a fast hackathon pipeline into a **streaming engine with provable correctness and measured trade-offs**. That means real captured market data replayed at scale instead of synthetic load; an explicit completeness vs latency trade-off for watermarks; exactly-once results under crashes, verified by fault injection and differential testing against Apache Beam; a stage-by-stage latency breakdown with tail-latency engineering; and SLO-based observability.
+
+## Google connections (make them explicit in the README and write-up)
+- **The Dataflow Model (VLDB 2015)** and **Streaming Systems** concepts: event time vs processing time, watermarks, allowed lateness, triggers, accumulation and retraction modes. Arrakis's watermarks are a hand-built version of this.
+- **MillWheel (VLDB 2013):** low watermarks, exactly-once via record IDs + dedup + checkpointed state ("strong productions").
+- **Photon (SIGMOD 2013):** Google's fault-tolerant, exactly-once joining of ad clicks with query logs. This is the direct link to Ads: billing-grade event correctness.
+- **Cloud Pub/Sub / Dataflow / Apache Beam:** at-least-once delivery, ordering keys, exactly-once delivery, Beam as the reference semantics.
+- **The Tail at Scale (CACM 2013):** p99/p99.9 thinking, variance sources, batching vs latency.
+- **SRE book:** freshness and correctness SLOs, error budgets, postmortems.
+
+## Non-negotiable rules
+1. **Never invent numbers.** Every number in the README, plots, write-up, resume bullets or form text must come from a script in this repo. Tell me which script and command produced it.
+2. Label every measurement by load source: "real captured data replayed at Nx," "synthetic," or "live." Never blur them.
+3. This is a portfolio/testbed system, not a trading system. No claims of live trading, production use or profitability.
+4. Respect Finnhub's terms and rate limits (check the current docs); store captures locally only and don't redistribute raw data.
+5. **No matching engine, order book or Ferrox-style lock-free headline.** Lock-free structures are allowed only if a measured bottleneck justifies them, as one component among many.
+6. Negative results are results. If a fancier mechanism doesn't pay off, say so and explain why.
+7. Engineering quality throughout: sanitizers (ASan/TSan/UBSan) in CI, unit and property tests, GitHub Actions, reproducible benchmarks (`make bench`), pinned dependencies, seeded randomness.
+
+## Phase 1 — Baseline and latency anatomy
+- Reproduce the current numbers with the existing harness. Then fix the harness: a **coordinated-omission-correct** open-loop load generator and HDR histograms.
+- Add timestamps at every stage (exchange time, WebSocket receive, parse, enqueue, Kafka produce ack, consume, watermark advance, signal emit). Produce a **stage-by-stage latency breakdown** at p50/p99/p99.9 that answers "where do the 42 ms go?"
+- Profile with `perf` and flame graphs. List the top 3 latency and throughput costs with evidence.
+
+## Phase 2 — Real data and the watermark trade-off
+- Build a **capture tool** that records the real Finnhub stream (with receive timestamps) to disk, and a **replayer** that replays it at 1x-Nx speed while preserving real disorder, duplicates and bursts. Scale throughput tests with this instead of synthetic events.
+- **Characterize real disorder:** distribution of event-time lateness per symbol, duplicate rate, burstiness, hot-symbol skew.
+- **Headline experiment:** sweep allowed lateness (e.g., 0.5s → 30s) and plot **completeness (% of events in their correct window) vs end-to-end latency**. Pick the operating point from data. `DECISION`: fixed lateness vs per-symbol adaptive (percentile of observed lateness) vs heuristic watermark.
+- **Late-data handling:** stop silently dropping data. Implement a late-data side output and/or **retractions/updates** of already-emitted signals (Dataflow accumulating and retracting modes). Measure how often signals change. `DECISION`: drop vs side-output vs retract.
+- **Dedup:** measure the memory and accuracy of the 15-minute window. Compare an exact hash set with TTL vs a Bloom/cuckoo filter (false-positive rate vs memory). `DECISION`.
+
+## Phase 3 — Exactly-once under failure
+- Define the invariant precisely: every input event affects outputs exactly once, and outputs after recovery equal outputs of a failure-free run.
+- `DECISION`: mechanism. Kafka idempotent producer + transactions (read-process-write) vs MillWheel-style record IDs + dedup + checkpointed state vs both.
+- Implement state checkpointing (own write-ahead log with an explicit fsync policy, or RocksDB). `DECISION`: fsync per record vs group commit vs periodic, with the measured latency cost of each.
+- **Fault injection harness:** `kill -9` at random points (including mid-checkpoint), broker restarts, network partitions (`tc`/toxiproxy), WebSocket reconnect storms, clock skew, duplicate floods. Run thousands of randomized trials and report any invariant violations and the bugs they exposed.
+- **Differential testing:** implement the same windowing/aggregation in **Apache Beam** (Python or Java, DirectRunner) as a reference oracle, and diff outputs on the same captured input, with and without injected faults.
+
+## Phase 4 — Performance engineering and scale
+- Threading model: I/O vs parse vs produce threads, queue choice (measure mutex queue vs SPSC/MPSC lock-free only if Phase 1 shows contention), CPU pinning, allocation (arenas/object pools), zero-copy parsing (simdjson). `DECISION` for each, backed by benchmarks.
+- **Batching vs latency:** sweep Kafka `linger.ms` / `batch.size` / compression and plot throughput vs p99. `DECISION`: operating point.
+- **Partitioning and skew:** key by symbol, measure hot-symbol skew from real data, and compare mitigation strategies (key salting with a merge step vs dedicated partitions). `DECISION`.
+- **Backpressure:** what happens when Kafka or the consumer slows down? Bounded queues, load shedding or blocking, with measured behavior. `DECISION`.
+- Scale test: multiple partitions/consumers on my 3-node homelab. Report throughput and tail latency vs node count with real replayed data.
+
+## Phase 5 — Observability, SLOs and operations
+- Prometheus metrics: event-time lag (freshness), watermark lag, late-event rate, dedup hit rate, checkpoint duration, consumer lag, p99 per stage. Grafana dashboards checked into the repo.
+- Define SLOs (e.g., freshness and correctness) with error budgets and alerts.
+- A runbook, plus one real postmortem written about a bug found in Phase 3.
+
+## Phase 6 — Google Cloud comparison (optional, cost-guarded)
+- Port ingestion to **Pub/Sub** and the windowing to a **Beam pipeline on Dataflow**, then compare latency, correctness, operational effort and cost against the custom C++ path. The trade-off: managed vs custom.
+- Use free-tier/trial credits only. Estimate cost before every run and stop and ask me before spending anything. `DECISION`: whether to run this phase.
+
+## Phase 7 — Signal model honesty (lower priority)
+- Re-evaluate the FinBERT + XGBoost model with walk-forward validation, transaction costs and no look-ahead leakage. Report the resulting Sharpe whatever it is. If it drops, the resume uses the new number or drops it.
+
+## Phase 8 — Write-up and interview pack
+1. **README:** problem, Google connections, architecture diagram, latency anatomy, the completeness vs latency figure, the exactly-once results, "What surprised me," "Limitations," and one-command reproduction.
+2. **Technical report** (8-12 pages, paper-style): related work (Dataflow Model, MillWheel, Photon, Kafka transactions, Tail at Scale), design, evaluation on real captured data, fault-injection results, differential testing, limitations, future work.
+3. **`INTERVIEW.md`:**
+   - a 60-second pitch and a 5-minute deep-dive walkthrough;
+   - the 5 biggest trade-offs from DECISIONS.md, each with the number that justified it;
+   - the 2-3 genuine surprises from the data;
+   - 25 likely host questions with crisp answers: event time vs processing time, watermark heuristics, late data and retractions, exactly-once vs at-least-once + idempotence, Kafka transactions, checkpointing and fsync trade-offs, dedup memory, backpressure, hot keys, coordinated omission, p99 vs p99.9, batching vs latency, how this maps to Pub/Sub/Dataflow, how ads click/impression pipelines need the same guarantees (Photon), SLOs, and what I'd do with 3 more months at Google;
+   - 3-4 resume bullets and a host-match form paragraph in "trade-off + surprise + number" style, using only numbers from the repo.
+4. A polished public GitHub repo: clean history, CI badge, license.
+
+## Repo layout (adapt to the existing repo)
+```
+arrakis/
+  README.md  DECISIONS.md  INTERVIEW.md  Makefile
+  docs/                 # report, architecture diagram, figures, runbook, postmortem
+  ingest/               # C++20 WebSocket client, capture tool
+  replay/               # replayer + open-loop load generator
+  engine/               # watermarks, windows, dedup, late-data handling, state/WAL
+  signals/              # existing signal engine + model (Phase 7)
+  beam_oracle/          # Apache Beam reference pipeline for differential tests
+  faults/               # fault-injection harness and invariant checker
+  bench/                # benchmarks, sweeps, plotting
+  deploy/               # Kafka, Prometheus, Grafana, homelab manifests
+  cloud/                # Phase 6 Pub/Sub + Dataflow (optional)
+  tests/  .github/workflows/
+```
+
+Start by reading the existing repo and summarizing its current architecture and gaps. Then restate the plan in 8 bullets (one per phase), list the first 3 DECISIONs you need from me, and begin Phase 1 with the stage timestamps and the coordinated-omission-correct load generator.

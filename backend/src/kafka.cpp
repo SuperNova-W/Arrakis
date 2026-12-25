@@ -431,7 +431,7 @@ struct KafkaConsumer::Impl : ConsumerStatus {
 };
 
 struct KafkaConsumerGroupMetadata::Impl {
-    explicit Impl(rd_kafka_consumer_group_metadata_t* value) : value(value) {}
+    explicit Impl(rd_kafka_consumer_group_metadata_t* metadata) : value(metadata) {}
     ~Impl() {
         if (value != nullptr)
             rd_kafka_consumer_group_metadata_destroy(value);

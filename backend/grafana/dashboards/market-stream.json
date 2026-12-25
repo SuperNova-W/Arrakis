@@ -1,0 +1,1339 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": false,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 0,
+  "links": [],
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "rate(trade_events_consumed_total[5m])",
+          "legendFormat": "trades consumed",
+          "refId": "A"
+        },
+        {
+          "expr": "rate(one_minute_bars_finalized_total[5m])",
+          "legendFormat": "1m bars",
+          "refId": "B"
+        },
+        {
+          "expr": "rate(five_minute_bars_finalized_total[5m])",
+          "legendFormat": "5m bars",
+          "refId": "C"
+        }
+      ],
+      "title": "Market stream throughput",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "database_bar_persist_retries_total",
+          "legendFormat": "database retries",
+          "refId": "A"
+        },
+        {
+          "expr": "database_bar_persist_failures_total",
+          "legendFormat": "database failures",
+          "refId": "B"
+        },
+        {
+          "expr": "trade_events_dead_lettered_total",
+          "legendFormat": "dead-lettered trades",
+          "refId": "C"
+        },
+        {
+          "expr": "late_trades_total",
+          "legendFormat": "late trades",
+          "refId": "D"
+        },
+        {
+          "expr": "kafka_trade_publish_failure_total",
+          "legendFormat": "market-ingestion publish failures",
+          "refId": "E"
+        }
+      ],
+      "title": "Persistence and input errors",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "id": 3,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "feature_events_generated_total",
+          "legendFormat": "features generated",
+          "refId": "A"
+        },
+        {
+          "expr": "feature_events_incomplete_context_total",
+          "legendFormat": "incomplete context",
+          "refId": "B"
+        },
+        {
+          "expr": "feature_bars_rejected_total",
+          "legendFormat": "rejected bars",
+          "refId": "C"
+        },
+        {
+          "expr": "feature_duplicate_bars_total",
+          "legendFormat": "duplicate bars",
+          "refId": "D"
+        }
+      ],
+      "title": "Feature stream outcomes",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "id": 4,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "feature_pending_alignment_buckets",
+          "legendFormat": "pending alignment buckets",
+          "refId": "A"
+        },
+        {
+          "expr": "feature_restored_history_bars",
+          "legendFormat": "restored history bars",
+          "refId": "B"
+        },
+        {
+          "expr": "feature_pending_alignment_limit_failures_total",
+          "legendFormat": "bounded queue stops",
+          "refId": "C"
+        }
+      ],
+      "title": "Feature engine backlog",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 16
+      },
+      "id": 5,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "kafka_consumer_lag_messages_estimate",
+          "legendFormat": "estimated lag messages · {{job}}",
+          "refId": "A"
+        },
+        {
+          "expr": "kafka_consumer_lag_partitions_estimated",
+          "legendFormat": "partitions sampled · {{job}}",
+          "refId": "B"
+        },
+        {
+          "expr": "kafka_consumer_lag_partitions_assigned",
+          "legendFormat": "partitions assigned · {{job}}",
+          "refId": "C"
+        },
+        {
+          "expr": "kafka_consumer_lag_available",
+          "legendFormat": "estimate available · {{job}}",
+          "refId": "D"
+        }
+      ],
+      "title": "Kafka consumer lag estimate (position vs cached high watermarks)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 24
+      },
+      "id": 6,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum by (le, job) (rate(bar_aggregator_processing_seconds_bucket[5m])))",
+          "legendFormat": "bar p50 · {{job}}",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, job) (rate(bar_aggregator_processing_seconds_bucket[5m])))",
+          "legendFormat": "bar p95 · {{job}}",
+          "refId": "B"
+        },
+        {
+          "expr": "histogram_quantile(0.50, sum by (le, job) (rate(feature_engine_processing_seconds_bucket[5m])))",
+          "legendFormat": "feature p50 · {{job}}",
+          "refId": "C"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, job) (rate(feature_engine_processing_seconds_bucket[5m])))",
+          "legendFormat": "feature p95 · {{job}}",
+          "refId": "D"
+        }
+      ],
+      "title": "Per-event processing duration (p50 / p95)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 32
+      },
+      "id": 7,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "increase(kafka_consumer_transient_errors_total[5m])",
+          "legendFormat": "Kafka client transport errors · {{job}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Transient Kafka client errors (5m)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 40
+      },
+      "id": 8,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "bar_aggregator_deduplication_cache_entries / bar_aggregator_deduplication_cache_capacity",
+          "legendFormat": "trade-ID cache utilization · {{job}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Trade deduplication cache utilization",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 48
+      },
+      "id": 9,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "increase(kafka_offset_commit_deferrals_total[5m])",
+          "legendFormat": "deferred offsets · {{job}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Deferred Kafka offset commits (5m)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 56
+      },
+      "id": 10,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "feature_processed_bar_id_cache_entries / feature_processed_bar_id_cache_capacity",
+          "legendFormat": "processed-bar cache utilization · {{job}}",
+          "refId": "A"
+        },
+        {
+          "expr": "feature_seen_event_id_cache_entries / feature_seen_event_id_cache_capacity",
+          "legendFormat": "in-flight dedup cache utilization · {{job}}",
+          "refId": "B"
+        }
+      ],
+      "title": "Feature event-ID cache utilization",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 64
+      },
+      "id": 11,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "increase(feature_processed_bar_ids_pruned_total[1h])",
+          "legendFormat": "IDs pruned in last hour · {{job}}",
+          "refId": "A"
+        },
+        {
+          "expr": "increase(feature_processed_bar_prune_failures_total[1h])",
+          "legendFormat": "retention cleanup failures · {{job}}",
+          "refId": "B"
+        }
+      ],
+      "title": "Feature processed-ID cleanup (1h)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 72
+      },
+      "id": 12,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "increase(kafka_producer_queue_full_retries_total[5m])",
+          "legendFormat": "ingestion/feature queue retries · {{job}}",
+          "refId": "A"
+        },
+        {
+          "expr": "increase(kafka_bar_producer_queue_full_retries_total[5m])",
+          "legendFormat": "bar producer queue retries · {{job}}",
+          "refId": "B"
+        },
+        {
+          "expr": "increase(kafka_dead_letter_producer_queue_full_retries_total[5m])",
+          "legendFormat": "dead-letter producer queue retries · {{job}}",
+          "refId": "C"
+        }
+      ],
+      "title": "Kafka producer backpressure (5m)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 80
+      },
+      "id": 13,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum by (le, job) (rate(feature_source_first_receive_to_checkpoint_seconds_bucket[5m])))",
+          "legendFormat": "first source receive p50 · {{job}}",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, job) (rate(feature_source_first_receive_to_checkpoint_seconds_bucket[5m])))",
+          "legendFormat": "first source receive p95 · {{job}}",
+          "refId": "B"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, job) (rate(feature_source_first_receive_to_checkpoint_seconds_bucket[5m])))",
+          "legendFormat": "first source receive p99 · {{job}}",
+          "refId": "C"
+        },
+        {
+          "expr": "histogram_quantile(0.50, sum by (le, job) (rate(feature_source_last_receive_to_checkpoint_seconds_bucket[5m])))",
+          "legendFormat": "last source receive p50 · {{job}}",
+          "refId": "D"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, job) (rate(feature_source_last_receive_to_checkpoint_seconds_bucket[5m])))",
+          "legendFormat": "last source receive p95 · {{job}}",
+          "refId": "E"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, job) (rate(feature_source_last_receive_to_checkpoint_seconds_bucket[5m])))",
+          "legendFormat": "last source receive p99 · {{job}}",
+          "refId": "F"
+        }
+      ],
+      "title": "Raw receipt to feature checkpoint (p50 / p95 / p99)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 88
+      },
+      "id": 14,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "increase(feature_source_latency_unavailable_total[5m])",
+          "legendFormat": "missing or future source timestamp · {{job}}",
+          "refId": "A"
+        },
+        {
+          "expr": "increase(feature_source_latency_out_of_window_total[5m])",
+          "legendFormat": "source timestamp older than one hour · {{job}}",
+          "refId": "B"
+        }
+      ],
+      "title": "Feature latency samples excluded (5m)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 96
+      },
+      "id": 15,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum by (le, job) (rate(news_prediction_daily_feature_to_signal_checkpoint_seconds_bucket[5m])))",
+          "legendFormat": "daily features to signal p50 · {{job}}",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, job) (rate(news_prediction_daily_feature_to_signal_checkpoint_seconds_bucket[5m])))",
+          "legendFormat": "daily features to signal p95 · {{job}}",
+          "refId": "B"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, job) (rate(news_prediction_daily_feature_to_signal_checkpoint_seconds_bucket[5m])))",
+          "legendFormat": "daily features to signal p99 · {{job}}",
+          "refId": "C"
+        }
+      ],
+      "title": "Daily features to stored/published research signal (p50 / p95 / p99)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 104
+      },
+      "id": 16,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "increase(news_prediction_records_processed_total[5m])",
+          "legendFormat": "signals checkpointed · {{job}}",
+          "refId": "A"
+        },
+        {
+          "expr": "increase(news_prediction_records_rejected_total[5m])",
+          "legendFormat": "input records rejected · {{job}}",
+          "refId": "B"
+        },
+        {
+          "expr": "increase(news_prediction_latency_unavailable_total[5m])",
+          "legendFormat": "missing or future timestamp · {{job}}",
+          "refId": "C"
+        },
+        {
+          "expr": "increase(news_prediction_latency_out_of_window_total[5m])",
+          "legendFormat": "older than one hour · {{job}}",
+          "refId": "D"
+        }
+      ],
+      "title": "News prediction outcomes and excluded latency samples (5m)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 112
+      },
+      "id": 17,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "market_ingestion_spool_pending_records",
+          "legendFormat": "pending records · {{job}}",
+          "refId": "A"
+        },
+        {
+          "expr": "market_ingestion_spool_pending_bytes",
+          "legendFormat": "pending bytes · {{job}}",
+          "refId": "B"
+        },
+        {
+          "expr": "market_ingestion_spool_replayed_records_total",
+          "legendFormat": "replayed records · {{job}}",
+          "refId": "C"
+        },
+        {
+          "expr": "market_ingestion_spool_capacity_failures_total",
+          "legendFormat": "capacity stops · {{job}}",
+          "refId": "D"
+        }
+      ],
+      "title": "Market-ingestion durable spool",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 120
+      },
+      "id": 18,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "increase(trade_events_consumed_total[5m])",
+          "legendFormat": "classified input denominator · {{job}}",
+          "refId": "A"
+        },
+        {
+          "expr": "increase(late_trades_total[5m])",
+          "legendFormat": "classified late input · {{job}}",
+          "refId": "B"
+        },
+        {
+          "expr": "increase(late_trades_side_output_total[5m])",
+          "legendFormat": "late side outputs acknowledged · {{job}}",
+          "refId": "C"
+        },
+        {
+          "expr": "100 * increase(late_trades_total[5m]) / clamp_min(increase(trade_events_consumed_total[5m]), 1e-9)",
+          "legendFormat": "late share of consumed inputs (%) · {{job}}",
+          "refId": "D"
+        }
+      ],
+      "title": "Late input and side-output accounting (5m; late share is not completeness)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 128
+      },
+      "id": 19,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum by (le, job) (rate(bar_aggregator_processing_seconds_bucket[5m])))",
+          "legendFormat": "bar handler p50 · {{job}}",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, job) (rate(bar_aggregator_processing_seconds_bucket[5m])))",
+          "legendFormat": "bar handler p95 · {{job}}",
+          "refId": "B"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, job) (rate(bar_aggregator_processing_seconds_bucket[5m])))",
+          "legendFormat": "bar handler p99 · {{job}}",
+          "refId": "C"
+        },
+        {
+          "expr": "histogram_quantile(0.50, sum by (le, job) (rate(feature_engine_processing_seconds_bucket[5m])))",
+          "legendFormat": "feature handler p50 · {{job}}",
+          "refId": "D"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, job) (rate(feature_engine_processing_seconds_bucket[5m])))",
+          "legendFormat": "feature handler p95 · {{job}}",
+          "refId": "E"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, job) (rate(feature_engine_processing_seconds_bucket[5m])))",
+          "legendFormat": "feature handler p99 · {{job}}",
+          "refId": "F"
+        }
+      ],
+      "title": "Handler-stage histograms (p50 / p95 / p99; excludes poll wait)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 136
+      },
+      "id": 20,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "increase(feature_source_first_receive_to_checkpoint_seconds_count[5m])",
+          "legendFormat": "valid first-receive freshness observations · {{job}}",
+          "refId": "A"
+        },
+        {
+          "expr": "increase(feature_source_latency_unavailable_total[5m])",
+          "legendFormat": "missing or future timestamps excluded · {{job}}",
+          "refId": "B"
+        },
+        {
+          "expr": "increase(feature_source_latency_out_of_window_total[5m])",
+          "legendFormat": "older than one hour excluded · {{job}}",
+          "refId": "C"
+        }
+      ],
+      "title": "Freshness measurement coverage (sample/exclusion counts; no SLO target)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 144
+      },
+      "id": 21,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "increase(arrakis_dedup_bloom_hint_negative_new_total[5m])",
+          "legendFormat": "negative hint; new occurrence · {{job}}",
+          "refId": "A"
+        },
+        {
+          "expr": "increase(arrakis_dedup_bloom_hint_positive_duplicate_total[5m])",
+          "legendFormat": "positive hint; durable duplicate · {{job}}",
+          "refId": "B"
+        },
+        {
+          "expr": "increase(arrakis_dedup_bloom_hint_positive_false_positive_total[5m])",
+          "legendFormat": "positive hint; durable miss / Bloom false positive · {{job}}",
+          "refId": "C"
+        },
+        {
+          "expr": "increase(arrakis_dedup_bloom_duplicate_misses_total[5m])",
+          "legendFormat": "negative hint; durable duplicate (restart/rotation miss) · {{job}}",
+          "refId": "D"
+        }
+      ],
+      "title": "Bloom hint vs exact durable lookup outcomes (bloom_exact; 5m)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 152
+      },
+      "id": 22,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum by (le, job) (rate(arrakis_event_time_lag_seconds_bucket[5m])))",
+          "legendFormat": "Event-time lag (p50 / p95 / p99)",
+          "refId": "A"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, job) (rate(arrakis_event_time_lag_seconds_bucket[5m])))",
+          "legendFormat": "Event-time lag (p50 / p95 / p99)",
+          "refId": "B"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, job) (rate(arrakis_event_time_lag_seconds_bucket[5m])))",
+          "legendFormat": "Event-time lag (p50 / p95 / p99)",
+          "refId": "C"
+        }
+      ],
+      "title": "Event-time lag (p50 / p95 / p99)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 159
+      },
+      "id": 23,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "arrakis_watermark_lag_seconds",
+          "legendFormat": "Watermark lag by symbol · {{partition}} {{symbol}} {{mode}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Watermark lag by symbol",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 166
+      },
+      "id": 24,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "rate(arrakis_late_events_total[5m]) / clamp_min(rate(arrakis_market_events_processed_total[5m]), 1e-9)",
+          "legendFormat": "Late-event rate · {{partition}} {{symbol}} {{mode}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Late-event rate",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 173
+      },
+      "id": 25,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum by (mode, job) (rate(arrakis_dedup_exact_duplicates_total[5m])) / clamp_min(sum by (mode, job) (rate(arrakis_dedup_total[5m])), 1e-9)",
+          "legendFormat": "Exact dedup hit rate by mode · {{partition}} {{symbol}} {{mode}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Exact dedup hit rate by mode",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 180
+      },
+      "id": 26,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, store, mode, job) (rate(arrakis_checkpoint_duration_seconds_bucket[5m])))",
+          "legendFormat": "Checkpoint duration (p99 by store and mode)",
+          "refId": "A"
+        }
+      ],
+      "title": "Checkpoint duration (p99 by store and mode)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 187
+      },
+      "id": 27,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "kafka_consumer_partition_lag_messages",
+          "legendFormat": "Kafka consumer lag by partition · {{partition}} {{symbol}} {{mode}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Kafka consumer lag by partition",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 194
+      },
+      "id": 28,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, stage, job) (rate(arrakis_stage_duration_seconds_bucket[5m])))",
+          "legendFormat": "Stage duration (p99)",
+          "refId": "A"
+        }
+      ],
+      "title": "Stage duration (p99)",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "5s",
+  "schemaVersion": 39,
+  "style": "dark",
+  "tags": [
+    "arrakis",
+    "market-stream"
+  ],
+  "templating": {
+    "list": []
+  },
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Arrakis market stream",
+  "uid": "arrakis-market-stream",
+  "version": 1
+}
