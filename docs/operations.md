@@ -38,9 +38,21 @@ dc ps && curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3087/
 
 ### Profiles that are off by default
 
-`live-market` (Finnhub trades), `live-news` (continuous news polling), `research-batch` (the enricher, started
-by the daily job) and `observability` (Kafka UI, Prometheus, Grafana). Do not start `live-market` without the
-user's approval.
+`live-news` (continuous news polling), `research-batch` (the enricher, started by the daily job) and
+`observability` (Kafka UI, Prometheus, Grafana).
+
+### Live trade feed
+
+`market-ingestion` streams 18 ETFs from the Finnhub WebSocket into `market.raw.trades`; `market-api` pushes
+updates to browsers on `/ws/v1/market`. On weekends and holidays it stays connected with no trades.
+
+```sh
+dc exec -T market-ingestion curl -s localhost:9101/metrics | grep -E '^(finnhub|kafka_trade)'
+dc stop market-ingestion     # turn the feed off
+```
+
+Finnhub allows one WebSocket per API key, so do not run a second copy with the same key. The service
+reconnects if it receives nothing for 180 seconds, including Finnhub's own pings.
 
 ## Daily job
 
@@ -110,9 +122,9 @@ dc exec -T postgres pg_dump -U market_app -d market_data --format=custom > backu
 Restore into a separate database first; `pg_restore --clean` is destructive. A dump does not include Kafka
 topics. Dumps contain Finnhub-derived data, so keep them private.
 
-## Live capture
+## Raw frame capture
 
-Off by default and not approved to run. `bench/capture_live.sh --duration 3600` records raw Finnhub frames
+Off by default and not approved to run. It needs the live feed stopped first. `bench/capture_live.sh --duration 3600` records raw Finnhub frames
 locally: one connection, 18 symbols, regular US session only, at most one hour and 256 MiB per run (allow
 512 MiB of disk). Finnhub allows one WebSocket per API key.
 

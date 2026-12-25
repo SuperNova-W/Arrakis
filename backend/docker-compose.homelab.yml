@@ -1,6 +1,14 @@
+# Bounded container logs for the services that run all the time.
+x-logging: &bounded-logs
+  driver: json-file
+  options:
+    max-size: 20m
+    max-file: "3"
+
 services:
   kafka:
     ports: !reset []
+    logging: *bounded-logs
     environment:
       KAFKA_CFG_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
       KAFKA_CFG_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
@@ -11,8 +19,15 @@ services:
     ports: !reset []
     restart: unless-stopped
 
+  # Finnhub WebSocket -> market.raw.trades. One connection per API key.
   market-ingestion:
-    profiles: [live-market]
+    logging: *bounded-logs
+
+  bar-aggregator:
+    logging: *bounded-logs
+
+  feature-engine:
+    logging: *bounded-logs
 
   news-ingestion:
     profiles: [live-news]
@@ -23,14 +38,38 @@ services:
       - ./data/fnspid/sector_training:/opt/arrakis/data/fnspid/sector_training:ro
 
   news-prediction-service:
+    logging: *bounded-logs
     environment:
       NEWS_PREDICTION_SYMBOLS: XLB,XLC,XLE,XLF,XLI,XLK,XLP,XLRE,XLU,XLV,XLY
       ARRAKIS_NEWS_MODEL_ENABLED: "true"
 
   market-api:
+    logging: *bounded-logs
     ports: !reset []
     environment:
       ARRAKIS_MARKET_MODEL_ENABLED: "true"
+
+  # Public path: Cloudflare Tunnel -> edge (allow-list, rate limits) -> market-api.
+  edge:
+    image: nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+    logging: *bounded-logs
+    volumes:
+      - ./deploy/edge/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [default, tunnel]
+    depends_on:
+      market-api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Without an account this is a quick tunnel: the public URL changes whenever the container restarts.
+  # After a restart run backend/scripts/publish_tunnel_url.sh.
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+    command: tunnel --no-autoupdate --metrics 0.0.0.0:2000 --url http://edge:8080
+    logging: *bounded-logs
+    networks: [tunnel]
+    depends_on: [edge]
+    restart: unless-stopped
 
   market-ui:
     ports: !override
@@ -48,3 +87,7 @@ services:
   grafana:
     profiles: [observability]
     ports: !reset []
+
+# cloudflared can reach only the edge container, not Kafka, PostgreSQL or the API.
+networks:
+  tunnel:

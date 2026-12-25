@@ -46,7 +46,11 @@
 #include <unordered_set>
 #include <limits>
 
-namespace { volatile std::sig_atomic_t g_running = 1; void stop_signal(int) { g_running = 0; } }
+namespace { 
+volatile std::sig_atomic_t g_running = 1;
+constexpr std::chrono::milliseconds kLiveReadTimeout{180'000};
+constexpr std::chrono::seconds kStableConnection{60};
+void stop_signal(int) { g_running = 0; } }
 
 namespace asio = boost::asio;
 namespace beast = boost::beast;
@@ -608,8 +612,10 @@ void run(const Options& options, const arrakis::runtime::IngestionConfig& config
         for (const auto& normalized : normalized_trades) {
             metrics.increment("finnhub_trade_events_total");
             metrics.increment("kafka_trade_publish_success_total");
-            std::cout << "{\"service\":\"market-ingestion\",\"symbol\":\"" << normalized.symbol
-                      << "\",\"event_id\":\"" << normalized.event_id << "\"}\n";
+            // Per-trade lines are for fixture tests; live volume is covered by metrics.
+            if (!options.fixture_path.empty())
+                std::cout << "{\"service\":\"market-ingestion\",\"symbol\":\"" << normalized.symbol
+                          << "\",\"event_id\":\"" << normalized.event_id << "\"}\n";
         }
     };
 
@@ -741,6 +747,9 @@ void run(const Options& options, const arrakis::runtime::IngestionConfig& config
             stream.write(asio::buffer(subscribe));
         }
     }
+    metrics.increment("finnhub_connections_total");
+    std::cout << "{\"service\":\"market-ingestion\",\"event\":\"finnhub_subscribed\",\"symbols\":"
+              << symbols.size() << "}" << std::endl;
 
     while (g_running != 0 && (options.max_events == 0 || event_count < options.max_events) &&
            (capture_recorder == nullptr ||
@@ -762,7 +771,15 @@ void run(const Options& options, const arrakis::runtime::IngestionConfig& config
                     beast::get_lowest_layer(stream).socket().close(ignored);
                 });
         } else {
-            stream.read(input_buffer);
+            // Finnhub sends application pings even while the market is closed, so
+            // silence means a dead connection. Reconnect instead of blocking forever.
+            run_bounded_async(io_context, kLiveReadTimeout,
+                [&](auto completion) { stream.async_read(input_buffer, completion); },
+                [&] {
+                    boost::system::error_code ignored;
+                    beast::get_lowest_layer(stream).socket().cancel(ignored);
+                    beast::get_lowest_layer(stream).socket().close(ignored);
+                });
         }
         const auto received = arrakis::observability::stage_stamp();
         const auto raw_payload = beast::buffers_to_string(input_buffer.data());
@@ -837,6 +854,7 @@ int main(int argc, char* argv[]) {
         std::uint32_t delay_ms = config.initial_reconnect_delay_ms;
         std::mt19937 generator(std::random_device{}());
         while (g_running != 0) {
+            const auto attempt_started = std::chrono::steady_clock::now();
             try {
                 run(options, config, metrics, spool, capture_recorder.get(), capture_deadline,
                     source_session_id, next_frame_index);
@@ -857,6 +875,8 @@ int main(int argc, char* argv[]) {
                     if (capture_recorder->record_count() > 0U) capture_recorder->finalize();
                     return EXIT_SUCCESS;
                 }
+                if (std::chrono::steady_clock::now() - attempt_started >= kStableConnection)
+                    delay_ms = config.initial_reconnect_delay_ms;
                 std::cerr << "{\"service\":\"market-ingestion\",\"error\":\"" << exception.what() << "\",\"retry_ms\":" << delay_ms << "}\n";
                 const auto jitter_percent = static_cast<int>(config.reconnect_jitter_percent);
                 std::uniform_int_distribution<int> jitter(-jitter_percent, jitter_percent);

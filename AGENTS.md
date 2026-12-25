@@ -21,7 +21,8 @@ This file is authoritative. Read it first, then open only the doc you need.
 - A weekday cron job publishes 18 documents: 11 sector ETFs (FinBERT + XGBoost) and 7 context ETFs
   (market-only XGBoost).
 - Every model is experimental. **No tested model has shown a reproducible edge**; AUCs are about 0.5.
-- Live trade capture is off. Do not start it without the user's approval.
+- The Finnhub live trade feed (`market-ingestion`) runs on the homelab since 2026-12-25, approved by the
+  user. Raw-frame capture to disk (`bench/capture_live.sh`) is still off and needs approval.
 
 ## Hard rules
 
