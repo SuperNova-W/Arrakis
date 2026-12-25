@@ -105,4 +105,13 @@ struct MarketWindow final {
     return {cutoff_ms, date, utc_iso_from_unix_ms(cutoff_ms), session_closed};
 }
 
+// True between 09:30 and 16:00 New York time on a weekday. Holidays are not
+// known here; they have no bars, so no features can be built for them.
+[[nodiscard]] inline bool regular_session_open(const MarketWindow& window) {
+    using namespace std::chrono;
+    const auto open_ms = eastern_midnight_unix_ms(window.trading_date) +
+        duration_cast<milliseconds>(hours{9} + minutes{30}).count();
+    return !window.session_closed && window.cutoff_unix_ms >= open_ms;
+}
+
 }  // namespace arrakis::news

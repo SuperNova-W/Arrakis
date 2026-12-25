@@ -36,11 +36,20 @@ services:
   feature-engine:
     logging: *bounded-logs
 
+  # One poller for all sectors: 11 requests every 2 minutes, within Finnhub's 60 per minute.
   news-ingestion:
-    profiles: [live-news]
+    command: ["/opt/arrakis/news-ingestion", "--finnhub-poll", "XLB,XLC,XLE,XLF,XLI,XLK,XLP,XLRE,XLU,XLV,XLY"]
+    logging: *bounded-logs
+    environment:
+      NEWS_POLL_INTERVAL_SECONDS: "120"
+      NEWS_POLL_LOOKBACK_DAYS: "1"
 
+  # Live mode: a new prediction on every article, and every 5-minute bar, while the market is open.
   news-enricher:
-    profiles: [research-batch]
+    logging: *bounded-logs
+    environment:
+      NEWS_ENRICHER_REFRESH_SECONDS: "60"
+      NEWS_TARGET_SYMBOLS: XLB,XLC,XLE,XLF,XLI,XLK,XLP,XLRE,XLU,XLV,XLY
     volumes:
       - ./data/fnspid/sector_training:/opt/arrakis/data/fnspid/sector_training:ro
 

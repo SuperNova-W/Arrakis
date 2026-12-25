@@ -42,6 +42,20 @@ TEST(MarketWindowTest, DerivesEachLiveLowerBoundFromItsOwnTradingDate) {
     EXPECT_EQ(arrakis::news::market_window_start_unix_ms(next, first_start), first_start);
 }
 
+TEST(MarketWindowTest, RegularSessionIsOpenOnlyDuringNewYorkTradingHours) {
+    using namespace std::chrono;
+    const auto at = [](const int day, const int utc_hour, const int utc_minute) {
+        return arrakis::news::regular_session_open(arrakis::news::market_window_at(
+            time_point_cast<milliseconds>(sys_days{year{2026} / 12 / std::chrono::day{static_cast<unsigned>(day)}} +
+                                          hours{utc_hour} + minutes{utc_minute})));
+    };
+    EXPECT_FALSE(at(28, 14, 29));  // 09:29 Monday
+    EXPECT_TRUE(at(28, 14, 30));
+    EXPECT_TRUE(at(28, 20, 59));
+    EXPECT_FALSE(at(28, 21, 0));   // 16:00
+    EXPECT_FALSE(at(27, 16, 0));   // Sunday
+}
+
 TEST(MarketWindowTest, AlignsCurrentCutoffAndWeekendToTheLastTradingSession) {
     using namespace std::chrono;
     const auto during_session = arrakis::news::market_window_at(

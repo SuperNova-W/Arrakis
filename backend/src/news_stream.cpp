@@ -157,9 +157,10 @@ int main(int argc, char** argv) {
         std::unordered_set<std::string> published_ids;
         const auto publish = [&](const arrakis::news::Article& article) {
             if (published_ids.size() >= 10000) published_ids.clear();
-            if (!published_ids.insert(article.article_id).second) return;
-            const auto payload = arrakis::news::serialize_article(article);
             const auto key = article.entity_ids.empty() ? std::string{"unknown"} : article.entity_ids.front();
+            // One poller can serve several ETFs; the same story counts for each of them.
+            if (!published_ids.insert(key + "\n" + article.article_id).second) return;
+            const auto payload = arrakis::news::serialize_article(article);
             producer.publish(env("NEWS_RAW_TOPIC", "news.raw.articles"), key, payload);
             producer.poll_events(std::chrono::milliseconds{0});
             ++published;
@@ -174,7 +175,12 @@ int main(int argc, char** argv) {
             for (const auto& story : client.get_company_news(argv[2], argv[3], argv[4])) publish(from_finnhub(story, argv[2]));
         } else if (argc == 3 && (std::string_view(argv[1]) == "--finnhub-poll" || std::string_view(argv[1]) == "--finnhub-once")) {
             const bool run_once = std::string_view(argv[1]) == "--finnhub-once";
-            const std::string symbol = argv[2];
+            std::vector<std::string> symbols;
+            {
+                std::stringstream list{std::string(argv[2])};
+                for (std::string item; std::getline(list, item, ',');) if (!item.empty()) symbols.push_back(item);
+            }
+            if (symbols.empty()) throw std::invalid_argument("news polling needs at least one ETF symbol");
             const auto interval = std::chrono::seconds{env_int("NEWS_POLL_INTERVAL_SECONDS", 900)};
             const auto lookback = std::chrono::hours{24 * env_int("NEWS_POLL_LOOKBACK_DAYS", 3)};
             const auto request_spacing = std::chrono::milliseconds{env_int("NEWS_POLL_REQUEST_SPACING_MS", 1500)};
@@ -195,6 +201,9 @@ int main(int argc, char** argv) {
                       << ",\"selection\":\"top_weight_pollable\"}\n";
 
             for (;;) {
+              for (std::size_t index = 0; index < symbols.size(); ++index) {
+                const auto& symbol = symbols[index];
+                if (index > 0) std::this_thread::sleep_for(request_spacing);
                 const auto requested_date = env("NEWS_TRADING_DATE");
                 const auto now = requested_date.empty() ? std::chrono::system_clock::now()
                     : arrakis::historical_data::parse_datetime(requested_date + "T12:00:00Z");
@@ -256,11 +265,12 @@ int main(int argc, char** argv) {
                           << ",\"requests\":" << requested << ",\"failed_requests\":" << failed
                           << ",\"unique_articles\":" << batch.size()
                           << ",\"published_total\":" << published << "}\n";
+              }
                 if (run_once) break;
                 std::this_thread::sleep_for(interval);
             }
         } else {
-            throw std::invalid_argument("Usage: news-ingestion --fixture <jsonl> | --finnhub <symbol> <from YYYY-MM-DD> <to YYYY-MM-DD> | --finnhub-poll <etf-symbol> | --finnhub-once <etf-symbol>");
+            throw std::invalid_argument("Usage: news-ingestion --fixture <jsonl> | --finnhub <symbol> <from YYYY-MM-DD> <to YYYY-MM-DD> | --finnhub-poll <etf-symbol[,etf-symbol...]> | --finnhub-once <etf-symbol>");
         }
         producer.flush(std::chrono::seconds{10});
         std::cout << "published_news_articles=" << published << "\n";

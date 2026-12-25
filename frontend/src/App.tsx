@@ -122,6 +122,13 @@ function MiniPriceChart({ symbol, quote }: { symbol: string; quote: Quote | null
   </div>
 }
 
+// PostgreSQL text such as "2026-12-24 21:05:00.1+00" is not valid ISO in every browser.
+function parseServerTime(value: string | undefined) {
+  if (!value) return null
+  const parsed = new Date(value.replace(' ', 'T').replace(/([+-]\d{2})$/, '$1:00'))
+  return Number.isNaN(parsed.getTime()) ? null : parsed
+}
+
 function TileRecommendation({ symbol }: { symbol: string }) {
   const ml = useMlRecommendation(currentMarketDate(), symbol, true)
   const document = ml.news.data ?? ml.insights.data ?? ml.prediction.data
@@ -130,11 +137,13 @@ function TileRecommendation({ symbol }: { symbol: string }) {
   if (!prediction) return <div className="tile-recommendation tile-recommendation-empty"><span className="tile-recommendation-label">Research signal</span><b>Not available yet</b><small>{document?.date ? `Last update · ${document.date}` : 'Research is still collecting data'}</small></div>
   const probability = prediction.probability_positive_return
   const validated = document?.model_validated === true
+  const updated = parseServerTime(document?.generated_at)
   return <div className="tile-recommendation">
     <div className="tile-recommendation-head"><span className="tile-recommendation-label">Research signal</span><span className={`signal-pill ${prediction.direction.toLowerCase()}`}>{prediction.direction}</span></div>
     <span className={`ml-status tile-recommendation-status ${validated ? 'validated' : ''}`}>{validated ? 'Validated model' : 'Experimental · research only'}</span>
     <div className="tile-recommendation-probability"><strong>{(probability * 100).toFixed(1)}%</strong><span>model probability estimate</span></div>
     {!validated && <small>This is not a calibrated confidence score.</small>}
+    {updated && <small>{document?.run_kind === 'intraday' ? 'Live' : 'After close'} · updated {updated.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</small>}
     <div className="tile-recommendation-bar" aria-hidden="true"><i style={{ width: `${probability * 100}%` }}/></div>
   </div>
 }

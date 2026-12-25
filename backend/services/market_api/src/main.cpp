@@ -669,7 +669,10 @@ boost::json::value route(
             status = 503;
             return error_json("ML_DATABASE_UNAVAILABLE", "The market feature database is unavailable.");
         }
-        const auto cutoff = arrakis::database::session_close_unix_ms(date);
+        // During the session only bars that already ended may be used or claimed.
+        const auto cutoff = std::min<std::int64_t>(arrakis::database::session_close_unix_ms(date),
+            std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::system_clock::now().time_since_epoch()).count());
         const auto target_days = market_days(database->daily_market_bars(symbol, cutoff));
         const auto spy_days = market_days(database->daily_market_bars("SPY", cutoff));
         const auto market_values = arrakis::news::market_feature_vector(target_days, spy_days, date);

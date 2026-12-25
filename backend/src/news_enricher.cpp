@@ -246,6 +246,14 @@ int main() {
           training_stats.emplace(symbol, load_training_stats(path));
         }
         const bool run_once = env("NEWS_ENRICHER_ONCE") == "true";
+        // Live mode republishes provisional intraday features as prices move. The
+        // post-close signal of record stays with the one-shot daily job, which
+        // uses official daily bars.
+        const auto refresh_seconds = env_int("NEWS_ENRICHER_REFRESH_SECONDS", 0);
+        if (refresh_seconds < 0) throw std::invalid_argument("NEWS_ENRICHER_REFRESH_SECONDS must not be negative");
+        const bool live_mode = refresh_seconds > 0;
+        if (live_mode && (run_once || fixed_window))
+            throw std::invalid_argument("NEWS_ENRICHER_REFRESH_SECONDS cannot be combined with a one-shot or fixed window");
         const auto idle_polls_before_exit = static_cast<std::size_t>(env_int("NEWS_ENRICHER_IDLE_POLLS", 10));
         std::unordered_map<std::string, std::vector<arrakis::news::EnrichedArticle>> aggregates;
         std::unordered_map<std::string, std::size_t> aggregate_retained_bytes;
@@ -283,8 +291,16 @@ int main() {
             }
         }
         metrics.set("arrakis_service_ready", 1);
+        struct PublishedInputs {
+          std::string trading_date;
+          std::vector<double> market_values;
+          std::size_t article_count{};
+          bool operator==(const PublishedInputs &) const = default;
+        };
+        std::unordered_map<std::string, PublishedInputs> last_published;
         const auto persist_daily = [&](const PredictionWindow &window,
                                        const std::string &symbol) -> bool {
+          if (live_mode && !arrakis::news::regular_session_open(window)) return false;
           arrakis::runtime::ScopedMetricsTimer daily_timer(
               metrics, "news_enricher_daily_feature_assembly_seconds");
           auto &aggregate = aggregates[symbol];
@@ -312,6 +328,9 @@ int main() {
               xlk_days, spy_days, window.trading_date);
           if (!market_values)
             return false;
+          // Unchanged inputs keep their old timestamp, so a stalled feed is visible.
+          PublishedInputs inputs{window.trading_date, *market_values, aggregate.size()};
+          if (live_mode && last_published[symbol] == inputs) return true;
           const auto& baseline = training_stats.at(symbol);
           const auto combined_values = arrakis::news::combine_feature_values(*market_values, daily.values);
           std::ostringstream drift;
@@ -411,11 +430,25 @@ int main() {
           arrakis::observability::stage_trace().mark(
               event_id, "daily_news_features_publish",
               "daily_news_features_persist");
+          last_published[symbol] = std::move(inputs);
           return true;
         };
         std::size_t idle_polls = 0;
         std::string finalized_date;
+        auto next_refresh = std::chrono::steady_clock::now();
         while (running != 0) {
+          if (live_mode && std::chrono::steady_clock::now() >= next_refresh) {
+            next_refresh = std::chrono::steady_clock::now() + std::chrono::seconds{refresh_seconds};
+            const auto window = current_window();
+            if (aggregate_date != window.trading_date) {
+              aggregates.clear();
+              aggregate_retained_bytes.clear();
+              aggregate_date = window.trading_date;
+            }
+            for (const auto &symbol : target_symbols)
+              static_cast<void>(persist_daily(window, symbol));
+            metrics.increment("news_enricher_live_refreshes_total");
+          }
           const auto record =
               [&] {
                 arrakis::runtime::ScopedMetricsTimer poll_timer(metrics, "news_enricher_kafka_poll_seconds");
@@ -467,7 +500,7 @@ int main() {
               metrics.set("arrakis_service_ready", 0);
               return EXIT_SUCCESS;
             }
-            if (!run_once && idle_polls >= std::max<std::size_t>(
+            if (!run_once && !live_mode && idle_polls >= std::max<std::size_t>(
                                                1U, idle_polls_before_exit)) {
               idle_polls = 0;
               const auto window = current_window();

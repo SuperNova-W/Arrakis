@@ -194,6 +194,23 @@ function toError(error: unknown): MlApiError {
   return new MlApiError(error instanceof Error ? error.message : 'The research document could not be loaded.', 'NETWORK_ERROR')
 }
 
+const REFRESH_INTERVAL_MS = 60_000
+
+function toState(document: MlPayload): Omit<MlState, 'refresh'> {
+  const populated: EndpointState = { data: document, error: null }
+  const prediction: EndpointState = document.prediction
+    ? populated
+    : {
+        data: document,
+        error: new MlApiError(
+          document.prediction_error?.message ?? 'No prediction is available for this date.',
+          asErrorCode(document.prediction_error?.code),
+          document.prediction_error?.http_status,
+        ),
+      }
+  return { loading: false, prediction, news: populated, insights: populated }
+}
+
 /**
  * Loads a published research document and projects it onto the three slots the
  * UI expects. With `latest` enabled, it returns the most recent document on or
@@ -209,6 +226,20 @@ export function useMlRecommendation(date: string, symbol = 'XLK', latest = false
   const requestKey = `${symbol}:${date}:${latest}:${refreshKey}`
   const [result, setResult] = useState<{ key: string; state: Omit<MlState, 'refresh'> } | null>(null)
 
+  // Pick up new intraday predictions without clearing the one on screen. A failed
+  // background check keeps the last good result; its timestamp shows its age.
+  useEffect(() => {
+    if (!latest) return
+    const controller = new AbortController()
+    const timer = window.setInterval(() => {
+      if (window.document.visibilityState === 'hidden') return
+      fetchDocument(date, symbol, controller.signal, latest)
+        .then(payload => { if (!controller.signal.aborted) setResult({ key: requestKey, state: toState(payload) }) })
+        .catch(() => undefined)
+    }, REFRESH_INTERVAL_MS)
+    return () => { window.clearInterval(timer); controller.abort() }
+  }, [date, latest, requestKey, symbol])
+
   useEffect(() => {
     const controller = new AbortController()
     const timeout = window.setTimeout(() => controller.abort(), 20000)
@@ -218,19 +249,7 @@ export function useMlRecommendation(date: string, symbol = 'XLK', latest = false
       try {
         const document = await fetchDocument(date, symbol, controller.signal, latest)
         if (cancelled || controller.signal.aborted) return
-        const populated: EndpointState = { data: document, error: null }
-        const prediction: EndpointState = document.prediction
-          ? populated
-          : {
-              data: document,
-              error: new MlApiError(
-                document.prediction_error?.message
-                  ?? 'No prediction is available for this date.',
-                asErrorCode(document.prediction_error?.code),
-                document.prediction_error?.http_status,
-              ),
-            }
-        setResult({ key: requestKey, state: { loading: false, prediction, news: populated, insights: populated } })
+        setResult({ key: requestKey, state: toState(document) })
       } catch (error) {
         if (cancelled) return
         const failure: EndpointState = { data: null, error: toError(error) }

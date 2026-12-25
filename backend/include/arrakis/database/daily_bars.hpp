@@ -186,16 +186,27 @@ struct DailyBarRecord final {
     return bars;
 }
 
+inline constexpr std::ptrdiff_t kInProgressVolumeSessions = 5;
+
 // Appends the still-open session(s) reconstructed from the intraday stream,
 // but never overrides a completed end-of-day bar for the same date.
 [[nodiscard]] inline std::vector<DailyMarketBar> merge_daily_and_intraday(
     std::vector<DailyMarketBar> completed, const std::vector<DailyMarketBar>& intraday) {
+    std::vector<DailyMarketBar> additions;
     for (const auto& bar : intraday) {
         const bool present = std::ranges::any_of(completed, [&](const DailyMarketBar& existing) {
             return existing.trading_date == bar.trading_date;
         });
-        if (!present) completed.push_back(bar);
+        if (!present) additions.push_back(bar);
     }
+    // An unfinished session has only part of a day's volume, from a different
+    // feed. The models were trained on full days, so use the recent average.
+    if (std::ssize(completed) >= kInProgressVolumeSessions) {
+        double volume = 0.0;
+        for (auto it = completed.end() - kInProgressVolumeSessions; it != completed.end(); ++it) volume += it->volume;
+        for (auto& bar : additions) bar.volume = volume / static_cast<double>(kInProgressVolumeSessions);
+    }
+    completed.insert(completed.end(), additions.begin(), additions.end());
     std::ranges::sort(completed, {}, &DailyMarketBar::trading_date);
     return completed;
 }

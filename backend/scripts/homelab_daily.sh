@@ -26,6 +26,10 @@ history_end=$(date -u -d "@$((window_start + 36 * 3600))" +%FT%TZ)
 sectors="XLB XLC XLE XLF XLI XLK XLP XLRE XLU XLV XLY"
 context="SPY QQQ IWM TLT HYG GLD USO"
 
+# The live enricher shares this job's consumer group, and both share one Finnhub quota.
+trap 'compose start news-ingestion news-enricher >/dev/null 2>&1 || true' EXIT
+compose stop news-ingestion news-enricher >/dev/null 2>&1 || true
+
 for symbol in $sectors $context; do
     compose run --rm --no-deps -T --user "$(id -u):$(id -g)" \
         -v "$app_dir/backend/data/history:/history" -e FINNHUB_API_KEY="$(sed -n 's/^FINNHUB_API_KEY=//p' homelab.env)" \
@@ -47,32 +51,10 @@ compose run --rm -T \
     -e NEWS_PREDICTION_CUTOFF_UNIX_MS="$((cutoff * 1000))" \
     -e NEWS_PREDICTION_CUTOFF_ISO="$cutoff_iso" \
     -e NEWS_PREDICTION_WINDOW_START_UNIX_MS="$((window_start * 1000))" \
-    -e NEWS_ENRICHER_ONCE=true -e NEWS_ENRICHER_IDLE_POLLS=10 \
+    -e NEWS_ENRICHER_REFRESH_SECONDS=0 -e NEWS_ENRICHER_ONCE=true -e NEWS_ENRICHER_IDLE_POLLS=10 \
     -e NEWS_TARGET_SYMBOLS="$sectors" news-enricher
 
-# Context ETFs: market-only models, exported through the API and stored directly.
-out=$(mktemp -d)
-trap 'rm -rf "$out"' EXIT
-ARRAKIS_MARKET_API_URL="http://127.0.0.1:$(sed -n 's/^ARRAKIS_HOMELAB_PORT=//p' homelab.env)" \
-ARRAKIS_SIGNAL_SYMBOLS="$context" ARRAKIS_SIGNAL_DATE="$signal_date" ARRAKIS_SIGNAL_OUT_DIR="$out" \
-ARRAKIS_SIGNAL_RUN_KIND=post_close ARRAKIS_SIGNAL_WINDOW_START_ISO="$window_iso" \
-ARRAKIS_SIGNAL_CUTOFF_ISO="$cutoff_iso" GITHUB_SHA=homelab GITHUB_REPOSITORY=homelab \
-    bash backend/scripts/export_market_signals.sh
-
-for symbol in $context; do
-    doc=$(cat "$out/$symbol-$signal_date.json")
-    sql -v symbol="$symbol" -v d="$signal_date" -v cutoff="$cutoff_iso" -v ws="$window_iso" -v doc="$doc" <<'SQL'
-INSERT INTO research_signals (source_event_id, symbol, trading_date, generated_at, run_kind,
-    cutoff_timestamp, window_start_timestamp, coverage_status, article_count, model_validated,
-    feature_schema_hash, document)
-SELECT 'homelab:' || :'symbol' || ':' || :'d', :'symbol', :'d'::date, (j->>'generated_at')::timestamptz,
-    'post_close', :'cutoff'::timestamptz, :'ws'::timestamptz, j->>'coverage_status', 0,
-    COALESCE((j->>'model_validated')::boolean, false), j->>'feature_schema_hash', j
-FROM (SELECT :'doc'::jsonb AS j) s
-ON CONFLICT (source_event_id) WHERE source_event_id IS NOT NULL DO UPDATE SET
-    generated_at = EXCLUDED.generated_at, document = EXCLUDED.document;
-SQL
-done
+bash backend/scripts/homelab_context_signals.sh "$signal_date" post_close
 
 published=$(sql -c "SELECT count(DISTINCT symbol) FROM research_signals WHERE trading_date='$signal_date' AND source_event_id IS NOT NULL")
 echo "research documents for $signal_date: $published/18"
