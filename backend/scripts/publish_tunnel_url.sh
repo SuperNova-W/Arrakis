@@ -25,8 +25,7 @@ cd "$stage"
 vc link --yes --project "${VERCEL_PROJECT:-arrakis}" >/dev/null 2>&1
 rm -f .env.local
 set_env() {
-    vc env rm "$1" production --yes >/dev/null 2>&1 || true
-    printf '%s' "$2" | vc env add "$1" production >/dev/null
+    printf '%s' "$2" | vc env add "$1" production --force >/dev/null
 }
 set_env VITE_MARKET_API_BASE_URL "https://$host/api/v1"
 set_env VITE_MARKET_API_WS_URL "wss://$host/ws/v1/market"
