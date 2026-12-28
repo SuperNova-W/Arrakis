@@ -7,6 +7,8 @@ This file is authoritative. Read it first, then open only the doc you need.
 
 | Need | Read |
 |---|---|
+| Where work stopped, open items, prediction-market findings | [docs/handoff.md](docs/handoff.md) |
+| Current direction: earnings straddles on 25 stocks, results and how to run | [docs/earnings-straddle-plan.md](docs/earnings-straddle-plan.md) |
 | Services, topics, delivery guarantees, configuration | [docs/architecture.md](docs/architecture.md) |
 | Deploy, daily job, recovery, backups | [docs/operations.md](docs/operations.md) |
 | Data, models, results, closed experiments | [docs/research.md](docs/research.md) |
@@ -14,8 +16,10 @@ This file is authoritative. Read it first, then open only the doc you need.
 | Why something is the way it is | [DECISIONS.md](DECISIONS.md) |
 | Holdout rules and candidate results | [experiments/HOLDOUT_LEDGER.md](experiments/HOLDOUT_LEDGER.md), [experiments/LEADERBOARD.md](experiments/LEADERBOARD.md) |
 
-## Current state (2026-12-25)
+## Current state (2026-12-28)
 
+- **ETF work is paused.** The current direction is 25 pretend-money earnings straddle bots (`backend/services/straddle_bot`). They are built
+  and rehearsed but not scheduled. No model beat trading costs.
 - The backend runs on the homelab with Docker Compose. The public UI is on Vercel and reaches the API through
   a Cloudflare quick tunnel. GitHub Actions and Supabase are no longer used.
 - 18 ETFs get predictions: 11 sectors (FinBERT + XGBoost) and 7 context ETFs (market-only XGBoost). They
@@ -24,20 +28,27 @@ This file is authoritative. Read it first, then open only the doc you need.
 - Every model is experimental. **No tested model has shown a reproducible edge**; AUCs are about 0.5.
 - The Finnhub live trade feed (`market-ingestion`) runs on the homelab since 2026-12-25, approved by the
   user. Raw-frame capture to disk (`bench/capture_live.sh`) is still off and needs approval.
+- Two factor-study rounds across all 18 ETFs finished on 2026-12-27: no feature group passed. An ex-dividend correction
+  helps but is not deployed. Results are in
+  [docs/research.md](docs/research.md); rules in
+  [experiments/factor-research/PROTOCOL.md](experiments/factor-research/PROTOCOL.md). The earlier prediction-market work is in
+  [docs/handoff.md](docs/handoff.md).
 
 ## Hard rules
 
 1. No brokerage execution and no real trades.
-2. C++20 for application and research code. Shell for glue. Do not add Python to the implementation.
+2. C++20 for application code, including live bots. Shell and SQL for glue. Python is allowed for research in
+   `experiments/earnings-straddle/` only (user, 2026-12-27).
    The Java Beam code in `beam_oracle/` is a test oracle only.
-3. The news model is frozen FinBERT ONNX plus one XGBoost classifier per sector. Do not design,
-   train, evaluate or keep Logistic Regression models.
+3. The ETF news model is frozen FinBERT ONNX plus one XGBoost classifier per sector. The straddle study may compare
+   several sentiment and numbers models (user, 2026-12-27). Do not design, train, evaluate or keep Logistic Regression models.
 4. Never claim profitability, predictive edge, exactly-once delivery, or a performance number without
    a stored, reproducible artifact. Report negative results.
 5. Do not open a sealed holdout without registering the candidate in `experiments/HOLDOUT_LEDGER.md`.
    2023 is already spent for many candidates.
 6. Never commit secrets, `.env`, `homelab.env`, FinBERT weights, raw news, or provider captures.
-   Finnhub terms prohibit sharing its data or derived results without written approval.
+   Finnhub terms prohibit sharing its data or derived results without written approval. This repo is public: put news-based
+   findings, even in words, in the git-ignored `docs/handoff.private.md`.
 7. No spending on cloud resources without explicit approval.
 8. Keep model status honest in data (`model_validated: false`, `prediction_status: experimental`).
    The user does not want warning banners in the UI; use plain language there and hide internal IDs.
@@ -51,10 +62,11 @@ This file is authoritative. Read it first, then open only the doc you need.
 | `backend/services/feature_engine/` | Incremental market features (not consumed by the models) |
 | `backend/services/market_api/` | REST/WebSocket API and model inference |
 | `backend/services/news_nlp/` | FinBERT, daily aggregation, holdings membership, model runtime |
+| `backend/services/straddle_bot/` | Straddle model runtime, decision rule and pretend accounts |
 | `backend/services/ml_model/` | Dataset builders, trainers, walk-forward, backtests |
 | `backend/libs/`, `backend/include/` | Shared database, serialization, market, capture and streaming code |
 | `backend/proto/`, `backend/migrations/`, `backend/config/` | Schemas, SQL migrations, runtime config |
-| `backend/deploy/{news_models,market_models}/` | Deployed model artifacts and manifests |
+| `backend/deploy/{news_models,market_models,straddle_models}/` | Deployed model artifacts and manifests |
 | `backend/deploy/aws/` | Terraform for a single AWS host; validated, never provisioned |
 | `backend/scripts/` | Daily job, asset bootstrap, training runners |
 | `backend/tests/` | Unit tests, Docker integration tests, fixtures |

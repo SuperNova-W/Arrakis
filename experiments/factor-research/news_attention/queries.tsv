@@ -1,0 +1,25 @@
+query_id	query	mapping
+communication_services	telecommunications OR media OR social media	XLC
+consumer_discretionary	retail OR automobile OR travel	XLY
+consumer_staples	food OR beverage OR household products	XLP
+energy	oil OR natural gas OR energy	XLE
+financials	bank OR insurance OR financial services	XLF
+health_care	healthcare OR pharmaceutical OR hospital	XLV
+industrials	industrial OR aerospace OR transportation	XLI
+materials	mining OR chemicals OR steel	XLB
+real_estate	real estate OR housing	XLRE
+technology	technology stocks OR semiconductor	XLK
+utilities	electric utility OR power grid	XLU
+stock_market	stock market OR S&P 500	SPY
+nasdaq_technology	Nasdaq OR technology stocks	QQQ
+small_caps	small-cap stocks OR Russell 2000	IWM
+treasury_yields	Treasury yields OR bond market	TLT
+credit	high-yield bonds OR credit spreads	HYG
+gold	gold prices OR gold investment	GLD
+oil	crude oil OR oil prices	USO
+recession	recession	market
+inflation	inflation	market
+federal_reserve	Federal Reserve OR interest rates	market
+tariffs	tariffs OR trade war	market
+war	war OR geopolitical conflict	market
+banking_layoffs	banking crisis OR layoffs	market

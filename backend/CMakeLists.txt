@@ -68,6 +68,7 @@ endif()
 # news_nlp defines the point-in-time constituent resolvers used by later targets.
 add_subdirectory(services/news_nlp)
 add_subdirectory(services/ml_model)
+add_subdirectory(services/straddle_bot)
 
 if(ARRAKIS_BUILD_MARKET_STREAM)
     add_library(arrakis_capture_core

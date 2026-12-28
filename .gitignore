@@ -18,6 +18,8 @@ build/
 /backend/data/fnspid/sector_training_full/
 /backend/data/fnspid/sector_training/xlk_fresh_smoke_*
 /backend/data/market_extended/
+/backend/data/factors/
+/backend/data/options/
 
 # Raw run outputs; summaries live in docs/ and experiments/*.md
 /bench/results/
@@ -32,3 +34,11 @@ build/
 /formal/states/
 /formal/*_TTrace_*
 /states/
+
+# Local CMake trees inside experiments
+/experiments/**/.build*/
+/experiments/**/.old/
+__pycache__/
+
+# Findings that may not be published, and open security items
+/docs/handoff.private.md

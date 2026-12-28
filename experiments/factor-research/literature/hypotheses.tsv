@@ -1,0 +1,11 @@
+rank	factor	target	horizon	prior_direction	evidence_strength	survives_oos	data_source	buildable_free	source_url
+1	overnight_vs_intraday	intraday_return	within-session	negative first 30m; positive last 30m	moderate	partial; intraday only	OHLC / licensed exchange history	unverified terms	https://www.sciencedirect.com/science/article/pii/S1059056016301563
+2	VIX_futures_term_structure	SPY_return	1-20 sessions	backwardation positive contrarian	low-moderate	no true OOS verified	CFE futures settlements	unverified	https://www.mdpi.com/1911-8074/12/3/113
+3	short_term_reversal	next_close_up/fwd5_up	1-5 sessions	negative	low	not verified	OHLC	unverified terms	
+4	time_series_momentum	fwd5_up/fwd20_up	5-20 sessions	positive	low	not verified	OHLC	unverified terms	
+5	sector_relative_momentum_lead_lag	excess5_up	1-20 sessions	relative winners positive	low	not verified	OHLC	unverified terms	
+6	breadth	SPY_next_close_up	1-5 sessions	positive	low	not verified	point-in-time constituent data	no verified free source	
+7	variance_risk_premium	next_var/SPY_direction	1-20 sessions	conditional; preregister	low	not verified	Cboe options and realized OHLC	no verified free source	
+8	rates_credit_dollar_commodities	ETF-specific direction	1-20 sessions	asset-specific preregistration	low	not verified	FRED vintage-safe + OHLC	partial; vintage checks required	
+9	macro_calendar_surprises	ETF direction	1-5 sessions	none pending event-specific hypothesis	low	contemporaneous only not verified	official calendar and first releases	partial	
+10	news_sentiment_novelty	sector_next_close_up	1-5 sessions	positive sentiment positive	very low	no; local holdout failure	no verified permitted timestamped archive	no	

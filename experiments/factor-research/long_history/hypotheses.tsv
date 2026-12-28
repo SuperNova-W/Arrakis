@@ -1,0 +1,21 @@
+id	predictor	expected_sign	horizon_sessions	exact_formula
+1	short_term_reversal	-	1	negative close-to-close log return over prior 1 session
+2	one_month_momentum	+	5	close-to-close log return over prior 21 sessions
+3	twelve_minus_one_momentum	+	20	prior 252-session log return minus prior 21-session log return
+4	time_series_20d_trend	+	5	close-to-close log return over prior 20 sessions
+5	turn_of_month	+	1	1 on the last observed session of each calendar month, else 0
+6	pre_holiday	+	1	1 when next NYSE session follows an exchange holiday, else 0 (calendar unavailable)
+7	monday_effect	-	1	1 when NYSE session weekday is Monday, else 0
+8	friday_effect	+	1	1 when NYSE session weekday is Friday, else 0
+9	trailing_20d_volatility	-	1	population standard deviation of prior 20 daily close-to-close log returns
+10	vix_level	-	1	same-session VIXCLS close, first available observation; missing remains missing
+11	vix_5d_change	-	5	VIXCLS close minus close five NYSE sessions earlier
+12	yield_curve_10y_3m	+	20	DGS10 minus DGS3MO, same-date observations
+13	yield_curve_5d_change	+	5	10y-3m spread change over five NYSE sessions
+14	cross_industry_lead_lag_1d	+	1	prior session equal-weight industry return, excluding target industry
+15	industry_20d_momentum	+	5	industry close-to-close log return over prior 21 sessions
+16	industry_return_dispersion	-	1	cross-sectional standard deviation of 49 prior-session industry returns
+17	industry_breadth	+	5	fraction of 49 industries with positive prior 20-session return
+18	market_12m_momentum	+	20	market close-to-close log return over prior 252 sessions
+19	market_1m_reversal	-	5	negative market close-to-close log return over prior 21 sessions
+20	volatility_state_high	-	1	1 when trailing 20-session volatility exceeds its trailing 252-session 80th percentile

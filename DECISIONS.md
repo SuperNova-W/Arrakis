@@ -40,5 +40,8 @@ Full original text: git tag `pre-cleanup-2026-12-25`.
 | D017 (12-24) | Test cross-sectional multi-week ranking instead of more next-close classifiers | Better match for a portfolio question |
 | D018 (12-24) | No promotion after H007; H008 closed before training | Ranker missed its development gate and trailed equal weight |
 | D019 (12-24) | No promotion after H006 and H009 | No consistent gain from full news coverage; H009 failed its gates |
+| D023 (12-28) | Pause ETFs; build pretend-money earnings straddle bots with one shared model | User's choice. A shared model beat per-stock models; nothing beat trading costs, so the bots are marked unproven |
+| D024 (12-28) | Straddle bots use a level-corrected SVM, without news | User's choice. Loses less than buying everything but is not shown to make money |
+| D025 (12-28) | Keep the live SVM after the feature round | New inputs improved move-size forecasts, but no honestly chosen pipeline beat the live SVM or trading costs |
 
 Results are in [docs/research.md](docs/research.md).

@@ -1,0 +1,26 @@
+id	query	mapping
+communication	("telecom companies" OR "media companies" OR "social media companies")	XLC
+consumer_discretionary	("retail sales" OR retailers OR automakers)	XLY
+consumer_staples	("grocery prices" OR "packaged food" OR "consumer staples")	XLP
+energy_sector	("oil companies" OR "oil and gas" OR "energy stocks")	XLE
+financials	("bank stocks" OR "big banks" OR "bank earnings")	XLF
+health_care	("drug prices" OR pharmaceutical OR "health insurers")	XLV
+industrials	(manufacturing OR aerospace OR "industrial production")	XLI
+materials	("steel prices" OR "copper prices" OR chemicals)	XLB
+real_estate	("real estate market" OR "housing market" OR "commercial real estate")	XLRE
+technology	("tech stocks" OR semiconductor OR chipmakers)	XLK
+utilities	("electric utility" OR "power grid" OR "electricity prices")	XLU
+stock_market	("stock market" OR "wall street")	SPY
+nasdaq	nasdaq	QQQ
+small_business	("small business" OR "small caps" OR "russell 2000")	IWM
+treasury_yields	("treasury yields" OR "bond market")	TLT
+credit	("corporate bonds" OR "high yield bonds" OR "junk bonds")	HYG
+gold	"gold prices"	GLD
+oil	("oil prices" OR "crude oil")	USO
+recession	recession	*
+inflation	inflation	*
+federal_reserve	"federal reserve"	*
+tariffs	(tariffs OR "trade war")	*
+war	(war OR airstrike OR "military conflict")	*
+financial_stress	("banking crisis" OR "financial crisis" OR "bank failure")	*
+layoffs	(layoffs OR "job cuts")	*
