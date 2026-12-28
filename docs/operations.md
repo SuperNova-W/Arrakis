@@ -13,6 +13,7 @@ How to run, deploy and recover Arrakis.
 | Secrets | `homelab.env`, mode 600, never committed: `ARRAKIS_HOMELAB_PORT`, `POSTGRES_PASSWORD`, `FINNHUB_API_KEY`, `CORS_ALLOWED_ORIGINS` |
 | Intraday schedule | cron `*/5 13-21 * * 1-5`, log `~/apps/arrakis/context.log` |
 | Daily schedule | cron `30 22 * * 1-5`, log `~/apps/arrakis/daily.log` |
+| News archive | cron `15 23 * * *`, log `~/apps/arrakis/news-archive.log` |
 
 From a Tailscale-connected machine: `ssh -L 3087:127.0.0.1:3087 yash@<tailscale-ip>`, then http://localhost:3087.
 
@@ -102,6 +103,19 @@ only the services that were running.
 
 It holds a lock, so overlapping runs exit. Rerunning a date is safe. For fewer than 18 documents, check
 `daily.log`, then `dc logs --since=1h news-prediction-service market-api`.
+
+## Nightly news archive
+
+[`backend/scripts/homelab_news_archive.sh`](../backend/scripts/homelab_news_archive.sh) saves company news for the 141 stocks in
+[`news_archive_symbols.txt`](../backend/config/news_archive_symbols.txt) every night at 23:15 UTC, so sentiment can later be tested on what was
+known at the time. Approved by the user on 2026-12-28.
+
+- Output: `~/apps/arrakis/news-archive/YYYY-MM-DD.jsonl.gz`, readable only by the owner. It is private provider data: never copy it into the repo.
+- Each story has `seen`, the time it was fetched. Nights overlap by a day; keep the first copy of each symbol and id.
+- A failed night saves nothing, and the next run reaches back to the last good one. Up to 10% of symbols may fail without stopping the run.
+- Scores are not stored. The models are frozen, so scoring later gives the same answer.
+- It takes about 10 minutes and uses about 24 of the 60 requests a minute the live services share.
+- Turn it off: remove its cron line.
 
 ## Local stack
 

@@ -43,5 +43,9 @@ Full original text: git tag `pre-cleanup-2026-12-25`.
 | D023 (12-28) | Pause ETFs; build pretend-money earnings straddle bots with one shared model | User's choice. A shared model beat per-stock models; nothing beat trading costs, so the bots are marked unproven |
 | D024 (12-28) | Straddle bots use a level-corrected SVM, without news | User's choice. Loses less than buying everything but is not shown to make money |
 | D025 (12-28) | Keep the live SVM after the feature round | New inputs improved move-size forecasts, but no honestly chosen pipeline beat the live SVM or trading costs |
+| D026 (12-28) | Keep the live SVM after the corrected rerun, refitted as `straddle-svm-2026-12-28-r2` | The nested choice scored lower (0.103 against 0.155) and lost money; the rule was set beforehand |
+| D027 (12-28) | New direction: one model that picks option, strike, expiry and size on any day | User's choice. The earnings bots pick strike and expiry by fixed rules |
+| D028 (12-28) | Any-day limits: calls, puts or straddles; learn from many stocks, trade 25; one $250,000 pretend pot; 1% a trade, 20% open; 25% chance and 10% expected gain or no trade | User's choice, made before any profit was computed |
+| D029 (12-28) | Save company news nightly on the homelab | User's approval. Sentiment cannot be tested fairly without history |
 
 Results are in [docs/research.md](docs/research.md).

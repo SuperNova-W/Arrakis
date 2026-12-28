@@ -120,7 +120,13 @@ against the base rate, with history from 1990. **No group passed, and round 1's 
 ## Earnings straddles (2026-12-28)
 
 Move size is predictable (rank correlation 0.33 on 46,034 unseen reports), but options already include it: no model beat trading costs on
-618 tradeable reports. See [the study](../experiments/earnings-straddle/README.md).
+618 tradeable reports, before or after the corrected rerun. See [the study](../experiments/earnings-straddle/README.md).
+
+## Any-day options (2026-12-28)
+
+One model that values calls, puts and straddles at every strike and expiry on any day. On development data (2021 to 2024, 1.07 million
+stock-day-expiry rows) no forecast of the price range beat the one already in option prices, and old news did not help.
+See [the study](../experiments/earnings-straddle/anytime/README.md).
 
 ## Closed branches
 

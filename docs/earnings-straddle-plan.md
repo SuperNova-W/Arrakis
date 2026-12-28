@@ -1,12 +1,13 @@
 # Earnings straddles on 25 stocks
 
-Current direction, chosen by the user on 2026-12-27. ETF work is paused; its services still run on the homelab.
+Chosen by the user on 2026-12-27. ETF work is paused; its services still run on the homelab. The newer direction, a model for any day, strike
+and expiry, is in [anytime/](../experiments/earnings-straddle/anytime/README.md).
 
 **Goal.** Before a company reports, predict how far its stock will move, compare that with what its options price in, and buy a straddle (a
 call and a put) with pretend money only when our guess is higher by more than the trading cost. One bot and one $10,000 pretend account per stock:
 [straddle_symbols.txt](../backend/config/straddle_symbols.txt).
 
-**Status, 2026-12-28.** Built and rehearsed. **No model beat trading costs in past data.** Numbers and code:
+**Status, 2026-12-28.** Built and rehearsed; all numbers were corrected and rerun. **No model beat trading costs in past data.** Numbers and code:
 [experiments/earnings-straddle](../experiments/earnings-straddle/README.md). The user asked for the bots to run anyway, marked unproven.
 They are not scheduled yet; start them as below.
 
@@ -30,7 +31,8 @@ open backend/data/options/live/index.html
 2. Confirm each report date in two sources (DoltHub and Finnhub). If they disagree, no forecast is made.
 3. Build the inputs in SQL ([features.sql](../experiments/earnings-straddle/features.sql)) from data up to the evening before entry.
 4. `straddle-predict` (C++) runs XGBoost for the move, then an SVM for the straddle's value. It matches the Python research models to
-   0.0004 or better on 6,116 past reports.
+   0.0006 or better on 6,116 past reports.
+   Strike and expiry are not predicted: the expiry with the tightest prices within 45 days, and the strike nearest the stock price.
 5. `straddle-bot` (C++) records the forecast, buys at the closing ask only if it still looks cheap, and sells at the next closing bid.
 6. If the free data drops the strike, the exit uses a cautious floor and is marked as estimated.
 

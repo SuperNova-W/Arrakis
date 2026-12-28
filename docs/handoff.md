@@ -5,44 +5,43 @@ when it goes stale; do not add a dated copy.
 
 **Also read `docs/handoff.private.md`** (git-ignored, on the user's Mac only): news findings that may not be published, and open security items.
 
-## Start here: the unfinished request
+## Start here: the any-day options model
 
-On 2026-12-28 the user asked to "fix them and rerun all 25 bots", meaning the mistakes in section 9 of the
-[study README](../experiments/earnings-straddle/README.md), then interrupted to have everything saved and pushed. **Nothing was started.** To do it:
+The user's direction since 2026-12-28: one model that decides on any day whether an option is worth buying, which one (call, put or straddle, strike,
+expiry) and how much to put in. Rules, results and code: [anytime/](../experiments/earnings-straddle/anytime/README.md).
 
-1. Charge commission ($0.65 a contract, each way) in `net` in `common.py`, so every table includes it. The C++ bots already do.
-2. Train the neural net on several seeds and average them (`models.py`). One seed gave 0.106; 12 seeds average 0.058.
-3. Rebuild `base.parquet` with the current `features.sql`: 15 of 3,305 rows carry stale analyst estimates.
-4. Rebuild the second-round inputs. The random tie between expiries is already fixed in `features2.sql`, but the grid was not rerun.
-5. Correct the prediction level the same way for the live and nested rows, so they can be compared.
-6. Report the score with days to expiry removed beside the raw score.
-7. For the 108 estimated exits with no pair quote, report results with and without them.
-8. Rerun stage 1, stage 2, the feature round and `replay.sh` for all 25 bots, then `train_live.py`. Commands are at the end of the README.
-
-Tell the user plainly that this makes the numbers right; it is not expected to make the bots profitable. Do not tune on these 618 reports again.
+- **Done:** data, five kinds of range forecast plus two added ones, the trade follower, the shared $250,000 pot, and the test with old news.
+  On 2021 to 2024 nothing beat the market's own price. The 2025 to June 2026 confirmation period has **not** been used by this model, and July to December 2026 is sealed.
+- **Next, in order:** (1) sentiment with real time stamps, from the one-year news download (`backend/data/options/anytime/news`) and the nightly archive;
+  (2) better option prices, once the user has a free Theta Data account. Check first that its end-of-day rows include bid and ask, how far
+  back they go, and that its terms allow keeping them: they forbid archiving and data mining. Credentials only through a secure prompt.
+- Do not open the confirmation period for a model that failed in development. Ask the user before opening the final test.
 
 ## Where things stand
 
 - **Direction:** ETFs are paused. 25 pretend-money earnings straddle bots are built, tested and rehearsed. They are **not scheduled or
   deployed**, so nothing runs by itself. Details: [earnings-straddle-plan.md](earnings-straddle-plan.md).
-- **Results so far:** the size of an earnings move is predictable (rank correlation 0.35). No model beat trading costs. The live model is an SVM
-  with a level correction: 83 buys, -3.6% each after spread and commission; 25-bot rehearsal, 10 trades, 4 wins, -$170. Decisions D023 to D025.
+- **The corrected rerun is finished** (2026-12-28). Every mistake in section 9 of the study README is fixed and everything was refitted. The live SVM stayed, refitted
+  as `straddle-svm-2026-12-28-r2`: 84 buys, -4.0% each after all costs; 25-bot rehearsal, 9 trades, 4 wins, +$1.60. Decision D026. Do not tune on these 618 reports again.
+- **Bug fixed on the way:** `straddle_nightly.sh` dropped an input the SVM needs, so the first real forecast would have failed.
+- **Before the next retrain:** take the split and ticker handling from `anytime/rows.sql` into `features.sql` and `features2.sql`. The splits file has wrong dates for
+  28 of 173 splits of stocks with options. It touches 2 of the 618 test reports.
 - **Dates that matter:** NFLX reports January 21 after the close; DIS and PLTR February 1. Other dates disagreed between sources on 2026-12-28.
   To record these the nightly script must be running before then.
-- **Platform:** all 12 homelab services were up on 2026-12-26 and the public site returned 200. Deployment,
+- **News archive:** a homelab cron job saves company news every night at 23:15 UTC since 2026-12-28 ([operations.md](operations.md#nightly-news-archive)).
+- **Platform:** all 12 homelab services were up on 2026-12-28 and that day's 18 after-close predictions were published. Deployment,
   rollback and the daily job are in [operations.md](operations.md).
-- **Not yet seen working:** intraday predictions on real trades. They passed a simulated session; the first
-  real one is Monday 2026-12-28, 14:30 UTC. Check it: `~/apps/arrakis/{daily,context}.log`,
-  `./dc.sh ps`, and that new rows have `run_kind: intraday`. The new UI was only checked as served, not
-  opened in a browser.
+- **Open problem: no live prices on the first real session.** On Monday 2026-12-28 the feed said it was subscribed from 12:30 UTC but no trade was stored until
+  21:10 UTC, after the close, so no intraday predictions were made. The after-close job was fine. Cause unknown. One suspect: Finnhub allows one connection per key,
+  and the key is also used elsewhere. The feed should also raise an error when a session brings no trades.
 - **Factor study:** two rounds finished 2026-12-27 for all 18 ETFs; no group beat the base rate reliably, and round 1's rates/credit
   lead did not repeat. Results are in [research.md](research.md#factor-study-2026-12-27). One useful fix, not deployed: lower the
   up-probability on known ex-dividend dates (large for HYG and TLT).
 - **Prediction markets:** on hold. Nothing is built or running.
-- **Git:** `earnings-straddles` is pushed to the public repo and is the branch to work on. It is a cleaned copy: Finnhub-derived findings were
-  removed from its history, and the straddle and factor work is one commit. The uncleaned history is the local branches
-  `model-push-2026-12-24` and `keep/full-history-2026-12-28`. **Never push those two.** Nothing was merged into `master`.
-- **Only on the user's Mac, not backed up:** `backend/data/options/` (about 9 GB: DoltHub clones, news, model tables, Python environment). Option and price data can be
+- **Git:** `earnings-straddles` is on the public repo and is the branch to work on. It is a cleaned copy: Finnhub-derived findings were
+  removed from its history. The uncleaned history is the local branches `model-push-2026-12-24` and `keep/full-history-2026-12-28`. **Never push those two.**
+  Nothing was merged into `master`. Commits from 2026-12-28 on are local until the user approves a push.
+- **Only on the user's Mac, not backed up:** `backend/data/options/` (about 11 GB: DoltHub clones, news, model tables, Python environment). Option and price data can be
   downloaded again; news older than a year cannot. The disk is 98% full.
 
 ## Factor study: picking it up
@@ -151,13 +150,15 @@ Unknown: a permitted source of live post counts and its price. Check that first.
   `backend/scripts/publish_tunnel_url.sh`.
 - Approve deleting `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from Vercel, and the Supabase project.
 - Decide whether to add the ex-dividend correction to live predictions.
-- Straddle bots: schedule them on this Mac or the homelab? Pay for one month of daytime option quotes?
+- Straddle bots: schedule them on this Mac or the homelab, before Netflix reports on January 21?
+- Pay about $80 for one month of daytime option quotes?
+- Open the free Theta Data account (the user said they will).
 
-## What the user has and has not approved (straddles)
+## What the user has and has not approved (options)
 
-Approved: commits, pushing this work to GitHub (2026-12-28), Python for research in the study folder, free public downloads, $10,000 of pretend
-money per bot, buying only, running unproven bots with that label. **Not approved:** real trades, paid data (about $80 for a month of daytime option quotes was
-proposed twice), homelab deployment, scheduling, opening the July to December 2026 outcomes, sending their email to SEC.
+Approved: local commits, Python for research in the study folder, free public downloads, pretend money ($10,000 per earnings bot; one $250,000 pot for the any-day
+model), buying only, running unproven bots with that label, the nightly news archive on the homelab. **Not approved:** real trades, paid data, scheduling or deploying
+the bots, opening the July to December 2026 outcomes, pushing without asking, sending their email to SEC.
 
 ## Working with this user
 

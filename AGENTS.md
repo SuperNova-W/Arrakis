@@ -8,7 +8,8 @@ This file is authoritative. Read it first, then open only the doc you need.
 | Need | Read |
 |---|---|
 | Where work stopped, open items, prediction-market findings | [docs/handoff.md](docs/handoff.md) |
-| Current direction: earnings straddles on 25 stocks, results and how to run | [docs/earnings-straddle-plan.md](docs/earnings-straddle-plan.md) |
+| Current direction: options on any day, rules and results | [experiments/earnings-straddle/anytime/README.md](experiments/earnings-straddle/anytime/README.md) |
+| Earnings straddle bots on 25 stocks, results and how to run | [docs/earnings-straddle-plan.md](docs/earnings-straddle-plan.md) |
 | Services, topics, delivery guarantees, configuration | [docs/architecture.md](docs/architecture.md) |
 | Deploy, daily job, recovery, backups | [docs/operations.md](docs/operations.md) |
 | Data, models, results, closed experiments | [docs/research.md](docs/research.md) |
@@ -18,8 +19,10 @@ This file is authoritative. Read it first, then open only the doc you need.
 
 ## Current state (2026-12-28)
 
-- **ETF work is paused.** The current direction is 25 pretend-money earnings straddle bots (`backend/services/straddle_bot`). They are built
+- **ETF work is paused.** The current direction is one pretend-money model that picks option, strike, expiry and size on any day. It is research only,
+  and nothing beat the market's own prices so far. The 25 earnings straddle bots (`backend/services/straddle_bot`) are built, corrected
   and rehearsed but not scheduled. No model beat trading costs.
+- A homelab cron job saves company news every night (private data) for a later sentiment test.
 - The backend runs on the homelab with Docker Compose. The public UI is on Vercel and reaches the API through
   a Cloudflare quick tunnel. GitHub Actions and Supabase are no longer used.
 - 18 ETFs get predictions: 11 sectors (FinBERT + XGBoost) and 7 context ETFs (market-only XGBoost). They
