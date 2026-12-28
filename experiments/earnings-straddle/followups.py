@@ -25,6 +25,6 @@ for n in range(1,6):
     q=c.execute(f"""with e as (select ev.s,ev.rep,ev.en,ev.ex,a.d e0 from ev join dd z on z.d=ev.en join dd a on a.i=z.i-{n} where ev.rep between '2024-10-01' and '2026-06-30'),
      b as (select e.*,t.x,t.k,t.m,t.spr,row_number() over(partition by e.s,e.rep order by t.spr/t.m,t.x) z from e join st1 t on t.s=e.s and t.d=e.e0 and t.x>e.ex and t.x-e.ex<=45)
      select b.s,b.rep,b.en,b.m,b.spr,p.bid+l.bid xb,(p.bid+l.bid+p.ask+l.ask)/2 xm from b left join chd l on l.d=b.en and l.s=b.s and l.x=b.x and l.k=b.k and l.cp='Call' left join chd p on p.d=b.en and p.s=b.s and p.x=b.x and p.k=b.k and p.cp='Put' where z=1 and b.spr/b.m<=.10""").df()
-    miss=q.xm.isna().mean(); g=q[q.xm.notna()].copy(); g['gross']=g.xm/g.m-1; g['net']=g.xb/(g.m+g.spr/2)-1; ci,_=boot(g,lambda d:d.gross.mean(),500); t=g[g.s.isin(TOP25)]
+    miss=q.xm.isna().mean(); g=q[q.xm.notna()].copy(); g['gross']=g.xm/g.m-1; g['net']=(g.xb-ROUND_TRIP)/(g.m+g.spr/2)-1; ci,_=boot(g,lambda d:d.gross.mean(),500); t=g[g.s.isin(TOP25)]
     rows.append((n,len(g),miss,g.gross.mean(),ci[0],ci[1],g.net.mean(),(g.net>0).mean(),len(t),t.gross.mean(),t.net.mean()))
 R=pd.DataFrame(rows,columns=['sessions_before','n','missing','gross','lo','hi','net','win','n25','gross25','net25']); print(R.round(3).to_string()); R.to_csv('results_early_entry.csv',index=False,float_format='%.4f')

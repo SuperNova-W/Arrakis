@@ -27,6 +27,8 @@ public:
     };
     [[nodiscard]] Output predict(const Inputs& inputs) const;
     [[nodiscard]] const std::string& id() const { return id_; }
+    // Every column a row must have, in no particular order.
+    [[nodiscard]] std::vector<std::string> required_inputs() const;
 
 private:
     struct Impl;
@@ -38,7 +40,8 @@ struct InputRow {
     Forecast forecast;  // predicted_ratio and model_id still empty
     Inputs inputs;
 };
-[[nodiscard]] std::vector<InputRow> read_inputs(const std::filesystem::path& csv);
+// Throws if a required column is absent, even when the file has no rows, so a quiet night still exposes a broken export.
+[[nodiscard]] std::vector<InputRow> read_inputs(const std::filesystem::path& csv, const std::vector<std::string>& required = {});
 
 // Maps a value to a normal score using training quantiles, as scikit-learn's QuantileTransformer does.
 [[nodiscard]] double quantile_normal(double value, const std::vector<double>& quantiles, const std::vector<double>& references);

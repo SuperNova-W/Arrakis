@@ -11,6 +11,7 @@
 #include <iterator>
 #include <limits>
 #include <numbers>
+#include <set>
 #include <sstream>
 #include <stdexcept>
 
@@ -191,7 +192,16 @@ Model::Output Model::predict(const Inputs& inputs) const {
     return out;
 }
 
-std::vector<InputRow> read_inputs(const std::filesystem::path& csv) {
+std::vector<std::string> Model::required_inputs() const {
+    std::set<std::string> names(impl_->first.begin(), impl_->first.end());
+    names.insert(impl_->second.begin(), impl_->second.end());
+    names.erase("pm");  // both come from stage 1
+    names.erase("pm_im");
+    names.insert({"rv63", "iml"});
+    return {names.begin(), names.end()};
+}
+
+std::vector<InputRow> read_inputs(const std::filesystem::path& csv, const std::vector<std::string>& required) {
     std::ifstream in(csv);
     if (!in) throw std::runtime_error("cannot open " + csv.string());
     const auto fields = [](const std::string& line) {
@@ -206,6 +216,8 @@ std::vector<InputRow> read_inputs(const std::filesystem::path& csv) {
     const auto header = fields(line);
     const std::vector<std::string> lead{"symbol", "report_date", "as_of", "entry_date", "exit_date", "expiry"};
     if (header.size() <= lead.size() || !std::equal(lead.begin(), lead.end(), header.begin())) throw std::runtime_error("unexpected header in " + csv.string());
+    for (const auto& name : required)
+        if (std::find(header.begin(), header.end(), name) == header.end()) throw std::runtime_error("missing input " + name + " in " + csv.string());
     std::vector<InputRow> out;
     while (std::getline(in, line)) {
         const auto r = fields(line);

@@ -14,7 +14,7 @@ def one(q):
             out[f'{k}|{n}']=M[k]().fit(X,y,None).predict(Z)
     print(q,len(tr),round(time.time()-t),'s',flush=True); return out,{(str(q),n):R[n][:40] for n in R}
 if __name__=='__main__':
-    r=Parallel(n_jobs=4)(delayed(one)(q) for q in QS[::-1]); P=pd.concat([x[0] for x in r]); pd.to_pickle({k:v for x in r for k,v in x[1].items()},D+'stage1b_picks.pkl'); P.to_parquet(D+'stage1b.parquet')
+    r=Parallel(n_jobs=int(os.environ.get('WORKERS',4)))(delayed(one)(q) for q in QS[::-1]); P=pd.concat([x[0] for x in r]); pd.to_pickle({k:v for x in r for k,v in x[1].items()},D+'stage1b_picks.pkl'); P.to_parquet(D+'stage1b.parquet')
     old=pd.read_parquet(D+'stage1.parquet'); old['rep']=pd.to_datetime(old.rep); U=old.merge(P,on=['s','rep']).merge(b[['s','rep','ex']],on=['s','rep']); U['q']=U.rep.dt.to_period('Q'); U=U[U.y1.notna()&(U.q>='2023Q1')&U.past_average.notna()]; rows=[]
     for g,V in [('all',U),('liquid',U[U.ldv>17]),('top25',U[U.s.isin(TOP25)])]:
         for m in ['ridge','elastic_net','xgboost','lightgbm','catboost','random_forest','extra_trees','neural_net']:

@@ -51,7 +51,7 @@ duckdb -bail analysis/s.duckdb < "$study/model_inputs.sql"
 as_of="$(duckdb analysis/o.duckdb -noheader -list -c "select max(date) from ch join past on past.d=ch.date")"
 [[ "$as_of" == 20??-??-?? ]] || { echo "no option prices found" >&2; exit 1; }
 # Only reports entered at the next session, and only before that session closes.
-duckdb -bail analysis/s.duckdb -c "copy (select * exclude(sprl) from model_inputs where as_of='$as_of' and sprl<=0.10 and \"symbol\" in ($in_list) and entry_date + interval 16 hour > (now() at time zone 'America/New_York')) to 'inputs.csv' (header)"
+duckdb -bail analysis/s.duckdb -c "copy (select * from model_inputs where as_of='$as_of' and sprl<=0.10 and \"symbol\" in ($in_list) and entry_date + interval 16 hour > (now() at time zone 'America/New_York')) to 'inputs.csv' (header)"
 "$bin/straddle-predict" "$root/backend/deploy/straddle_models" inputs.csv forecasts.csv
 "$bin/straddle-bot" --symbols symbols.txt --ledger ledger.jsonl --quotes quotes.csv --forecasts forecasts.csv --as-of "$as_of" --summary summary.json
 duckdb -bail -c "copy (select s,rep,finnhub_date,w,confirmed from read_csv('upcoming.csv',header=true)) to 'upcoming.json' (array true)"

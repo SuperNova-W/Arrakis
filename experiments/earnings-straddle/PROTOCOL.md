@@ -103,3 +103,5 @@ The user asked for the mistakes in section 9 of the README to be fixed and every
   SVM stays and is refitted with the same settings on the corrected inputs. The C++ forecasts must then match Python within 0.001 on every
   past report.
 - Outcomes from 2026-07-01 on stay sealed.
+- **Outcome.** Nested minus SVM: -0.052 (-0.136 to +0.040); its buys lost 8.3% (-18.5% to +4.0%). Neither condition was met, so the SVM stays, refitted as
+  `straddle-svm-2026-12-28-r2`. C++ and Python agree within 0.0006 on 6,116 reports. `check_fixes.py` passes on the saved results.

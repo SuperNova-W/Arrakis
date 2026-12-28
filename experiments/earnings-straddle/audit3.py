@@ -7,7 +7,7 @@ import svm; m=lab.merge(e,on=['s','rep'],how='left',suffixes=('','_new')); T=m.t
 for c in ['an_n','an_disp','an_rev']:
     d=((m[c]-m[c+'_new']).abs()>1e-6)|(m[c].isna()!=m[c+'_new'].isna()); print(c,'rows changed',int(d.sum()),'of',len(m),'; in test',int((d&T).sum()),'; newer than allowed',int((m[c].isna()&m[c+'_new'].notna()).sum()))
 def score(tag):
-    P=walk(S2,True); P['fixed']=P.p+P['shift']; P=P[P.trade]; b=P[P.fixed*P.m_d-P.spr_d/2>(P.m_d+P.spr_d/2)*1.02]; print(tag,'score',round(qic(P,'p'),4),'buys',len(b),'net after commission',round((b.net-.026/(b.m_d+b.spr_d/2)).mean(),4))
+    P=walk(S2,True); P['fixed']=P.p+P['shift']; P=P[P.trade]; b=P[P.fixed*P.m_d-P.spr_d/2>(P.m_d+P.spr_d/2)*1.02]; print(tag,'score',round(qic(P,'p'),4),'buys',len(b),'net after commission',round(b.net.mean(),4))
 score('as saved'); n=m.copy()
 for c in ['an_n','an_disp','an_rev']: n[c]=n[c+'_new'].astype('float64')
 svm.lab=n; score('stale analyst inputs removed')

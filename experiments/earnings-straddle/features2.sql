@@ -1,4 +1,5 @@
 -- Second feature round. Run in backend/data/options: duckdb analysis/f2.duckdb < features2.sql. Everything stops at the close of `lg`.
+-- `+k*1e-9` breaks ties between equally near deltas (four decimals) towards the lower strike.
 set preserve_insertion_order=false;
 create table b as select s,rep::date rep,en::date en,ex::date ex,lg::date lg,w,rv63 from 'analysis/base.parquet';
 create table spl as select act_symbol s, ex_date d, exp(sum(ln(to_factor/for_factor))) f from read_csv('parquet/split.csv',header=true) where to_factor>0 and for_factor>0 group by 1,2;
@@ -34,24 +35,28 @@ create table tech as select b.s,b.rep,p/m5-1 ma5,p/m10-1 ma10,p/m20-1 ma20,p/m50
 create table raw as select date d,act_symbol s,expiration x,strike k,call_put cp,bid,ask,vol iv,delta dl from read_parquet('parquet/chain_*.parquet') semi join (select distinct s from b) q on q.s=act_symbol;
 create table atm as select * exclude(z) from (select c.d,c.s,c.x,c.k,(c.bid+c.ask+p.bid+p.ask)/2 m,c.ask+p.ask-c.bid-p.bid spr,(c.iv+p.iv)/2 iv,p.iv-c.iv pc_iv,row_number() over(partition by c.d,c.s,c.x order by abs(c.dl-.5),c.k) z
   from raw c join raw p on p.d=c.d and p.s=c.s and p.x=c.x and p.k=c.k and p.cp='Put' where c.cp='Call' and c.dl between .35 and .65 and c.bid>0 and c.ask>=c.bid and p.bid>0 and p.ask>=p.bid) where z=1;
-create table wing as select d,s,x,arg_min(iv,abs(dl-.25)) filter(cp='Call' and dl between .15 and .35) c25,arg_min(iv,abs(dl+.25)) filter(cp='Put' and dl between -.35 and -.15) p25,
-  arg_min(iv,abs(dl-.08)) filter(cp='Call' and dl between .03 and .14) c08,arg_min(iv,abs(dl+.08)) filter(cp='Put' and dl between -.14 and -.03) p08,count(distinct k) nk from raw where iv>0 group by all;
+-- one year at a time, to stay within a few GB of memory
+create macro wings(y) as table select d,s,x,arg_min(iv,abs(dl-.25)+k*1e-9) filter(cp='Call' and dl between .15 and .35) c25,arg_min(iv,abs(dl+.25)+k*1e-9) filter(cp='Put' and dl between -.35 and -.15) p25,
+  arg_min(iv,abs(dl-.08)+k*1e-9) filter(cp='Call' and dl between .03 and .14) c08,arg_min(iv,abs(dl+.08)+k*1e-9) filter(cp='Put' and dl between -.14 and -.03) p08,count(distinct k) nk from raw where iv>0 and year(d)=y group by all;
+create table wing as from wings(2019);
+insert into wing from wings(2020); insert into wing from wings(2021); insert into wing from wings(2022);
+insert into wing from wings(2023); insert into wing from wings(2024); insert into wing from wings(2025); insert into wing from wings(2026);
 create table iv30 as select d,s,arg_min(iv,abs(x-d-30)*1000+(x-d)) iv30 from atm where iv>0 and x-d between 14 and 60 group by all;
 create table mktiv as select d,median(iv30) miv from iv30 group by 1;
 create table snapd as select b.s,b.rep,max(a.d) sn from b join (select distinct s,d from atm) a on a.s=b.s and a.d<=b.lg and a.d>=b.lg-5 group by all;
 create table pick as select * exclude(z) from (select b.*,sn,a.x,a.m m_l,a.spr spr_l,a.iv iv_l,a.pc_iv,row_number() over(partition by b.s,b.rep order by a.spr/a.m,a.x) z from b join snapd using(s,rep) join atm a on a.s=b.s and a.d=sn and a.x>b.ex and a.x-b.ex<=45) where z=1;
-create table terms as select p.s,p.rep,arg_min(a.iv,a.x) i1,min(a.x-p.sn)::double t1,arg_min(a.iv,abs(a.x-p.sn-60)) filter(a.x-p.sn>35) i2,arg_min((a.x-p.sn)::double,abs(a.x-p.sn-60)) filter(a.x-p.sn>35) t2,count(*) nexp,avg(a.spr/a.m) spr_all from pick p join atm a on a.s=p.s and a.d=p.sn and a.x>p.ex and a.iv>0 group by all;
+create table terms as select p.s,p.rep,arg_min(a.iv,a.x) i1,min(a.x-p.sn)::double t1,arg_min(a.iv,(abs(a.x-p.sn-60),a.x)) filter(a.x-p.sn>35) i2,arg_min((a.x-p.sn)::double,(abs(a.x-p.sn-60),a.x)) filter(a.x-p.sn>35) t2,count(*) nexp,avg(a.spr/a.m) spr_all from pick p join atm a on a.s=p.s and a.d=p.sn and a.x>p.ex and a.iv>0 group by all;
 create table ivh as select p.s,p.rep,arg_max(h.iv30,h.d) iv_now,arg_max(h.iv30,h.d) filter(h.d<=p.lg-3) iv3,arg_max(h.iv30,h.d) filter(h.d<=p.lg-7) iv7,arg_max(h.iv30,h.d) filter(h.d<=p.lg-14) iv14,arg_max(h.iv30,h.d) filter(h.d<=p.lg-30) iv30,
    avg(h.iv30) iva,stddev(h.iv30) ivs,min(h.iv30) ivmin,max(h.iv30) ivmax,count(*) ivn,stddev(ln(h.iv30)) filter(h.d>=p.lg-30) vov30 from pick p join iv30 h on h.s=p.s and h.d<=p.lg and h.d>p.lg-365 where h.iv30>0 group by all;
 create table entry as select p.s,p.rep,e.k,e.m m_d,e.spr spr_d from pick p join atm e on e.s=p.s and e.d=p.en and e.x=p.x;
 create table exits as select e.s,e.rep,(c.bid+c.ask+q.bid+q.ask)/2 xm,c.bid+q.bid xb from entry e join pick p using(s,rep) join raw c on c.d=p.ex and c.s=p.s and c.x=p.x and c.k=e.k and c.cp='Call' join raw q on q.d=p.ex and q.s=p.s and q.x=p.x and q.k=e.k and q.cp='Put' where p.ex<'2026-07-01';
-create table after as select e.s,e.rep,arg_min(a.iv,a.d) av,min(a.d) ad from entry e join pick p using(s,rep) join raw a on a.s=p.s and a.x=p.x and a.d>=p.ex and a.d<=p.ex+4 and a.iv>0 and a.dl between -.75 and .75 and abs(a.dl)>.25 where p.ex<'2026-07-01' and a.d<'2026-07-01' group by all;
+create table after as select e.s,e.rep,arg_min(a.iv,(a.d,a.cp,a.k)) av,min(a.d) ad from entry e join pick p using(s,rep) join raw a on a.s=p.s and a.x=p.x and a.d>=p.ex and a.d<=p.ex+4 and a.iv>0 and a.dl between -.75 and .75 and abs(a.dl)>.25 where p.ex<'2026-07-01' and a.d<'2026-07-01' group by all;
 -- past reports: real move against the move options implied, known by `lg`
 create table done as select p.s,p.rep,p.ex,abs(exp(x.r)-1) mv,exp(x.r)-1 smv,abs(exp(x.ov)-1) gap,p.m_l/c.c im,p.sn from pick p join px x on x.s=p.s and x.d=p.ex join px c on c.s=p.s and c.d=p.sn;
 create table mvall as select b.s,b.rep,b.ex,b.rv63,exp(x.r)-1 smv,exp(x.ov)-1 gap from b join px x on x.s=b.s and x.d=b.ex;
 create table past as select b.s,b.rep,avg(q.mv/q.im) om_mean,arg_max(q.mv/q.im,q.rep) om_last,count(*) om_n,avg((q.mv>q.im)::int) om_win from b join done q on q.s=b.s and q.ex<=b.lg and q.rep>=b.rep-1100 group by all;
 create table past2 as select b.s,b.rep,avg(q.smv) h_sign,avg((q.smv>0)::int) h_up,avg(abs(q.gap))/nullif(avg(abs(q.smv)),0) h_gap,kurtosis(q.smv) h_kurt,avg(abs(q.smv)/q.rv63) filter(q.rep>=b.rep-200) h_recent,avg(abs(q.smv)/q.rv63) filter(q.rep<b.rep-200) h_older,
-   arg_min(abs(q.smv)/q.rv63,abs(b.rep-q.rep-364)) filter(b.rep-q.rep between 330 and 400) h_yago,stddev(abs(q.smv)/q.rv63) h_vol from b join mvall q on q.s=b.s and q.ex<=b.lg and q.rep>=b.rep-1100 where q.rv63>0.003 group by all;
+   arg_min(abs(q.smv)/q.rv63,(abs(b.rep-q.rep-364),q.rep)) filter(b.rep-q.rep between 330 and 400) h_yago,stddev(abs(q.smv)/q.rv63) h_vol from b join mvall q on q.s=b.s and q.ex<=b.lg and q.rep>=b.rep-1100 where q.rv63>0.003 group by all;
 create table peers as select l.lg,avg(least(q.mv/q.im,4)) se_om,median(q.mv/q.im) se_om_med,count(*) se_om_n from (select distinct lg from b) l join done q on q.ex<=l.lg and q.ex>l.lg-30 group by 1;
 create table crowd as select en,count(*) busy from b group by 1;
 create table est as select b.s,b.rep,arg_max(e.consensus,e.date) c0,arg_max(e.consensus,e.date) filter(e.date<=b.lg-30) c30,arg_max(e.high-e.low,e.date) d0,arg_max(e.high-e.low,e.date) filter(e.date<=b.lg-30) d30,arg_max(e.count,e.date) n0,arg_max(e.count,e.date) filter(e.date<=b.lg-60) n60

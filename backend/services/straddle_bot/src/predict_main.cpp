@@ -18,7 +18,7 @@ int main(int argc, char** argv) {
         std::ofstream out(argv[3], std::ios::trunc);
         out << "symbol,report_date,as_of,entry_date,exit_date,expiry,predicted_ratio,model_id\n" << std::setprecision(12);
         std::size_t count = 0;
-        for (const auto& row : read_inputs(argv[2])) {
+        for (const auto& row : read_inputs(argv[2], model.required_inputs())) {
             const auto p = model.predict(row.inputs);
             if (!std::isfinite(p.predicted_ratio)) throw std::runtime_error("no finite prediction for " + row.forecast.symbol);
             const auto& f = row.forecast;

@@ -2,7 +2,10 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
 #include <limits>
 
 namespace {
@@ -23,5 +26,25 @@ TEST(Model, LoadsTheDeployedFilesAndRejectsMissingInputs) {
     EXPECT_FALSE(model.id().empty());
     EXPECT_THROW((void)model.predict({{"rv63", 0.02}}), std::invalid_argument);
     EXPECT_THROW(Model("/nonexistent"), std::runtime_error);
+}
+
+TEST(ReadInputs, RejectsAMissingColumnEvenWithoutRows) {
+    const Model model(ARRAKIS_STRADDLE_MODEL_DIR);
+    const auto required = model.required_inputs();
+    EXPECT_NE(std::find(required.begin(), required.end(), "sprl"), required.end());
+    EXPECT_EQ(std::find(required.begin(), required.end(), "pm"), required.end());
+    const auto file = std::filesystem::temp_directory_path() / "straddle_inputs_header.csv";
+    const auto write = [&](const std::string& skip) {
+        std::ofstream out(file, std::ios::trunc);
+        out << "symbol,report_date,as_of,entry_date,exit_date,expiry";
+        for (const auto& name : required)
+            if (name != skip) out << ',' << name;
+        out << '\n';
+    };
+    write("");
+    EXPECT_TRUE(read_inputs(file, required).empty());
+    write("sprl");  // the nightly export once left this out
+    EXPECT_THROW((void)read_inputs(file, required), std::runtime_error);
+    std::filesystem::remove(file);
 }
 }  // namespace

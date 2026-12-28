@@ -11,16 +11,6 @@ TECH=['ma5','ma10','ma20','ma50','ma200','x5_20','x20_50','x50_200','macd','macd
 OPT=['skew','fly','skew_w','fly_w','pc_iv','slope','slope_r','ern_iv','ern_rv','ern_hist','fwd_iv','rv_iv20','rv_iv252','rv_iv126','ivz','ivrank2','iv3c','iv7c','iv14c','iv30c','vov30','iv_mkt','iv_vix','spr_all','nk','nexp','om_mean_se']
 LIT=['ku252','jumps','su_sd','ldv','lpx','an_n','amihud','im_rv','iv_rv','rv_iv252','slope','slope_r','om_mean','om_last','om_win','vov30','idio','ern_iv','ern_hist','hmean_im','hsd_rv','h_kurt','skew','fly','se_om','iv7c','pm_im','spr_all','dte','vix']
 ALL=list(dict.fromkeys(S2+S1+STOCK+OPT))
-def ivol(S,K,t,m):  # volatility that reproduces a straddle price
-    lo,hi=np.full(len(m),.02),np.full(len(m),6.)
-    for _ in range(50):
-        v=(lo+hi)/2; up=bs(S,K,t,v)<m; lo=np.where(up,v,lo); hi=np.where(up,hi,v)
-    return np.where((v<.03)|(v>5.9),np.nan,v)
-def after():  # vendor volatilities are often wrong for thin options, so use prices of the at-the-money pair (exit_quotes.sql)
-    a=pd.read_parquet(D+'f2_after.parquet')
-    for c in ['rep','d','x']: a[c]=pd.to_datetime(a[c])
-    t=(a.x-a.d).dt.days/365; a=a[t>0].copy(); a['av']=ivol(a.s2.values,a.k2.values,t[t>0].values,a.m2.values); a=a[a.av.notna()]
-    return a.sort_values('d').drop_duplicates(['s','rep'])[['s','rep','av','d']].rename(columns={'d':'ad'})
 def stock_rows():
     b=load_base().merge(F,on=['s','rep'],how='left')
     for c in STOCK: b[c]=pd.to_numeric(b[c]).astype(float).replace([np.inf,-np.inf],np.nan)
@@ -29,7 +19,7 @@ def load2(new_s1):
     """Rows for stage 2. `main` marks rows of the first study; their outcome and old inputs are unchanged."""
     b=stock_rows(); g=pd.read_parquet(D+'f2_opt.parquet').drop(columns=['av','ad'])
     for c in ['rep','en','ex','lg','sn','x']: g[c]=pd.to_datetime(g[c])
-    g=g.merge(after(),on=['s','rep'],how='left')
+    g=g.merge(after().drop(columns='ax'),on=['s','rep'],how='left')
     o=g.merge(b.drop(columns=['en','ex','lg']),on=['s','rep']).merge(new_s1,on=['s','rep'],how='left')
     main=pd.read_parquet(D+'stage2_inputs.parquet'); main['rep']=pd.to_datetime(main.rep)
     o['iml']=o.m_l/o.px_sn; o['im_rv']=o.iml/o.rv63; yr=252**.5; o['iv_rv']=o.iv_l/(o.rv63*yr); o['term']=o.i1-o.i2
@@ -39,10 +29,10 @@ def load2(new_s1):
     o['pm']=o.pm1n*o.rv63; o['pm_im']=o.pm/o.iml
     obs=o.xm; est=np.maximum(bs(o.c_x,o.k,(o.x-o.ex).dt.days/365,o.av),(o.c_x-o.k).abs()).where(o.av.notna()); ok=~o.split&(o.rep<SEAL)&(o.ex<SEAL)
     o['R']=(obs.where(obs.notna(),est)/o.m_d).where(ok); o['known']=o.ex.where(obs.notna(),o.ad); o['R_fix']=o.R
-    k=['s','rep']; keep=['R','net','short_net','trade','exact','yR']+S2; m=main.set_index(k); m=m[m.R.notna()]; o=o.set_index(k); i=m.index.intersection(o.index); o['main']=False; o.loc[i,'main']=True
-    for c in ['net','short_net','exact']: o[c]=np.nan
+    k=['s','rep']; m=main.set_index(k); m=m[m.R.notna()]; o=o.set_index(k); i=m.index.intersection(o.index); o['main']=False; o.loc[i,'main']=True
+    for c in ['net','short_net','exact','checked']: o[c]=np.nan
     o['pm_new'],o['pm_im_new']=o.pm,o.pm_im
-    for c in ['R','net','short_net','exact']+S2: o.loc[i,c]=m.loc[i,c].astype(float)
+    for c in ['R','net','short_net','exact','checked']+S2: o.loc[i,c]=m.loc[i,c].astype(float)
     o['known']=o.known.fillna(o.ex); o['pm'],o['pm_im']=o.pm.where(o.main,o.pm_new),o.pm_im.where(o.main,o.pm_im_new); o=o.reset_index()
     o['yR']=o.R.clip(upper=3); o['yF']=o.R_fix.where(o.R_fix.notna(),o.R).clip(upper=3); o['trade']=(o.sprl<=.1)&(o.sprd<=.1); o=o[(o.sprl<=.25)&(o.sprd<=.25)].copy()
     # new option inputs; ern_* removes ordinary daily volatility to leave the move priced for the report itself
