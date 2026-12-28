@@ -76,3 +76,30 @@ The user asked for researched features, PCA, many combinations, and a rerun of e
   depend on scale. Its rows enter the same grid, luck check and nested choice, marked `fair`.
 - **Deviations.** TabPFN trained on the newest 2,500 reports only (memory). Its first runs crashed, and the first `stage2c.py` run did not apply
   the repair; both were rerun. Outcome: the live model stays.
+
+## Corrected rerun, 2026-12-28 (written before any corrected number was computed)
+
+The user asked for the mistakes in section 9 of the README to be fixed and everything rerun. The aim is correct numbers, not better ones. The
+618 test reports have been studied many times, so no result here is proof.
+
+- **Commission.** Every net figure pays $0.65 a contract each way: four contract sides, $2.60 a straddle, as a share of the price paid. This covers
+  buying, selling and early entry. The buy rule keeps its 2% margin, because the C++ bots use that rule and already pay the commission.
+- **Neural net.** The forecast is the average of 12 networks (seeds 0 to 11) in step 2 and of 5 (seeds 0 to 4) in step 1, everywhere a neural net is
+  used, including `stage2c.py`, which had its own copy. The scores of the single networks are reported as well.
+- **Nearest neighbours** now uses the training weights when it averages the 60 neighbours. Before, they were ignored.
+- **Inputs.** Every table is rebuilt from the same downloaded files. Old tables, saved forecasts and caches are moved away first, so a step that
+  needs one stops instead of reusing it. Ties are broken in a fixed order.
+- **Level.** Every model and every nested choice is corrected the way the live bot is: the mean cross-fitted error (5 date blocks) on tradeable
+  training reports. Inputs are chosen again inside each block. The earlier "last three quarters" correction is dropped. It never affected
+  which model the nested rule picks, because that uses rank correlation only.
+- **Days to expiry.** Beside each rank correlation stands the same score with days to expiry removed: within each quarter, ranks of forecast and
+  outcome after a fit on the rank of days to expiry and its square, then averaged over quarters.
+- **Estimated exits.** Results are given for all 618 reports and again without the exits that have no pair quote to check them (108 in the audit).
+  Training is the same for both. If the two disagree, that is stated.
+- **Not changed.** Step 1 choices (`xgboost`, then `xgboost|all`), model settings, input sets, selectors, buy rule, spread limits, quarters and the
+  nested rule. No model or input set is added.
+- **Decision.** The rule of the feature round stands, now after commission: the live model changes only if the nested pipeline beats the SVM with a 95%
+  interval for the difference in rank correlation above zero, or its buy rule has a net interval above zero, on all 618 reports. Otherwise the
+  SVM stays and is refitted with the same settings on the corrected inputs. The C++ forecasts must then match Python within 0.001 on every
+  past report.
+- Outcomes from 2026-07-01 on stay sealed.
