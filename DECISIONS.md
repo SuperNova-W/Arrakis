@@ -30,6 +30,8 @@ Full original text: git tag `pre-cleanup-2026-12-25`.
 | D013 | 1,000 randomized fault trials, then 2,000 on the fixed build | 998/1,000 passed; the user stopped the 2,000-trial rerun |
 | D020 (12-24) | Homelab replaces GitHub Actions and Supabase | Deployed; private access over Tailscale |
 | D021 (12-25) | Repository cleanup: closed experiments, the old prediction service and duplicate docs removed | Recoverable from the tag |
+| D030 (12-28) | Price provider keys stay in the `edge` gateway; the public address moves from a Cloudflare quick tunnel to Tailscale Funnel | Keys in a browser bundle are public. The new address is free and survives restarts |
+| D031 (12-28) | No automatic backups and no alert messages | User's choice |
 | D022 (12-25) | Predictions refresh during the session; the after-close run stays the signal of record | Models were trained on full days, so intraday output is provisional |
 
 ## Research

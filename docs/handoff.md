@@ -37,9 +37,9 @@ expiry) and how much to put in. Rules, results and code: [anytime/](../experimen
 - **News archive:** a homelab cron job saves company news every night at 23:15 UTC since 2026-12-28 ([operations.md](operations.md#nightly-news-archive)).
 - **Platform:** all 12 homelab services were up on 2026-12-28 and that day's 18 after-close predictions were published. Deployment,
   rollback and the daily job are in [operations.md](operations.md).
-- **Open problem: no live prices on the first real session.** On Monday 2026-12-28 the feed said it was subscribed from 12:30 UTC but no trade was stored until
-  21:10 UTC, after the close, so no intraday predictions were made. The after-close job was fine. Cause unknown. One suspect: Finnhub allows one connection per key,
-  and the key is also used elsewhere. The feed should also raise an error when a session brings no trades.
+- **Live prices: fixed on 2026-12-28, not yet proven in a session.** On that Monday the feed connected but no trade arrived until 21:10 UTC,
+  so there were no intraday predictions. It now reconnects after 3 minutes without trades in an open market
+  ([operations.md](operations.md#live-trade-feed)). Check `finnhub_silent_reconnects_total` and the 5-minute bars on the next trading day.
 - **Factor study:** two rounds finished 2026-12-27 for all 18 ETFs; no group beat the base rate reliably, and round 1's rates/credit
   lead did not repeat. Results are in [research.md](research.md#factor-study-2026-12-27). One useful fix, not deployed: lower the
   up-probability on known ex-dividend dates (large for HYG and TLT).
@@ -152,9 +152,8 @@ Unknown: a permitted source of live post counts and its price. Check that first.
 
 ## Waiting on the user
 
-- Get a domain for a permanent tunnel. The quick-tunnel URL changes on restart; then rerun
-  `backend/scripts/publish_tunnel_url.sh`.
 - Approve deleting `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from Vercel, and the Supabase project.
+- A small battery backup (UPS) for the router? Power cuts took the network down on 2026-12-26 and 2026-12-28.
 - Decide whether to add the ex-dividend correction to live predictions.
 - Straddle bots: schedule them on this Mac or the homelab, before Netflix reports on January 21?
 - Pay about $80 for one month of daytime option quotes?

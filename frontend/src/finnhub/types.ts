@@ -18,40 +18,6 @@ export type Quote = {
   timestamp: number
 }
 
-export type FinnhubProfile = {
-  country?: string
-  currency?: string
-  exchange?: string
-  finnhubIndustry?: string
-  logo?: string
-  marketCapitalization?: number
-  name?: string
-  ticker?: string
-  weburl?: string
-}
-
-export type EtfHolding = {
-  symbol?: string
-  name?: string
-  share?: number
-  percent?: number
-  value?: number
-}
-
-export type EtfProfile = {
-  name?: string
-  ticker?: string
-  isin?: string
-  cusip?: string
-  assetClass?: string
-  expenseRatio?: number
-  nav?: number
-  aum?: number
-  inceptionDate?: string
-  holdings?: EtfHolding[]
-  sectorExposure?: Record<string, number>
-}
-
 export type ChartRange = '1D' | '5D' | '1M' | '3M' | '6M' | 'YTD' | '1Y' | '5Y' | 'MAX'
 
 export type ChartStyle = 'area' | 'candles'

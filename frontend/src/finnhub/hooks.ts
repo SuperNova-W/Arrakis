@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getCandles, getEtfProfile, getProfile, getQuote, FinnhubError } from './client'
-import type { Candle, ChartRange, EtfProfile, FinnhubProfile, IndicatorBundle, Quote } from './types'
+import { getQuote, FinnhubError } from './client'
+import type { Candle, IndicatorBundle, Quote } from './types'
 
 type ResourceState<T> = {
   key: string
@@ -55,24 +55,9 @@ function useFinnhubResource<T>(
   }
 }
 
-export function useFinnhubQuote(symbol: string, apiKey: string) {
-  const loader = useCallback((signal: AbortSignal) => getQuote(symbol, apiKey, signal), [symbol, apiKey])
-  return useFinnhubResource<Quote>(`quote:${symbol}:${apiKey ? 'key' : 'none'}`, Boolean(symbol && apiKey), loader)
-}
-
-export function useFinnhubCandles(symbol: string, range: ChartRange, apiKey: string) {
-  const loader = useCallback((signal: AbortSignal) => getCandles(symbol, range, apiKey, signal), [symbol, range, apiKey])
-  return useFinnhubResource<Candle[]>(`candles:${symbol}:${range}:${apiKey ? 'key' : 'none'}`, Boolean(symbol && apiKey), loader)
-}
-
-export function useFinnhubProfile(symbol: string, apiKey: string) {
-  const loader = useCallback((signal: AbortSignal) => getProfile(symbol, apiKey, signal), [symbol, apiKey])
-  return useFinnhubResource<FinnhubProfile>(`profile:${symbol}:${apiKey ? 'key' : 'none'}`, Boolean(symbol && apiKey), loader)
-}
-
-export function useFinnhubEtfProfile(symbol: string, apiKey: string) {
-  const loader = useCallback((signal: AbortSignal) => getEtfProfile(symbol, apiKey, signal), [symbol, apiKey])
-  return useFinnhubResource<EtfProfile>(`etf-profile:${symbol}:${apiKey ? 'key' : 'none'}`, Boolean(symbol && apiKey), loader)
+export function useFinnhubQuote(symbol: string) {
+  const loader = useCallback((signal: AbortSignal) => getQuote(symbol, signal), [symbol])
+  return useFinnhubResource<Quote>(`quote:${symbol}`, Boolean(symbol), loader)
 }
 
 export function useIndicators(candles: Candle[]) {

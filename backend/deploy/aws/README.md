@@ -87,8 +87,6 @@ secrets:
 - `ARRAKIS_FINBERT_MODEL_URL`
 - `ARRAKIS_FINBERT_VOCAB_URL`
 - `ARRAKIS_FINBERT_POOLED_MODEL_URL`
-- `VITE_FINNHUB_API_KEY`
-- `VITE_TWELVE_DATA_API_KEY`
 
 Pass the `github_deploy_role_arn`, `instance_id`, and `aws_region` Terraform outputs to the workflow.
 The job polls the SSM command and fails unless the API `/health` route and frontend root both return

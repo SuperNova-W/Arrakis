@@ -186,6 +186,7 @@ if(ARRAKIS_BUILD_MARKET_STREAM)
 
     add_executable(market-ingestion src/market_stream.cpp)
     target_compile_features(market-ingestion PRIVATE cxx_std_20)
+    target_include_directories(market-ingestion PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/services/news_nlp/include)
     if(BUILD_TESTING)
         target_compile_definitions(market-ingestion PRIVATE ARRAKIS_TEST_FAILPOINTS=1)
     endif()

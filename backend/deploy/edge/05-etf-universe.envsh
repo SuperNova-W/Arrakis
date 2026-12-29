@@ -1,0 +1,6 @@
+#!/bin/sh
+# Sourced by the nginx image before it fills in the template: the price routes accept only the
+# ETFs in config/etf_universe.json.
+ARRAKIS_ETF_PATTERN=$(grep -o '"symbol":"[A-Z]*"' /etc/arrakis/etf_universe.json | cut -d'"' -f4 | paste -sd'|' -)
+[ -n "$ARRAKIS_ETF_PATTERN" ] || { echo "no symbols in etf_universe.json" >&2; exit 1; }
+export ARRAKIS_ETF_PATTERN

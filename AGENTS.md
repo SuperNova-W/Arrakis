@@ -24,7 +24,7 @@ This file is authoritative. Read it first, then open only the doc you need.
   and rehearsed but not scheduled. No model beat trading costs.
 - A homelab cron job saves company news every night (private data) for a later sentiment test.
 - The backend runs on the homelab with Docker Compose. The public UI is on Vercel and reaches the API through
-  a Cloudflare quick tunnel. GitHub Actions and Supabase are no longer used.
+  Tailscale Funnel, at a permanent address. GitHub Actions and Supabase are no longer used.
 - 18 ETFs get predictions: 11 sectors (FinBERT + XGBoost) and 7 context ETFs (market-only XGBoost). They
   refresh about every 5 minutes while the market is open (`run_kind: intraday`, provisional); a weekday
   cron job at 22:30 UTC publishes the final after-close set.

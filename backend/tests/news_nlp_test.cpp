@@ -56,6 +56,34 @@ TEST(MarketWindowTest, RegularSessionIsOpenOnlyDuringNewYorkTradingHours) {
     EXPECT_FALSE(at(27, 16, 0));   // Sunday
 }
 
+TEST(MarketWindowTest, KnowsScheduledExchangeHolidaysAndEarlyCloses) {
+    using namespace std::chrono;
+    const std::vector<year_month_day> holidays{
+        2026y / 1 / 1, 2026y / 1 / 19, 2026y / 2 / 16, 2026y / 4 / 3, 2026y / 5 / 25,
+        2026y / 6 / 19, 2026y / 7 / 3, 2026y / 9 / 7, 2026y / 11 / 26, 2026y / 12 / 25,
+        2027y / 1 / 1, 2027y / 1 / 18, 2027y / 2 / 15, 2027y / 3 / 26, 2027y / 5 / 31,
+        2027y / 6 / 18, 2027y / 7 / 5, 2027y / 9 / 6, 2027y / 11 / 25, 2027y / 12 / 24};
+    std::vector<year_month_day> found;
+    for (sys_days date{2026y / 1 / 1}; date <= sys_days{2027y / 12 / 31}; date += days{1})
+        if (arrakis::news::us_market_holiday(date)) found.emplace_back(date);
+    EXPECT_EQ(found, holidays);
+    EXPECT_FALSE(arrakis::news::us_market_holiday(2021y / 12 / 31));  // New Year's Day 2022 was a Saturday
+
+    std::vector<year_month_day> early;
+    for (sys_days date{2025y / 1 / 1}; date <= sys_days{2027y / 12 / 31}; date += days{1})
+        if (arrakis::news::us_market_early_close(date)) early.emplace_back(date);
+    EXPECT_EQ(early, (std::vector<year_month_day>{2025y / 7 / 3, 2025y / 11 / 28, 2025y / 12 / 24,
+                                                  2026y / 11 / 27, 2026y / 12 / 24, 2027y / 11 / 26}));
+
+    const auto open_at = [](const sys_days date, const hours utc_hour) {
+        return arrakis::news::regular_session_open(
+            arrakis::news::market_window_at(time_point_cast<milliseconds>(date + utc_hour)));
+    };
+    EXPECT_FALSE(open_at(2027y / 1 / 1, hours{16}));
+    EXPECT_TRUE(open_at(2026y / 12 / 24, hours{17}));   // 12:00
+    EXPECT_FALSE(open_at(2026y / 12 / 24, hours{18}));  // 13:00
+}
+
 TEST(MarketWindowTest, AlignsCurrentCutoffAndWeekendToTheLastTradingSession) {
     using namespace std::chrono;
     const auto during_session = arrakis::news::market_window_at(

@@ -16,8 +16,7 @@ import FinnhubChart from './components/FinnhubChart'
 import { ETF_UNIVERSE, findEtf, type EtfDefinition } from './etfUniverse'
 import { FinnhubError } from './finnhub/client'
 import { calculateStatistics } from './finnhub/indicators'
-import { configuredFinnhubKey } from './finnhub/key'
-import { useFinnhubProfile, useFinnhubQuote, useIndicators } from './finnhub/hooks'
+import { useFinnhubQuote, useIndicators } from './finnhub/hooks'
 import { useLiveMarket } from './liveMarket/hooks'
 import type { Candle, ChartRange, ChartStyle, IndicatorKey, Quote } from './finnhub/types'
 import { TwelveDataError } from './twelveData/client'
@@ -26,7 +25,6 @@ import { twelveDataRangeRequest } from './twelveData/ranges'
 import { MlApiError, useMlRecommendation, type MlPayload, type MlPrediction } from './mlApi'
 import { SECTOR_SIGNAL_MODELS, XLK_SIGNAL_MODEL, type SignalModel } from './mlPipeline'
 
-const TWELVE_DATA_API_KEY = (import.meta.env.VITE_TWELVE_DATA_API_KEY ?? '').trim()
 
 const RANGES: ChartRange[] = ['1D', '5D', '1M', '3M', '6M', 'YTD', '1Y', '5Y', 'MAX']
 const INDICATORS: Array<{ key: IndicatorKey; label: string; kind: 'overlay' | 'pane' }> = [
@@ -148,8 +146,8 @@ function TileRecommendation({ symbol }: { symbol: string }) {
   </div>
 }
 
-function QuoteCard({ etf, apiKey }: { etf: EtfDefinition; apiKey: string }) {
-  const quote = useFinnhubQuote(etf.symbol, apiKey)
+function QuoteCard({ etf }: { etf: EtfDefinition }) {
+  const quote = useFinnhubQuote(etf.symbol)
   const live = useLiveMarket(etf.symbol)
   const liveCurrent = live.status === 'live' && live.lastTradeFresh
     ? live.lastTrade?.price
@@ -175,7 +173,7 @@ function QuoteCard({ etf, apiKey }: { etf: EtfDefinition; apiKey: string }) {
   </Link>
 }
 
-function Dashboard({ apiKey }: { apiKey: string }) {
+function Dashboard() {
   const sectors = ETF_UNIVERSE.filter(etf => etf.category === 'sector')
   const contexts = ETF_UNIVERSE.filter(etf => etf.category === 'context')
   return <>
@@ -183,14 +181,14 @@ function Dashboard({ apiKey }: { apiKey: string }) {
       <div className="intro-meta"><span className="eyebrow">ETF RESEARCH / MARKET OVERVIEW</span><span className="session-status"><span/>{marketStatus()} · regular US hours</span></div>
       <div className="intro-main"><h1 id="overview-title">THE MARKET.<br/><span>IN PERSPECTIVE.</span></h1></div>
     </section>
-    <EtfSection id="sectors" number="01" title="Sector by sector." description="Explore the industries moving the market." items={sectors} apiKey={apiKey}/>
-    <EtfSection id="context" number="02" title="The wider picture." description="Equities, bonds, and commodities in context." items={contexts} apiKey={apiKey}/>
+    <EtfSection id="sectors" number="01" title="Sector by sector." description="Explore the industries moving the market." items={sectors}/>
+    <EtfSection id="context" number="02" title="The wider picture." description="Equities, bonds, and commodities in context." items={contexts}/>
     <div className="data-note"><Activity size={16}/><span>Quotes supplied by Finnhub. Each fund shows its latest available research; unavailable forecasts are never estimated.</span></div>
   </>
 }
 
-function EtfSection({ id, number, title, description, items, apiKey }: { id: string; number: string; title: string; description: string; items: EtfDefinition[]; apiKey: string }) {
-  return <section id={id} className="etf-group"><div className="section-heading"><div><span className="section-number">{number} /</span><h2>{title}</h2><p>{description}</p></div><span className="fund-count">{items.length} FUNDS <ArrowUpRight size={16}/></span></div><div className="etf-grid">{items.map(etf => <QuoteCard key={etf.symbol} etf={etf} apiKey={apiKey}/>)}</div></section>
+function EtfSection({ id, number, title, description, items }: { id: string; number: string; title: string; description: string; items: EtfDefinition[] }) {
+  return <section id={id} className="etf-group"><div className="section-heading"><div><span className="section-number">{number} /</span><h2>{title}</h2><p>{description}</p></div><span className="fund-count">{items.length} FUNDS <ArrowUpRight size={16}/></span></div><div className="etf-grid">{items.map(etf => <QuoteCard key={etf.symbol} etf={etf}/>)}</div></section>
 }
 
 function csvDownload(symbol: string, candles: Candle[]) {
@@ -405,7 +403,7 @@ function MlSignalSection({ symbol, model, document, prediction }: { symbol: stri
   </section>
 }
 
-function ETFDetail({ apiKey }: { apiKey: string }) {
+function ETFDetail() {
   const symbol = window.location.pathname.split('/')[2]?.toUpperCase() ?? ''
   const definition = findEtf(symbol)
   const [range, setRange] = useState<ChartRange>('1D')
@@ -413,10 +411,9 @@ function ETFDetail({ apiKey }: { apiKey: string }) {
   const [extendedHours, setExtendedHours] = useState(false)
   const [benchmark, setBenchmark] = useState(symbol === 'SPY' ? '' : 'SPY')
   const [activeIndicators, setActiveIndicators] = useState<Set<IndicatorKey>>(new Set(['sma20']))
-  const quote = useFinnhubQuote(symbol, apiKey)
-  const candles = useTwelveDataCandles(symbol, range, TWELVE_DATA_API_KEY)
-  const profile = useFinnhubProfile(symbol, apiKey)
-  const comparison = useTwelveDataCandles(benchmark, range, TWELVE_DATA_API_KEY)
+  const quote = useFinnhubQuote(symbol)
+  const candles = useTwelveDataCandles(symbol, range)
+  const comparison = useTwelveDataCandles(benchmark, range)
   const batchInference = useMlRecommendation(currentMarketDate(), symbol, true)
   const signalModel = SECTOR_SIGNAL_MODELS[symbol]
   const batchStatus = batchInferenceStatus(batchInference)
@@ -442,17 +439,16 @@ function ETFDetail({ apiKey }: { apiKey: string }) {
   }
 
   return <>
-    <Topbar eyebrow={`FUND OVERVIEW · ${marketStatus().toUpperCase()}`} title={`${symbol} · ${profile.data?.name ?? definition.name}`}>
+    <Topbar eyebrow={`FUND OVERVIEW · ${marketStatus().toUpperCase()}`} title={`${symbol} · ${definition.name}`}>
       <Link to="/" className="outline-btn">← Dashboard</Link>
       <button className="outline-btn" disabled={!candles.data?.length} onClick={() => csvDownload(symbol, candles.data ?? [])}><Download size={14}/> Download prices</button>
-      <button className="outline-btn" onClick={() => { quote.refresh(); candles.refresh(); profile.refresh(); comparison.refresh() }}><RefreshCw size={14}/> Refresh</button>
+      <button className="outline-btn" onClick={() => { quote.refresh(); candles.refresh(); comparison.refresh() }}><RefreshCw size={14}/> Refresh</button>
     </Topbar>
 
     <section className="panel finnhub-viewer">
       <div className="viewer-header">
         <div className="quote-identity">
-          {profile.data?.logo && <img src={profile.data.logo} alt="" className="etf-logo"/>}
-          <div><div className="eyebrow">{profile.data?.exchange ?? 'US ETF'} · {profile.data?.currency ?? 'USD'}</div><h2>{definition.name}</h2><div className="quote-line"><strong>{formatPrice(quote.data?.current ?? candles.data?.at(-1)?.close)}</strong>{quote.data && <span className={quote.data.change >= 0 ? 'positive' : 'negative'}>{quote.data.change >= 0 ? '+' : ''}{quote.data.change.toFixed(2)} ({formatPercent(quote.data.changePercent)})</span>}</div><small>{marketStatus()} · quote {formatTimestamp(quote.data?.timestamp)}</small></div>
+          <div><div className="eyebrow">US ETF · USD</div><h2>{definition.name}</h2><div className="quote-line"><strong>{formatPrice(quote.data?.current ?? candles.data?.at(-1)?.close)}</strong>{quote.data && <span className={quote.data.change >= 0 ? 'positive' : 'negative'}>{quote.data.change >= 0 ? '+' : ''}{quote.data.change.toFixed(2)} ({formatPercent(quote.data.changePercent)})</span>}</div><small>{marketStatus()} · quote {formatTimestamp(quote.data?.timestamp)}</small></div>
         </div>
         <div className="viewer-header-actions">
           <div className={`batch-status status-${batchStatus.tone}`} title={`Research outlook: ${batchStatus.label}`} aria-live="polite"><Database size={13}/><span>Research outlook · {batchStatus.label}</span></div>
@@ -580,15 +576,14 @@ function MlErrorState({ error, retry }: { error: MlApiError; retry?: () => void 
   return <div role="status" className="panel empty-state finnhub-error"><WifiOff size={22}/><div><h2>{title}</h2><p>{formatMlError(error)}</p>{retry && <button className="outline-btn" onClick={retry}><RefreshCw size={14}/> Try again</button>}</div></div>
 }
 
-function RouterView({ apiKey }: { apiKey: string }) {
+function RouterView() {
   const path = window.location.pathname
-  if (path.startsWith('/etfs/')) return <ETFDetail apiKey={apiKey}/>
-  return <Dashboard apiKey={apiKey}/>
+  if (path.startsWith('/etfs/')) return <ETFDetail/>
+  return <Dashboard/>
 }
 
 export default function App() {
-  const apiKey = configuredFinnhubKey()
   return <Shell>
-    <RouterView apiKey={apiKey}/>
+    <RouterView/>
   </Shell>
 }

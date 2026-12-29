@@ -1,5 +1,7 @@
 #include "arrakis/market/finnhub_message.hpp"
 #include "arrakis/market/normalization.hpp"
+#include "arrakis/market/trade_silence.hpp"
+#include "arrakis/news/market_window.hpp"
 #include "arrakis/streaming/kafka.hpp"
 #include "arrakis/serialization/serialization.hpp"
 #include "arrakis/runtime/config.hpp"
@@ -50,6 +52,8 @@ namespace {
 volatile std::sig_atomic_t g_running = 1;
 constexpr std::chrono::milliseconds kLiveReadTimeout{180'000};
 constexpr std::chrono::seconds kStableConnection{60};
+// 18 liquid ETFs never pause this long while the market is open.
+constexpr std::chrono::seconds kTradeSilenceLimit{180};
 void stop_signal(int) { g_running = 0; } }
 
 namespace asio = boost::asio;
@@ -399,6 +403,13 @@ void run_capture_only(const Options& options, const arrakis::runtime::IngestionC
     }
 }
 
+void observe_trade_silence(arrakis::market::TradeSilence& silence, arrakis::runtime::Metrics& metrics) {
+    const bool market_open = arrakis::news::regular_session_open(arrakis::news::market_window_at(
+        std::chrono::floor<std::chrono::milliseconds>(std::chrono::system_clock::now())));
+    metrics.set("finnhub_open_market_silence_seconds",
+                silence.observe(arrakis::market::TradeSilence::Clock::now(), market_open).count());
+}
+
 template <typename WebSocket>
 void write_json(WebSocket& stream, const boost::json::object& object) {
     const auto payload = boost::json::serialize(object);
@@ -416,7 +427,8 @@ void run(const Options& options, const arrakis::runtime::IngestionConfig& config
          arrakis::runtime::Metrics& metrics, arrakis::market::TradeSpool& spool,
          arrakis::capture::Recorder* capture_recorder,
          const std::chrono::steady_clock::time_point capture_deadline,
-         const std::string& source_session_id, std::uint64_t& next_frame_index) {
+         const std::string& source_session_id, std::uint64_t& next_frame_index,
+         arrakis::market::TradeSilence& silence) {
     const auto brokers = [] { const char* value = std::getenv("KAFKA_BOOTSTRAP_SERVERS"); return value == nullptr ? std::string("localhost:9092") : std::string(value); }();
     arrakis::streaming::KafkaProducer producer(brokers, "finnhub-ingestion-v1");
     auto& stage_trace = arrakis::observability::stage_trace();
@@ -748,6 +760,7 @@ void run(const Options& options, const arrakis::runtime::IngestionConfig& config
         }
     }
     metrics.increment("finnhub_connections_total");
+    silence.subscribed(std::chrono::steady_clock::now());
     std::cout << "{\"service\":\"market-ingestion\",\"event\":\"finnhub_subscribed\",\"symbols\":"
               << symbols.size() << "}" << std::endl;
 
@@ -793,7 +806,15 @@ void run(const Options& options, const arrakis::runtime::IngestionConfig& config
             std::cerr << "{\"service\":\"market-ingestion\",\"error_code\":\"malformed_finnhub_message\",\"error\":\"" << error.what() << "\"}\n";
             continue;
         }
+        if (!frame.trades.empty()) silence.trade_received(std::chrono::steady_clock::now());
         process_frame(frame, received, arrakis::observability::stage_stamp(), frame_index);
+        observe_trade_silence(silence, metrics);
+        // A subscription can be lost while Finnhub keeps sending pings, so silence is not a read timeout.
+        if (capture_recorder == nullptr &&
+            silence.connection_is_stale(std::chrono::steady_clock::now(), kTradeSilenceLimit)) {
+            metrics.increment("finnhub_silent_reconnects_total");
+            throw std::runtime_error("no trades while the market is open; subscribing again");
+        }
     }
 
     if (capture_recorder == nullptr) {
@@ -851,13 +872,14 @@ int main(int argc, char* argv[]) {
         }
         arrakis::runtime::Metrics metrics;
         arrakis::runtime::MetricsServer metrics_server(metrics, config.metrics_port);
+        arrakis::market::TradeSilence silence(std::chrono::steady_clock::now());
         std::uint32_t delay_ms = config.initial_reconnect_delay_ms;
         std::mt19937 generator(std::random_device{}());
         while (g_running != 0) {
             const auto attempt_started = std::chrono::steady_clock::now();
             try {
                 run(options, config, metrics, spool, capture_recorder.get(), capture_deadline,
-                    source_session_id, next_frame_index);
+                    source_session_id, next_frame_index, silence);
                 if (capture_recorder && capture_recorder->record_count() > 0U)
                     capture_recorder->finalize();
                 return EXIT_SUCCESS;
@@ -875,6 +897,7 @@ int main(int argc, char* argv[]) {
                     if (capture_recorder->record_count() > 0U) capture_recorder->finalize();
                     return EXIT_SUCCESS;
                 }
+                observe_trade_silence(silence, metrics);
                 if (std::chrono::steady_clock::now() - attempt_started >= kStableConnection)
                     delay_ms = config.initial_reconnect_delay_ms;
                 std::cerr << "{\"service\":\"market-ingestion\",\"error\":\"" << exception.what() << "\",\"retry_ms\":" << delay_ms << "}\n";

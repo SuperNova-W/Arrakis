@@ -1,4 +1,5 @@
-# Bounded container logs for the services that run all the time.
+# Bounded container logs for the services that run all the time. The memory limits are at least twice
+# the peak measured on 2026-12-28, so a leak stops one service instead of the whole server.
 x-logging: &bounded-logs
   driver: json-file
   options:
@@ -9,6 +10,7 @@ services:
   kafka:
     ports: !reset []
     logging: *bounded-logs
+    mem_limit: 2g
     # The base check starts a JVM every 5 s; on a busy 4-core host those pile up and overload it.
     healthcheck:
       test: !override ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/9092"]
@@ -24,22 +26,31 @@ services:
 
   postgres:
     ports: !reset []
+    logging: *bounded-logs
+    mem_limit: 1g
     restart: unless-stopped
 
   # Finnhub WebSocket -> market.raw.trades. One connection per API key.
+  # The port is for the homelab Prometheus, which alerts when an open market delivers no trades.
   market-ingestion:
     logging: *bounded-logs
+    mem_limit: 256m
+    ports:
+      - "127.0.0.1:9101:9101"
 
   bar-aggregator:
     logging: *bounded-logs
+    mem_limit: 512m
 
   feature-engine:
     logging: *bounded-logs
+    mem_limit: 512m
 
   # One poller for all sectors: 11 requests every 2 minutes, within Finnhub's 60 per minute.
   news-ingestion:
     command: ["/opt/arrakis/news-ingestion", "--finnhub-poll", "XLB,XLC,XLE,XLF,XLI,XLK,XLP,XLRE,XLU,XLV,XLY"]
     logging: *bounded-logs
+    mem_limit: 256m
     environment:
       NEWS_POLL_INTERVAL_SECONDS: "120"
       NEWS_POLL_LOOKBACK_DAYS: "1"
@@ -47,6 +58,7 @@ services:
   # Live mode: a new prediction on every article, and every 5-minute bar, while the market is open.
   news-enricher:
     logging: *bounded-logs
+    mem_limit: 1536m
     environment:
       NEWS_ENRICHER_REFRESH_SECONDS: "60"
       NEWS_TARGET_SYMBOLS: XLB,XLC,XLE,XLF,XLI,XLK,XLP,XLRE,XLU,XLV,XLY
@@ -55,39 +67,29 @@ services:
 
   news-prediction-service:
     logging: *bounded-logs
+    mem_limit: 1g
     environment:
       NEWS_PREDICTION_SYMBOLS: XLB,XLC,XLE,XLF,XLI,XLK,XLP,XLRE,XLU,XLV,XLY
       ARRAKIS_NEWS_MODEL_ENABLED: "true"
 
   market-api:
     logging: *bounded-logs
+    mem_limit: 1536m
     ports: !reset []
     environment:
       ARRAKIS_MARKET_MODEL_ENABLED: "true"
 
-  # Public path: Cloudflare Tunnel -> edge (allow-list, rate limits) -> market-api.
+  # Public path: Tailscale Funnel on the host -> edge (allow-list, rate limits) -> market-api.
+  # The address is permanent. See "Public access" in docs/operations.md.
   edge:
-    image: nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
     logging: *bounded-logs
-    volumes:
-      - ./deploy/edge/nginx.conf:/etc/nginx/conf.d/default.conf:ro
-    networks: [default, tunnel]
-    depends_on:
-      market-api:
-        condition: service_healthy
-    restart: unless-stopped
-
-  # Without an account this is a quick tunnel: the public URL changes whenever the container restarts.
-  # After a restart run backend/scripts/publish_tunnel_url.sh.
-  cloudflared:
-    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
-    command: tunnel --no-autoupdate --metrics 0.0.0.0:2000 --url http://edge:8080
-    logging: *bounded-logs
-    networks: [tunnel]
-    depends_on: [edge]
-    restart: unless-stopped
+    mem_limit: 128m
+    ports:
+      - "127.0.0.1:3088:8080"
 
   market-ui:
+    logging: *bounded-logs
+    mem_limit: 128m
     ports: !override
       - "127.0.0.1:${ARRAKIS_HOMELAB_PORT:-3087}:80"
     restart: unless-stopped
@@ -103,7 +105,3 @@ services:
   grafana:
     profiles: [observability]
     ports: !reset []
-
-# cloudflared can reach only the edge container, not Kafka, PostgreSQL or the API.
-networks:
-  tunnel:

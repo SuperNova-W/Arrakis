@@ -291,6 +291,23 @@ services:
       retries: 6
     restart: unless-stopped
 
+  # Holds the price provider keys, so the browser never sees them. Also the only public entry point.
+  edge:
+    image: nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+    environment:
+      ARRAKIS_FINNHUB_KEY: ${FINNHUB_API_KEY:-}
+      ARRAKIS_TWELVE_DATA_KEY: ${TWELVE_DATA_API_KEY:-}
+      NGINX_ENVSUBST_FILTER: ^ARRAKIS_
+    volumes:
+      - ./deploy/edge/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./deploy/edge/prices.conf:/etc/nginx/prices.conf:ro
+      - ./deploy/edge/05-etf-universe.envsh:/docker-entrypoint.d/05-etf-universe.envsh:ro
+      - ./config/etf_universe.json:/etc/arrakis/etf_universe.json:ro
+    depends_on:
+      market-api:
+        condition: service_healthy
+    restart: unless-stopped
+
   market-ui:
     image: ${ARRAKIS_FRONTEND_IMAGE:-arrakis-frontend:local}
     build:
@@ -299,10 +316,6 @@ services:
       args:
         VITE_MARKET_API_BASE_URL: ${VITE_MARKET_API_BASE_URL:-/api/v1}
         VITE_MARKET_API_WS_URL: ${VITE_MARKET_API_WS_URL:-/ws/v1/market}
-        # Vite values are compiled into public browser assets. Keep the optional
-        # browser-client credential separate from the backend Finnhub secret.
-        VITE_FINNHUB_API_KEY: ${VITE_FINNHUB_API_KEY:-}
-        VITE_TWELVE_DATA_API_KEY: ${VITE_TWELVE_DATA_API_KEY:-}
     ports:
       - "${MARKET_UI_HOST_PORT:-3000}:80"
     depends_on:

@@ -1,8 +1,10 @@
 #include "arrakis/market/finnhub_message.hpp"
 #include "arrakis/market/normalization.hpp"
+#include "arrakis/market/trade_silence.hpp"
 #include "arrakis/runtime/metrics.hpp"
 
 #include <cassert>
+#include <chrono>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -109,6 +111,31 @@ std::string metrics_render_fixed_histograms_and_counter_families() {
     return text;
 }
 
+void trade_silence_counts_only_an_open_market() {
+    using namespace std::chrono_literals;
+    const auto start = arrakis::market::TradeSilence::Clock::time_point{} + 1h;
+    arrakis::market::TradeSilence silence(start);
+    silence.subscribed(start);
+    // Overnight, only pings arrive.
+    assert(silence.observe(start + 2h, false) == 0s);
+    assert(!silence.connection_is_stale(start + 2h, 180s));
+
+    // The market opens and the connection stays silent, as on 2026-12-28.
+    assert(silence.observe(start + 2h + 179s, true) == 179s);
+    assert(!silence.connection_is_stale(start + 2h + 179s, 180s));
+    assert(silence.observe(start + 2h + 180s, true) == 180s);
+    assert(silence.connection_is_stale(start + 2h + 180s, 180s));
+
+    // A new connection gets its own full wait, while the reported silence keeps growing.
+    silence.subscribed(start + 2h + 185s);
+    assert(!silence.connection_is_stale(start + 2h + 300s, 180s));
+    assert(silence.observe(start + 2h + 300s, true) == 300s);
+
+    silence.trade_received(start + 2h + 301s);
+    assert(silence.observe(start + 2h + 302s, true) == 1s);
+    assert(!silence.connection_is_stale(start + 2h + 400s, 180s));
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -117,6 +144,7 @@ int main(int argc, char** argv) {
     rejects_non_array_frames();
     normalizes_frames_with_stable_occurrence_and_legacy_hash_separately();
     semantic_digest_ignores_transport_metadata_but_detects_value_conflicts();
+    trade_silence_counts_only_an_open_market();
     const auto metrics_text = metrics_render_fixed_histograms_and_counter_families();
     if (argc == 2 && std::string(argv[1]) == "--metrics-exposition") {
         std::cout << metrics_text;

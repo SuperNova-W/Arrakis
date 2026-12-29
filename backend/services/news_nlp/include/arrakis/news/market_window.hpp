@@ -105,13 +105,56 @@ struct MarketWindow final {
     return {cutoff_ms, date, utc_iso_from_unix_ms(cutoff_ms), session_closed};
 }
 
-// True between 09:30 and 16:00 New York time on a weekday. Holidays are not
-// known here; they have no bars, so no features can be built for them.
+// Scheduled full-day NYSE holidays. Unscheduled closings are not known here.
+[[nodiscard]] inline bool us_market_holiday(const std::chrono::sys_days date) {
+    using namespace std::chrono;
+    const auto year_value = year_month_day{date}.year();
+    // A Saturday holiday moves to Friday and a Sunday one to Monday. New Year's Day on a
+    // Saturday moves into the previous year, where the exchange stays open.
+    const auto observed = [](const sys_days day_value) {
+        const weekday name{day_value};
+        return name == Saturday ? day_value - days{1} : name == Sunday ? day_value + days{1} : day_value;
+    };
+    const int y = static_cast<int>(year_value);
+    const int a = y % 19, b = y / 100, c = y % 100;
+    const int h = (19 * a + b - b / 4 - (b - (b + 8) / 25 + 1) / 3 + 15) % 30;
+    const int l = (32 + 2 * (b % 4) + 2 * (c / 4) - h - c % 4) % 7;
+    const int m = (a + 11 * h + 22 * l) / 451;
+    const int easter_index = h + l - 7 * m + 114;
+    const sys_days easter{year_value / month{static_cast<unsigned>(easter_index / 31)} /
+                          day{static_cast<unsigned>(easter_index % 31 + 1)}};
+    return date == observed(sys_days{year_value / January / 1}) ||
+        date == sys_days{year_value / January / Monday[3]} ||
+        date == sys_days{year_value / February / Monday[3]} ||
+        date == easter - days{2} ||
+        date == sys_days{year_value / May / Monday[last]} ||
+        date == observed(sys_days{year_value / June / 19}) ||
+        date == observed(sys_days{year_value / July / 4}) ||
+        date == sys_days{year_value / September / Monday[1]} ||
+        date == sys_days{year_value / November / Thursday[4]} ||
+        date == observed(sys_days{year_value / December / 25});
+}
+
+// Scheduled 13:00 closes: before Independence Day, after Thanksgiving, and Christmas Eve.
+[[nodiscard]] inline bool us_market_early_close(const std::chrono::sys_days date) {
+    using namespace std::chrono;
+    const year_month_day parts{date};
+    const weekday name{date};
+    return name != Saturday && name != Sunday && !us_market_holiday(date) &&
+        ((parts.month() == July && parts.day() == day{3}) ||
+         (parts.month() == December && parts.day() == day{24}) ||
+         date == sys_days{parts.year() / November / Thursday[4]} + days{1});
+}
+
+// True during the regular New York session: from 09:30 to 16:00, or to 13:00 on early-close days.
 [[nodiscard]] inline bool regular_session_open(const MarketWindow& window) {
     using namespace std::chrono;
-    const auto open_ms = eastern_midnight_unix_ms(window.trading_date) +
-        duration_cast<milliseconds>(hours{9} + minutes{30}).count();
-    return !window.session_closed && window.cutoff_unix_ms >= open_ms;
+    const auto midnight_ms = eastern_midnight_unix_ms(window.trading_date);
+    const auto date = floor<days>(sys_time<milliseconds>{milliseconds{midnight_ms}});
+    if (window.session_closed || us_market_holiday(date)) return false;
+    const auto since_midnight = milliseconds{window.cutoff_unix_ms - midnight_ms};
+    return since_midnight >= hours{9} + minutes{30} &&
+        since_midnight < (us_market_early_close(date) ? hours{13} : hours{16});
 }
 
 }  // namespace arrakis::news
