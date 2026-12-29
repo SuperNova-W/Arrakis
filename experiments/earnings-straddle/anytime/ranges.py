@@ -2,8 +2,8 @@
 import sys,os,time
 if "net" in sys.argv: import torch  # must load before xgboost, or both hang
 import numpy as np,pandas as pd,duckdb,xgboost as xgb
-D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../backend/data/options/anytime/'); TAU=np.arange(1,40)/40; KT=np.array([.025,.05,.1,.2,.3,.4,.5,.6,.7,.8,.9,.95,.975])
-NT=int(os.environ.get('THREADS',6)); DEV=pd.period_range('2021Q1','2024Q4',freq='Q'); CON=pd.period_range('2025Q1','2026Q2',freq='Q')
+H=os.path.dirname(os.path.abspath(__file__)); D=os.environ.get('ANYTIME_DIR') or os.path.join(H,'../../../backend/data/options/anytime/'); TAU=np.arange(1,40)/40; KT=np.array([.025,.05,.1,.2,.3,.4,.5,.6,.7,.8,.9,.95,.975])
+NT=int(os.environ.get('THREADS',6)); DEV=pd.period_range(*os.environ.get('QUARTERS','2021Q1 2024Q4').split(),freq='Q'); TAG=os.environ.get('TAG','dev'); TOP=int(os.environ.get('TOP',0))  # TOP: only the n stocks with the smallest price gaps in the quarter before
 
 def load():
     b=pd.read_parquet(D+'rows.parquet').rename(columns={'ne':'nrep'}); b['z']=b.lr/b.sd
@@ -71,14 +71,22 @@ def fit_predict(name,b,X,tr,te):
         return np.sort(out,1).astype('float32')
 NAMES=['market','history','scale','quantile','net','cross','shrunk']
 
+def mark(B): return str(int(pd.util.hash_pandas_object(B[['d','s','x','f','sd','lr']].round({'f':9,'sd':9,'lr':9}),index=False).sum()))  # saved forecasts are matched by position, so they carry a fingerprint of their rows
+def path(n,quarters): return D+f'q_{n}_{quarters[0]}_{quarters[-1]}.npy'
+def saved(n,B,quarters,**k):
+    f=path(n,quarters); assert open(f+'.key').read()==mark(B),f'{f} belongs to other rows'; return np.load(f,**k)
+def fair(P):  # may this stock be traded in this quarter?
+    L=pd.read_parquet(D+'liq.parquet').sort_values(['q','mg','s']); L=L.groupby('q').head(TOP) if TOP else L; L['q']=pd.to_datetime(L.q).dt.to_period('Q')
+    return pd.MultiIndex.from_frame(P[['s']].assign(q=P.d.dt.to_period('Q'))).isin(pd.MultiIndex.from_frame(L[['s','q']]))
 def run(b,X,names,quarters):
+    k=mark(b[b.q.isin(quarters)])
     for n in names:
-        f=D+f'q_{n}_{quarters[0]}_{quarters[-1]}.npy'
-        if os.path.exists(f): continue
+        f=path(n,quarters)
+        if os.path.exists(f+'.key') and open(f+'.key').read()==k: continue
         t=time.time(); te_all=b.q.isin(quarters).values; Q=np.empty((te_all.sum(),len(TAU)),'float32'); pos=np.cumsum(te_all)-1
         for q in quarters:
             tr=(b.xd<q.start_time).values&(b.x<q.start_time).values; te=(b.q==q).values; Q[pos[te]]=fit_predict(n,b,X,tr,te); print(n,q,round(time.time()-t),'s',flush=True)
-        np.save(f,Q); print(n,round(time.time()-t),'s',flush=True)
+        np.save(f,Q); open(f+'.key','w').write(k); print(n,round(time.time()-t),'s',flush=True)
 def day_mean(b,v): return pd.Series(v,b.index).groupby(b.d).mean()
 def compare(b,L,base='market',reps=2000):
     r=np.random.default_rng(0); out=[]
@@ -89,6 +97,6 @@ def compare(b,L,base='market',reps=2000):
 
 if __name__=='__main__':
     assert sys.argv[1]=='dev'; b,X=load(); print(len(b),X.shape,flush=True); run(b,X,sys.argv[2:] or NAMES,DEV); m=b.q.isin(DEV).values; B=b[m].reset_index(drop=True)
-    L={n:loss(B.z.clip(-6,6).values,np.load(D+f'q_{n}_{DEV[0]}_{DEV[-1]}.npy')) for n in NAMES if os.path.exists(D+f'q_{n}_{DEV[0]}_{DEV[-1]}.npy')}
+    L={n:loss(B.z.clip(-6,6).values,saved(n,B,DEV)) for n in NAMES if os.path.exists(path(n,DEV)+'.key')}
     c=compare(B,L); y=B.d.dt.year
-    e=(pd.DataFrame({n:[(1-day_mean(B[y==k],l[y==k]).mean()/day_mean(B[y==k],L['market'][y==k]).mean())*100 for k in range(2021,2025)] for n,l in L.items()},index=range(2021,2025)).round(2)); c=c.join(e.T); c.to_csv('results_ranges_dev.csv') if len(c)==len(NAMES) else None; print(c.to_string())
+    e=(pd.DataFrame({n:[(1-day_mean(B[y==k],l[y==k]).mean()/day_mean(B[y==k],L['market'][y==k]).mean())*100 for k in sorted(set(y))] for n,l in L.items()},index=sorted(set(y))).round(2)); c=c.join(e.T); c.to_csv(f'{H}/results_ranges_{TAG}.csv') if len(c)==len(NAMES) or TAG!='dev' else None; print(c.to_string())

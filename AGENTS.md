@@ -17,10 +17,10 @@ This file is authoritative. Read it first, then open only the doc you need.
 | Why something is the way it is | [DECISIONS.md](DECISIONS.md) |
 | Holdout rules and candidate results | [experiments/HOLDOUT_LEDGER.md](experiments/HOLDOUT_LEDGER.md), [experiments/LEADERBOARD.md](experiments/LEADERBOARD.md) |
 
-## Current state (2026-12-28)
+## Current state (2026-12-29)
 
 - **ETF work is paused.** The current direction is one pretend-money model that picks option, strike, expiry and size on any day. It is research only,
-  and nothing beat the market's own prices so far. The 25 earnings straddle bots (`backend/services/straddle_bot`) are built, corrected
+  and nothing beat the market's own prices so far, also not on complete option prices. The 25 earnings straddle bots (`backend/services/straddle_bot`) are built, corrected
   and rehearsed but not scheduled. No model beat trading costs.
 - A homelab cron job saves company news every night (private data) for a later sentiment test.
 - The backend runs on the homelab with Docker Compose. The public UI is on Vercel and reaches the API through

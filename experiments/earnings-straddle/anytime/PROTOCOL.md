@@ -99,3 +99,25 @@ Every quarter is forecast by a model trained only on options that expired before
 - **Pass.** Per-trade result after costs with a 95% interval above zero (months resampled) *and* better than random options of the same kind. Only a pass, or a pass of the
   timestamped news test, opens the confirmation period. Otherwise it stays closed.
 - **Data care.** Prices stay on the user's Mac, are never committed or shared, and are deleted when these tests end. Nothing after 2026-06-30 is downloaded.
+
+## Part 5: corrections found by checking the pipeline (written 2026-12-29, before any result of Part 4 or of the recent-news test)
+
+Found by reading the code, rebuilding the data and comparing the two price sources. No new outcome was looked at.
+
+- **Splits.** After a split an open option was looked up under its old strike number, which can belong to a different option. Now the strike, price and fee are converted by the
+  split factor. No trade of the first run was sold after a split.
+- **Ties.** Two equally good strikes were picked at random, so two builds differed slightly. The lower strike now wins. All seven forecasts are run again on the
+  rebuilt rows, and saved forecasts carry a fingerprint of their rows, so they can't be matched to the wrong ones.
+- **Renamed stock.** Gap changed its ticker from GPS to GAP in August 2024. It is one stock here, not one that ended.
+- **Mixing sources (Part 4).** Each stock and day uses one source: Theta where it was downloaded (to 2025-03-31), the old one otherwise. Theta has no deltas, so they are computed from its own
+  prices (Black's formula on the forward price). They only sort options into groups and find the strikes near the forward price.
+- **Last days (Part 4).** There is no forecast for the last four days before expiry, as before, so nothing is sold then.
+- **Two controls (Part 4).** A forecast that was secretly told part of the outcome must make money, and the same forecast handed to the wrong stocks must not. If either fails, the test is not read.
+- **When a story counts (Part 3, recent news).** From the first session that opens (9:30 New York) after it was published. Also reported: everything one day later, in case time stamps are too early.
+- **Story counts (Part 3, recent news).** The two sources cover stocks very differently, so a model trained on the raw
+  numbers of one can meet values it never saw in the other. So every news input becomes the stock's rank among that day's stocks, in training and in the test. **This version decides.** The raw version
+  first registered is reported beside it.
+- **Period (Part 3, recent news).** Test days 2026-01-09 to 2026-06-30, so that seven days of stories exist. Training stops at 2023-09-30 for both quarters.
+- **Luck check (Part 3, recent news).** Five random swaps of news between stocks instead of one, averaged.
+- **Two controls (Part 3, recent news).** A made-up score that contains part of the outcome must be found, and outcomes shuffled between stocks must show nothing.
+- **Limit known in advance.** Six months hold only six independent blocks, so the interval is rough and only a large effect can pass.

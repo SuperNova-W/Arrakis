@@ -1,4 +1,4 @@
-# Handoff (2026-12-28)
+# Handoff (2026-12-29)
 
 Where work stopped and what a new agent needs that is not in the other docs. Update or delete this file
 when it goes stale; do not add a dated copy.
@@ -11,9 +11,11 @@ The user's direction since 2026-12-28: one model that decides on any day whether
 expiry) and how much to put in. Rules, results and code: [anytime/](../experiments/earnings-straddle/anytime/README.md).
 
 - **Done:** data, five kinds of range forecast plus two added ones, the trade follower, the shared $250,000 pot, and the test with old news.
-  On 2021 to 2024 nothing beat the market's own price. The 2025 to June 2026 confirmation period has **not** been used by this model, and July to December 2026 is sealed.
-- **Next, in order:** (1) sentiment with real time stamps, from the one-year news download (`backend/data/options/anytime/news`) and the nightly archive;
-  (2) the same tests on Theta Data prices, by Part 4 of the [rules](../experiments/earnings-straddle/anytime/PROTOCOL.md).
+  On 2021 to 2024 nothing beat the market's own price. No trade was run on 2025 or later, and July to December 2026 is sealed.
+- **Done 2026-12-29:** the pipeline was checked and corrected (Part 5 of the [rules](../experiments/earnings-straddle/anytime/PROTOCOL.md)), everything was run again, the same test ran on Theta Data
+  prices (**not a pass**, 24 trades) and the time-stamped news test ran (result in the private file). Every trade was recomputed from raw files.
+- **Waiting for the user:** what to do next with this model, and whether to delete the Theta prices now. Its working copies are in `theta/work`; `theta_prep.py` rebuilds them in about 10 minutes.
+- **Watch the Mac's memory and disk.** On 2026-12-29 another project's program used 32 GB of memory and swap filled the disk for a few minutes. All downloaded files were read again afterwards: none damaged.
 - **Theta Data (checked 2026-12-28, free account works).** Free end-of-day option history starts 2023-06-01 (2023-05-31 is refused), with bid and ask from about 17:15 ET.
   In samples of 4 stocks on 2 days: 7 or 8 expiries within 75 days against our three, 5 to 10 times the quotes, and it had the five stock-days our source lacks. On 117 near-price quotes we already had, all were present and prices agreed (typical
   difference 0% to 0.6%), so the closing price gap is the same: better coverage, not cheaper trading. One request can hold a stock's whole month (NKE: 1.5 MB, 5 seconds); one request at a time, 20 a minute.

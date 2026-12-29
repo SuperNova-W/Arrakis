@@ -6,7 +6,7 @@ create or replace table etf as select act_symbol s from read_csv('parquet/symbol
 create or replace table a as select o.date d,o.act_symbol s,close c,volume::double v,high h,low l,open op,lag(close) over (partition by act_symbol order by date) pc from 'parquet/ohlcv.parquet' o semi join (select distinct s from atm) q on q.s=o.act_symbol semi join cal on cal.d=o.date where date<'2026-07-01' and close>0 and low>0;
 -- The split file has wrong dates (28 of 173 splits of these stocks), so a split counts on the day the price really jumps. No such jump: ignored.
 create or replace table jump as select s,d,ln(c/pc) j from a where pc>0 and abs(ln(c/pc))>.15;
-create or replace table spx as select s,d,exp(any_value(lf)) f from (select spl.s,ln(spl.f) lf,case when abs(ln(spl.f))<=.25 then spl.d else (select arg_min(j.d,abs(j.j+ln(spl.f))) from jump j where j.s=spl.s and abs(j.d-spl.d)<=45 and abs(j.j+ln(spl.f))<.25) end d from spl) where d is not null group by 1,2
+create or replace table spx as select s,d,exp(max(lf)) f from (select spl.s,ln(spl.f) lf,case when abs(ln(spl.f))<=.25 then spl.d else (select arg_min(j.d,abs(j.j+ln(spl.f))) from jump j where j.s=spl.s and abs(j.d-spl.d)<=45 and abs(j.j+ln(spl.f))<.25) end d from spl) where d is not null group by 1,2
  union all values ('TECH',date '2022-11-30',4),('EW',date '2020-06-01',3),('NOG',date '2020-09-21',.1); -- missing from the file
 -- Spin-offs, mergers and bad ticks found by listing every unexplained jump above 0.75: options were adjusted, so the price alone gives a false payoff.
 create or replace table odd as from (values ('AAN',date '2020-11-30'),('AIV',date '2020-12-16'),('IR',date '2020-03-02'),('IAC',date '2020-07-02'),('GRUB',date '2021-06-15'),('CZR',date '2020-07-21'),('ARNC',date '2020-04-01'),('SAFE',date '2022-08-15'),('SAFE',date '2022-08-16'),('ELME',date '2026-01-08')) t(s,d);
@@ -34,7 +34,7 @@ create or replace table skew as select date d,act_symbol s,expiration x,median(v
 create or replace table r0 as select m2.* exclude(dv0,dv1),dv0/dva t0,dv1/dva t1,ft.* exclude(d,s,sk,cf),ft.cf,ft.sk,
   ln(q.lp_c) lpx,(select count(*) from er where er.s=m2.s and er.d>m2.d and er.d<=m2.x) ne,(select min(er.d) from er where er.s=m2.s and er.d>m2.d) nx
  from m2 join ft using(d,s) join (select d,s,c lp_c from ft) q using(d,s);
-create or replace table rows as select r0.* exclude(cf,c,nx,sk),r0.c px,least(nx-r0.d,100) d2e,
+create or replace table rows as select r0.* exclude(c,nx,sk),r0.c px,least(nx-r0.d,100) d2e,
   o.d xd,o.d<r0.x-4 ended,ln(o.c*o.cf/r0.cf/r0.f) lr, -- outcome: log move from the forward price to the close on expiry day, split adjusted
   h.hm,h.hn,b1.dva dv5,b2.dva dv21,vix,vixch,vixrel,mrv,mret,(cv-pv)/nullif(av,0) sk,(cv+pv-2*av)/nullif(av,0) cu
  from r0 asof join (select d,s,sk,c,cf from ft) o on o.sk=r0.sk and o.d<=r0.x

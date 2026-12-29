@@ -1,8 +1,8 @@
 # Any-day options model
 
 Can a model look at any day, stock, strike and expiry, and tell which option is worth more than it costs? **Not so far.** Rules, written before each
-result: [PROTOCOL.md](PROTOCOL.md). Everything here is development data, 2021 to 2024. The confirmation period (2025 to June 2026) has not been used by this model,
-and July to December 2026 is sealed.
+result: [PROTOCOL.md](PROTOCOL.md). Everything here is development data, 2021 to 2024. No trade was run on 2025 or later, and July to December 2026 is sealed.
+All results were run again on 2026-12-29 after the corrections in Part 5 of the rules; the conclusions did not change.
 
 ## How it decides
 
@@ -18,12 +18,12 @@ and July to December 2026 is sealed.
 
 | Range forecast | Against the option price (95% interval) |
 |---|---|
-| Option price, half-adjusted for how cheap a stock's options look against others that day (*shrunk*, chosen) | +0.02% (0.00 to +0.03) |
-| Same, fully adjusted (*cross*) | 0.00% (-0.04 to +0.03) |
-| XGBoost, 39 inputs, size of the move (*scale*) | -0.46% (-0.71 to -0.21) |
-| Past price swings only (*history*) | -0.62% (-0.83 to -0.40) |
-| XGBoost that may lean up or down (*quantile*) | -2.3% (-5.1 to +0.2) |
-| Neural net that may lean up or down (*net*) | -6.3% (-10.2 to -2.6) |
+| Option price, half-adjusted for how cheap a stock's options look against others that day (*shrunk*, chosen) | +0.01% (-0.01 to +0.03) |
+| Same, fully adjusted (*cross*) | -0.01% (-0.04 to +0.03) |
+| XGBoost, 39 inputs, size of the move (*scale*) | -0.49% (-0.74 to -0.24) |
+| Past price swings only (*history*) | -0.62% (-0.82 to -0.40) |
+| XGBoost that may lean up or down (*quantile*) | -2.4% (-5.2 to +0.2) |
+| Neural net that may lean up or down (*net*) | -6.2% (-10.1 to -2.5) |
 
 The two that may lean were better in 2021, when most stocks rose, and worse in each of the next three years.
 
@@ -35,27 +35,44 @@ calls -2% to -5%, puts -7% to -57%, straddles -7%. The market rose over these ye
 
 | Forecast | Trades | It expected | It got (95% interval) | Against random, held to expiry | Shared pot |
 |---|---:|---:|---|---|---:|
-| *shrunk* (chosen) | 95 | +15% | -1.2% (-17.7% to +19.9%) | -8.1 points (-47.8 to +11.9) | -$11,960 |
-| market | 113 | +15% | +15.7% (-5.7% to +71.3%) | +11.7 (-8.8 to +32.8) | +$15,411 |
-| *cross* | 435 | +15% | -9.1% (-23.1% to +5.9%) | -6.1 (-21.8 to +9.1) | -$66,825 |
-| *history* | 7,334 | +19% | +1.9% (-6.4% to +11.5%) | -2.4 (-8.3 to +3.3) | +$2,588 |
-| *scale* | 5,083 | +18% | -8.7% (-15.6% to -1.5%) | -4.3 (-10.1 to +2.0) | +$1,160 |
-| *quantile* | 15,535 | +24% | -7.6% (-17.0% to +1.5%) | +3.6 (-2.5 to +9.5) | -$119,301 |
-| *net* | 18,251 | +32% | -8.0% (-15.6% to -0.1%) | +1.2 (-4.3 to +7.4) | -$116,191 |
+| *shrunk* (chosen) | 97 | +15% | +0.3% (-19.3% to +23.9%) | -3.4 points (-43.1 to +18.1) | -$8,855 |
+| market | 113 | +15% | +15.7% (-5.7% to +71.3%) | +13.5 (-10.1 to +40.0) | +$15,411 |
+| *cross* | 425 | +15% | -4.2% (-18.9% to +14.4%) | -0.6 (-15.8 to +16.4) | -$37,593 |
+| *history* | 7,436 | +19% | +0.7% (-7.5% to +11.5%) | -0.7 (-7.6 to +6.2) | +$52,389 |
+| *scale* | 5,111 | +19% | -10.7% (-16.4% to -4.5%) | -5.9 (-13.6 to +4.0) | -$100,086 |
+| *quantile* | 15,816 | +25% | -7.0% (-15.9% to +1.5%) | -0.6 (-5.2 to +4.2) | -$128,296 |
+| *net* | 18,238 | +32% | -7.4% (-15.1% to +0.4%) | +1.1 (-3.8 to +6.2) | -$131,972 |
 
 - **The options a model likes most are mostly its own mistakes.** Each expected 15% to 32% and none got that reliably.
 - The market row's profit is one trade (Public Storage calls, +$13,824 of +$15,411). Most of its trades fell in 2021, right after it learned from the 2020 crash.
-- The pot's total depends on the order of trades: rounding differences alone moved two of these totals by $11,000 to $22,000. The average per trade is the fairer number.
+- **Don't read the pot's total as a result.** It depends on which trades happen to come first. Rebuilding the same data, where only ties between equal prices and the split fix changed, moved *scale* from
+  +$1,160 to -$100,086 and *history* from +$2,588 to +$52,389. The average per trade is the fairer number; it moved by up to 5 points.
 - For scale: holding the S&P 500 fund SPY over the same four years gained 59% before dividends, about +$147,000 on the same pot.
-- On the user's 25 stocks the pots ran from -$118,236 to +$30,571. Those stocks were picked in December 2026, after many had soared, so this is not evidence.
+- On the user's 25 stocks the pots ran from -$81,208 to +$86,483. Those stocks were picked in December 2026, after many had soared, so this is not evidence.
 
-**4. Old news did not help** (FNSPID, 368 stocks, 2022 to September 2023, FinBERT scores). *How far:* 0.011% better than no news (0.000 to 0.024), 0.003% better than another
-stock's news (-0.004 to +0.011) ([rows](results_news_far.csv)). *Which way:* daily rank correlation 0.000 from news alone, and -0.001 (-0.012 to +0.010) added to price inputs
-([rows](results_news_way.csv)). These stories only have dates, so they were used two days late. A fair test needs time stamps, which the nightly archive now records.
+**4. Old news did not help** (FNSPID, 368 stocks, 2022 to September 2023, FinBERT scores). *How far:* -0.001% against no news (-0.012 to +0.011), -0.001% against another
+stock's news (-0.011 to +0.009) ([rows](results_news_far.csv)). *Which way:* daily rank correlation -0.002 (-0.028 to +0.024) from news alone, and -0.008 (-0.015 to -0.001) added to price
+inputs ([rows](results_news_way.csv)). These stories only have dates, so they were used two days late. The test with time-stamped news was run on 2026-12-29; its source does not allow publishing
+results, so they are kept private.
+
+**5. Complete prices did not change the answer** (Theta Data, July 2023 to December 2024, the 100 stocks with the smallest price gaps each quarter).
+
+| Forecast | Trades | It expected | It got (95% interval) | Without the best trade | Against random, held to expiry |
+|---|---:|---:|---|---:|---|
+| *shrunk* (chosen) | 24 | +15% | +22.6% (-55.3% to +144.9%) | -3.1% | +34.6 points (-75.9 to +160.1) |
+| market | 13 | +18% | -9.0% (-71.6% to +66.4%) | -24.8% | +43.5 (-118.6 to +219.5) |
+
+- **Not a pass.** The money rules let so few trades through that one put on Target decides the average. A small edge can't be ruled out either.
+- The chosen forecast was slightly worse than the market's own price on 210,777 rows: -0.06% (-0.12 to 0.00).
+- What the better data fixed: on 4,151 earlier trades, the option could be sold on 79% of the days between purchase and expiry, against 21% before. 31% of them could never be sold with the old prices, now 0.5%.
+- The purchase price was the same: 99.6% of 50,335 shared quotes from November 2023 agree within 2 cents. Trades within 14 days of expiry: 9, longer ones: 15; too few to compare ([rows](results_theta_side_by_side.csv)).
 
 ## Checks
 
-- Every one of the 86 pot trades of *shrunk* was recomputed from the raw files: all match.
+- `recheck.py` recomputes every trade from the raw quotes and closing prices without the pipeline's code: all 49,260 trades on the old prices and all 47 on the new ones match.
+- `controls.py`: a forecast secretly told part of each outcome earned +14.5% a trade (12.3 to 16.8), and the same forecast handed to the wrong stocks lost 5.1% (-6.1 to -4.0). So the test can see an edge and does not invent one.
+- Found and fixed on 2026-12-29: open options kept their old strike number after a split (it had not changed any sale), ties were broken at random, saved forecasts could be matched to
+  the wrong rows, and Gap's change of ticker looked like the end of the stock.
 - The splits file has wrong dates for 28 of 173 splits of these stocks, and some tickers changed owner (META was a fund until 2022). `rows.sql` dates a split by the real
   price jump, restarts history when a ticker changes hands, and leaves out windows with ten known spin-offs, mergers and bad ticks. Smaller spin-offs may remain.
 - Fills are at the next quote's ask, not the quote used to decide.
@@ -70,6 +87,8 @@ stock's news (-0.004 to +0.011) ([rows](results_news_far.csv)). *Which way:* dai
 
 From `backend/data/options` with `S=../../../experiments/earnings-straddle/anytime`: `duckdb anytime/a.duckdb < $S/build.sql`, then `rows.sql`, then `quotes.sql`.
 In `$S` with `P=../../../backend/data/options/venv/bin/python`: `$P ranges.py dev market history scale quantile cross shrunk`, `$P ranges.py dev net` (alone, or it hangs),
-`$P ranges.py dev` for the table, `$P trade.py NAME` for each, `$P simulate.py market history scale quantile net cross shrunk`, `$P checks.py`, `$P news_score.py`, `$P news_test.py`.
+`$P ranges.py dev` for the table, `$P trade.py NAME` for each, `$P simulate.py market history scale quantile net cross shrunk`, `$P checks.py`, `$P recheck.py CHAINS OHLCV`, `$P news_score.py`, `$P news_test.py`.
+Complete prices: `$P theta_prep.py`, the three SQL files in `theta/work`, then the same scripts with `ANYTIME_DIR`, `QUARTERS="2023Q3 2024Q4"`, `TAG=theta`, `TOP=100`, and `controls.py` before `theta_report.py`.
+Time-stamped news: `$P news_recent.py score|features|control|luck|test`.
 
 Option, price and earnings data: DoltHub `post-no-preference`, CC BY-SA 4.0. Old news: FNSPID, non-commercial research only.

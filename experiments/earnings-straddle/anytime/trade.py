@@ -1,6 +1,6 @@
 """Part 2: value every quoted call, put and straddle with a range forecast, pick, buy at the next session's ask, sell or hold to expiry."""
 import sys,numpy as np,pandas as pd,duckdb
-from ranges import D,TAU,DEV,CON
+from ranges import D,TAU,DEV,TAG,saved
 from scipy.stats import t as T4
 FEE=.0065; G=(np.arange(200)+.5)/200  # commission a share, one side; 200 equally likely prices
 
@@ -37,5 +37,5 @@ def screen(B,book,quarters,last,min_ret=.05):
     return pd.concat(out,ignore_index=True),pd.concat(cal,ignore_index=True)
 if __name__=='__main__':
     from ranges import load
-    name=sys.argv[1]; b,_=load(); B=b[b.q.isin(DEV)].reset_index(drop=True); book=Book(B,np.load(D+f'q_{name}_{DEV[0]}_{DEV[-1]}.npy',mmap_mode='r'),name in LEAN); C,cal=screen(B,book,DEV,'2024-12-31')
-    C.to_parquet(D+f'c_{name}_dev.parquet'); cal.to_parquet(D+f'cal_{name}_dev.parquet'); print(len(C)); print(cal.groupby(['kind','b'],observed=True).agg(n=('n','sum'),forecast=('fv','mean'),actual=('rv','mean'),after_costs=('rc','mean')).round(3).to_string())
+    name=sys.argv[1]; b,_=load(); B=b[b.q.isin(DEV)].reset_index(drop=True); book=Book(B,saved(name,B,DEV,mmap_mode='r'),name in LEAN); C,cal=screen(B,book,DEV,'2024-12-31')
+    C.to_parquet(D+f'c_{name}_{TAG}.parquet'); cal.to_parquet(D+f'cal_{name}_{TAG}.parquet'); print(len(C)); print(cal.groupby(['kind','b'],observed=True).agg(n=('n','sum'),forecast=('fv','mean'),actual=('rv','mean'),after_costs=('rc','mean')).round(3).to_string())
