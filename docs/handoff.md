@@ -37,9 +37,11 @@ expiry) and how much to put in. Rules, results and code: [anytime/](../experimen
 - **News archive:** a homelab cron job saves company news every night at 23:15 UTC since 2026-12-28 ([operations.md](operations.md#nightly-news-archive)).
 - **Platform:** all 12 homelab services were up on 2026-12-28 and that day's 18 after-close predictions were published. Deployment,
   rollback and the daily job are in [operations.md](operations.md).
-- **Live prices: fixed on 2026-12-28, not yet proven in a session.** On that Monday the feed connected but no trade arrived until 21:10 UTC,
-  so there were no intraday predictions. It now reconnects after 3 minutes without trades in an open market
-  ([operations.md](operations.md#live-trade-feed)). Check `finnhub_silent_reconnects_total` and the 5-minute bars on the next trading day.
+- **Live prices: fixed on 2026-12-28.** On that Monday the feed connected but no trade arrived until 21:10 UTC, so there were no intraday
+  predictions. It now reconnects after 3 minutes without trades in an open market ([operations.md](operations.md#live-trade-feed)). Tested against
+  the real feed at night with a shifted clock: it reconnected after 3 min 54 s. Not yet seen working in a real session; check the 5-minute bars on the next trading day.
+- **The homelab's 1 TB disk is damaged** (1,248 replaced sectors, 8 unreadable, 131 past read errors; no errors logged since 2026-12-25). It holds `/home`:
+  project files, settings and the news archive. The databases are on the healthy SSD. The user chose to leave it and to have no backups (2026-12-28).
 - **Factor study:** two rounds finished 2026-12-27 for all 18 ETFs; no group beat the base rate reliably, and round 1's rates/credit
   lead did not repeat. Results are in [research.md](research.md#factor-study-2026-12-27). One useful fix, not deployed: lower the
   up-probability on known ex-dividend dates (large for HYG and TLT).

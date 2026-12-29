@@ -143,6 +143,7 @@ stops only live ingestion. For test data without a key, use the fixture mode in
 | Symptom | Check |
 |---|---|
 | Everything loses the network for a few minutes | A power cut restarts the router while the server, a laptop, runs on its battery. It happened on 2026-12-26 and 2026-12-28. Services reconnect alone. Check `node_power_supply_online`. |
+| File errors under `/home` on the server | Drive health: `curl -s 127.0.0.1:9633/metrics \| grep smartctl_device_attribute`. `/dev/sda` is known to be damaged; see [handoff.md](handoff.md) |
 | A container stops with exit code 137 | It reached its `mem_limit` in `docker-compose.homelab.yml` |
 | UI returns 502 | Restart `market-ui`; then `market-api` health |
 | Prediction missing or stale | Daily bars for the date, `news.daily.features`, model/schema/FinBERT version errors in `news-prediction-service` logs |
