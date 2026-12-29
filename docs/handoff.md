@@ -13,13 +13,14 @@ expiry) and how much to put in. Rules, results and code: [anytime/](../experimen
 - **Done:** data, five kinds of range forecast plus two added ones, the trade follower, the shared $250,000 pot, and the test with old news.
   On 2021 to 2024 nothing beat the market's own price. The 2025 to June 2026 confirmation period has **not** been used by this model, and July to December 2026 is sealed.
 - **Next, in order:** (1) sentiment with real time stamps, from the one-year news download (`backend/data/options/anytime/news`) and the nightly archive;
-  (2) the same tests on Theta Data prices, once their support confirms that saving prices and training on them is allowed.
+  (2) the same tests on Theta Data prices, by Part 4 of the [rules](../experiments/earnings-straddle/anytime/PROTOCOL.md).
 - **Theta Data (checked 2026-12-28, free account works).** Free end-of-day option history starts 2023-06-01 (2023-05-31 is refused), with bid and ask from about 17:15 ET.
   In samples of 4 stocks on 2 days: 7 or 8 expiries within 75 days against our three, 5 to 10 times the quotes, and it had the five stock-days our source lacks. On 117 near-price quotes we already had, all were present and prices agreed (typical
   difference 0% to 0.6%), so the closing price gap is the same: better coverage, not cheaper trading. One request can hold a stock's whole month (NKE: 1.5 MB, 5 seconds); one request at a time, 20 a minute.
-  25 stocks from June 2023 to June 2026 is about 925 requests, 141 stocks about 5,200.
-  Start it with `backend/data/options/theta/start.sh` (git-ignored; key in `.env` there, port 25503, this Mac only). `probe.sh` refuses dates from 2026-07-01 on.
-  **No bulk download yet:** the terms ban archiving, downloading and data mining. Only a few sample requests were made, and the samples were deleted.
+  **Download running since 2026-12-28 19:45 ET** at the user's request, after they were told the terms ban archiving and data mining: 4,687 stock-months, about 12 hours, under 1 GB, the 25
+  stocks first. Files are in `backend/data/options/theta/eod`; progress in `pull.log`. `run.sh` restarts it and skips finished months. The user wants the data only briefly: **delete `eod/` when the tests end.**
+  Start the terminal alone with `backend/data/options/theta/start.sh` (git-ignored; key in `.env` there, port 25503, this Mac only). `probe.sh` refuses dates from 2026-07-01 on.
+  Never publish these prices.
 - Do not open the confirmation period for a model that failed in development. Ask the user before opening the final test.
 
 ## Where things stand
@@ -157,11 +158,10 @@ Unknown: a permitted source of live post counts and its price. Check that first.
 - Decide whether to add the ex-dividend correction to live predictions.
 - Straddle bots: schedule them on this Mac or the homelab, before Netflix reports on January 21?
 - Pay about $80 for one month of daytime option quotes?
-- Theta Data: ask support@thetadata.net whether saving prices on this Mac and training a model on them is allowed, then approve the bulk download.
 
 ## What the user has and has not approved (options)
 
-Approved: local commits, Python for research in the study folder, free public downloads, pretend money ($10,000 per earnings bot; one $250,000 pot for the any-day
+Approved: local commits, Python for research in the study folder, free public downloads, the Theta Data download, pretend money ($10,000 per earnings bot; one $250,000 pot for the any-day
 model), buying only, running unproven bots with that label, the nightly news archive on the homelab. **Not approved:** real trades, paid data, scheduling or deploying
 the bots, opening the July to December 2026 outcomes, pushing without asking, sending their email to SEC.
 

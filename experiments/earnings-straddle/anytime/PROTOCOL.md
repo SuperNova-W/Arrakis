@@ -85,3 +85,17 @@ Every quarter is forecast by a model trained only on options that expired before
 - **Luck check.** The same with the news of a random other stock on the same day.
 - **Pass.** News beats no news with a 95% interval above zero (months resampled) *and* beats shuffled news. Only then does it go into Part 2.
 - Test quarters: 2022Q1 to 2023Q3 for old news (training from 2020). For recent news: trained on old news only, tested on January to June 2026.
+
+## Part 4: the same test on complete prices (written 2026-12-28, while the data was downloading and before any result)
+
+- **Why.** The free source has about three expiries a day and misses days, so many options could not be sold early. Theta Data has every strike, 7 or 8 expiries and
+  every session from June 2023. Closing price gaps are the same, so no gain from cheaper trading is expected.
+- **Stocks.** Each quarter from 2023Q3, the 100 with the smallest price gaps in the quarter before (`liq.parquet`), kept three months longer to follow open trades,
+  plus the user's 25, which are reported apart.
+- **Development: 2023Q3 to 2024Q4.** These months were already seen with the old prices, so this checks the old result; it is not new evidence.
+- **Unchanged.** *shrunk* as the chosen forecast with *market* beside it, inputs, valuation, money rules, next-quote purchase, sell rule, per-trade measure and random-option
+  comparison. Ranges are learned from the old data plus the new expiries that ended before each quarter.
+- **Reported.** The same trades on old and new prices side by side; how often a trade could be sold on any given day; expiries of 5 to 14 days apart from longer ones.
+- **Pass.** Per-trade result after costs with a 95% interval above zero (months resampled) *and* better than random options of the same kind. Only a pass, or a pass of the
+  timestamped news test, opens the confirmation period. Otherwise it stays closed.
+- **Data care.** Prices stay on the user's Mac, are never committed or shared, and are deleted when these tests end. Nothing after 2026-06-30 is downloaded.
