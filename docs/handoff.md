@@ -10,20 +10,44 @@ when it goes stale; do not add a dated copy.
 The user's direction since 2026-12-28: one model that decides on any day whether an option is worth buying, which one (call, put or straddle, strike,
 expiry) and how much to put in. Rules, results and code: [anytime/](../experiments/earnings-straddle/anytime/README.md).
 
-- **Done:** data, five kinds of range forecast plus two added ones, the trade follower, the shared $250,000 pot, and the test with old news.
-  On 2021 to 2024 nothing beat the market's own price. No trade was run on 2025 or later, and July to December 2026 is sealed.
-- **Done 2026-12-29:** the pipeline was checked and corrected (Part 5 of the [rules](../experiments/earnings-straddle/anytime/PROTOCOL.md)), everything was run again, the same test ran on Theta Data
-  prices (**not a pass**, 24 trades) and the time-stamped news test ran (result in the private file). Every trade was recomputed from raw files.
-- **Waiting for the user:** what to do next with this model, and whether to delete the Theta prices now. Its working copies are in `theta/work`; `theta_prep.py` rebuilds them in about 10 minutes.
-- **Watch the Mac's memory and disk.** On 2026-12-29 another project's program used 32 GB of memory and swap filled the disk for a few minutes. All downloaded files were read again afterwards: none damaged.
-- **Theta Data (checked 2026-12-28, free account works).** Free end-of-day option history starts 2023-06-01 (2023-05-31 is refused), with bid and ask from about 17:15 ET.
-  In samples of 4 stocks on 2 days: 7 or 8 expiries within 75 days against our three, 5 to 10 times the quotes, and it had the five stock-days our source lacks. On 117 near-price quotes we already had, all were present and prices agreed (typical
-  difference 0% to 0.6%), so the closing price gap is the same: better coverage, not cheaper trading. One request can hold a stock's whole month (NKE: 1.5 MB, 5 seconds); one request at a time, 20 a minute.
-  **Download running since 2026-12-28 19:45 ET** at the user's request, after they were told the terms ban archiving and data mining: 4,687 stock-months, about 12 hours, under 1 GB, the 25
-  stocks first. Files are in `backend/data/options/theta/eod`; progress in `pull.log`. `run.sh` restarts it and skips finished months. The user wants the data only briefly: **delete `eod/` when the tests end.**
-  Start the terminal alone with `backend/data/options/theta/start.sh` (git-ignored; key in `.env` there, port 25503, this Mac only). `probe.sh` refuses dates from 2026-07-01 on.
-  Never publish these prices.
-- Do not open the confirmation period for a model that failed in development. Ask the user before opening the final test.
+**State (2026-12-29): every planned test is finished and none passed.** No job is running on the Mac. Work is committed locally on `earnings-straddles`, not pushed.
+
+- On 2021 to 2024 nothing beat the market's own price, and the picks were no better than random options of the same kind.
+- The same test on complete prices (Theta Data): 24 trades, **not a pass**. The time-stamped news test ran too; its result is in the private file.
+- The pipeline was checked and corrected first (Part 5 of the [rules](../experiments/earnings-straddle/anytime/PROTOCOL.md)). Every trade was recomputed from raw files, and two controls passed.
+- No trade was run on 2025 or later. July to December 2026 is sealed. Do not open the confirmation period for a model that failed in development, and ask the user before opening the final test.
+
+**The user was asked on 2026-12-29 what to do next. No answer yet. Ask again before starting either:**
+
+1. **Test selling options with a capped loss** (my recommendation): sell one option and buy a further one, so the worst loss is known. Reason: buying lost 2% to 5% (calls), 7% (straddles) and more (puts) on
+   average. It can still fail, because each trade pays two price gaps and wins are small against losses. If yes:
+   - It changes the user's "buy only" rule, so agree on the rules first: which structures, days to expiry, and whether 1% of the pot means the *largest possible loss* (I suggest yes).
+   - Write them as Part 6 of `PROTOCOL.md` before looking at any result. Sell at the bid, buy at the ask, $0.65 a contract each way, decide on one day's close and fill at the next session's.
+   - American options can be exercised early, mostly calls just before an ex-dividend date. The current code ignores this because it only buys; a seller cannot ignore it.
+   - Average returns hide the risk here. Report the worst month and the worst trade beside the average, and compare with selling the same kind of option at random.
+   - `trade.py` values one option or a straddle; a two-option spread needs a new kind there and in `simulate.py`. `recheck.py` and `controls.py` need the same. The prices are ready: `quotes.parquet` in both data folders.
+   - Develop on 2021 to 2024, as before. The complete prices reach 2026-06-30 but only go up to 2025-03-31 in `theta/work`.
+2. **Stop here** and write it up for the portfolio. Then delete the Theta prices: `backend/data/options/theta/eod`, `theta/work` and `theta/liq_downloaded.parquet`.
+
+**Running it again:** `experiments/earnings-straddle/anytime/run.sh old | theta | news`, one at a time.
+
+**Data (all in `backend/data/options/`, git-ignored, this Mac only, 14 GB):**
+
+| Folder | What | Can it be replaced? |
+|---|---|---|
+| `parquet/`, `options/`, `stocks/`, `earnings/` | Free option, price, split and report-date data (DoltHub) | Yes, download again |
+| `theta/eod/` | Complete end-of-day option prices, June 2023 to June 2026: 4,686 files, 69 million quotes, 772 sessions, finished 2026-12-29 | Yes, about 8 hours |
+| `theta/work/` | The same prices in the old format, with forecasts and trades | Yes, `run.sh theta` |
+| `anytime/news/` | One year of company news, 7,332 files, finished 2026-12-29 (private) | **No**, the free history covers one year only |
+| `anytime/` | Rows, forecasts and trades of the 2021 to 2024 study; `*_PRIVATE.csv` holds the news result | Yes, `run.sh old` and `run.sh news` |
+
+- **Theta Data rules.** The user approved the download after being told that the terms ban archiving and data mining, and wants the prices only briefly: **delete them when the tests end. Never publish them.** The
+  free account starts 2023-06-01, allows one request at a time and about 20 a minute. `theta/run.sh` starts the terminal (port 25503, this Mac only, key in `theta/.env`) and resumes the download.
+  Missing on purpose: PSTG for May and June 2026 (its ticker became P in April 2026); not needed so far.
+- **Traps already met.** The duckdb program (1.5) and the Python one (2.0) accept different words as column names (`last`, `days`, `both`). torch must load before xgboost, or both hang. Forecasts are matched to rows
+  by position, so keep the `.key` fingerprints. The pot's total profit swings by up to $100,000 from tiny changes: judge by the average per trade.
+- **Watch the Mac's memory and disk** (23 GB free, 98% full). On 2026-12-29 another project's program used 32 GB of memory and swap filled the disk for a few minutes. All downloaded files were read again
+  afterwards: none damaged.
 
 ## Where things stand
 
@@ -37,11 +61,12 @@ expiry) and how much to put in. Rules, results and code: [anytime/](../experimen
 - **Dates that matter:** NFLX reports January 21 after the close; DIS and PLTR February 1. Other dates disagreed between sources on 2026-12-28.
   To record these the nightly script must be running before then.
 - **News archive:** a homelab cron job saves company news every night at 23:15 UTC since 2026-12-28 ([operations.md](operations.md#nightly-news-archive)).
-- **Platform:** all 12 homelab services were up on 2026-12-28 and that day's 18 after-close predictions were published. Deployment,
+- **Platform:** all 11 Arrakis services on the homelab were up on 2026-12-29; the last after-close set (18 predictions) is from 2026-12-28. Deployment,
   rollback and the daily job are in [operations.md](operations.md).
-- **Live prices: fixed on 2026-12-28.** On that Monday the feed connected but no trade arrived until 21:10 UTC, so there were no intraday
-  predictions. It now reconnects after 3 minutes without trades in an open market ([operations.md](operations.md#live-trade-feed)). Tested against
-  the real feed at night with a shifted clock: it reconnected after 3 min 54 s. Not yet seen working in a real session; check the 5-minute bars on the next trading day.
+- **Live prices work in a real session** (checked 2026-12-29, 12:31 New York): trades arrived from the 9:30 opening on, all 36 five-minute slots had bars, all 18 ETFs had prices and
+  504 intraday predictions were written. The day before, the feed had connected but stayed silent, so it now reconnects after 3 minutes without trades in an open market
+  ([operations.md](operations.md#live-trade-feed)); that rule was tested at night with a shifted clock but has not been needed in a session yet. The free feed is thin for some ETFs, so their bars have gaps
+  (numbers in the private file).
 - **The homelab's 1 TB disk is damaged** (1,248 replaced sectors, 8 unreadable, 131 past read errors; no errors logged since 2026-12-25). It holds `/home`:
   project files, settings and the news archive. The databases are on the healthy SSD. The user chose to leave it and to have no backups (2026-12-28).
 - **Factor study:** two rounds finished 2026-12-27 for all 18 ETFs; no group beat the base rate reliably, and round 1's rates/credit
@@ -51,8 +76,7 @@ expiry) and how much to put in. Rules, results and code: [anytime/](../experimen
 - **Git:** `earnings-straddles` is on the public repo and is the branch to work on. It is a cleaned copy: Finnhub-derived findings were
   removed from its history. The uncleaned history is the local branches `model-push-2026-12-24` and `keep/full-history-2026-12-28`. **Never push those two.**
   Nothing was merged into `master`. Commits from 2026-12-28 on are local until the user approves a push.
-- **Only on the user's Mac, not backed up:** `backend/data/options/` (about 11 GB: DoltHub clones, news, model tables, Python environment). Option and price data can be
-  downloaded again; news older than a year cannot. The disk is 98% full.
+- **Only on the user's Mac, not backed up:** `backend/data/options/` (table above). The one-year news download is the only part that cannot be downloaded again.
 
 ## Factor study: picking it up
 
@@ -156,6 +180,8 @@ Unknown: a permitted source of live post counts and its price. Check that first.
 
 ## Waiting on the user
 
+- **Next step for the any-day model** (top of this file): test selling with a capped loss, or stop and delete the Theta prices.
+- Push the local commits from 2026-12-28 on to GitHub? Always ask first.
 - Approve deleting `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from Vercel, and the Supabase project.
 - A small battery backup (UPS) for the router? Power cuts took the network down on 2026-12-26 and 2026-12-28.
 - Decide whether to add the ex-dividend correction to live predictions.

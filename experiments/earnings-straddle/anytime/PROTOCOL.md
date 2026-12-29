@@ -120,4 +120,6 @@ Found by reading the code, rebuilding the data and comparing the two price sourc
 - **Period (Part 3, recent news).** Test days 2026-01-09 to 2026-06-30, so that seven days of stories exist. Training stops at 2023-09-30 for both quarters.
 - **Luck check (Part 3, recent news).** Five random swaps of news between stocks instead of one, averaged.
 - **Two controls (Part 3, recent news).** A made-up score that contains part of the outcome must be found, and outcomes shuffled between stocks must show nothing.
+- **Random comparison (changed 2026-12-29, after the results).** It drew 20 matching options per trade, so it differed between runs. It now uses the average of all matching options, which is what
+  such a draw estimates. No conclusion changed.
 - **Limit known in advance.** Six months hold only six independent blocks, so the interval is rough and only a large effect can pass.

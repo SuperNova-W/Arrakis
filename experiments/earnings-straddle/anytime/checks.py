@@ -10,7 +10,7 @@ for q in DEV:
             g=G.get((x.f_d,x.kind)); 
             if g is None: continue
             m=(np.abs(g.dte.values-(x.x-x.f_d).days)<=7)&(np.abs(g.ad.values-abs(x.dl))<=.1); v=g.ret.values[m]
-            if len(v): R[n].append((x.Index,v[r.integers(0,len(v),20)].mean()))
+            if len(v): R[n].append((x.Index,v.mean()))  # the average of all of them is what a random pick earns
 out=[]
 for n,t in T.items():
     z=S[n].join(pd.DataFrame(R[n],columns=['ix','rand']).set_index('ix'),how='inner'); mo=lambda f:f.f_d.dt.to_period('M').astype(str); d=(z.hold_ret-z.rand).values; lo,hi=boot(d,mo(z)); m=mo(t); w=lambda f:round(f.ret.mean()*100,1) if len(f) else np.nan

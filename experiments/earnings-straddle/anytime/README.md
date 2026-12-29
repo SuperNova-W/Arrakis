@@ -35,13 +35,13 @@ calls -2% to -5%, puts -7% to -57%, straddles -7%. The market rose over these ye
 
 | Forecast | Trades | It expected | It got (95% interval) | Against random, held to expiry | Shared pot |
 |---|---:|---:|---|---|---:|
-| *shrunk* (chosen) | 97 | +15% | +0.3% (-19.3% to +23.9%) | -3.4 points (-43.1 to +18.1) | -$8,855 |
-| market | 113 | +15% | +15.7% (-5.7% to +71.3%) | +13.5 (-10.1 to +40.0) | +$15,411 |
-| *cross* | 425 | +15% | -4.2% (-18.9% to +14.4%) | -0.6 (-15.8 to +16.4) | -$37,593 |
-| *history* | 7,436 | +19% | +0.7% (-7.5% to +11.5%) | -0.7 (-7.6 to +6.2) | +$52,389 |
-| *scale* | 5,111 | +19% | -10.7% (-16.4% to -4.5%) | -5.9 (-13.6 to +4.0) | -$100,086 |
-| *quantile* | 15,816 | +25% | -7.0% (-15.9% to +1.5%) | -0.6 (-5.2 to +4.2) | -$128,296 |
-| *net* | 18,238 | +32% | -7.4% (-15.1% to +0.4%) | +1.1 (-3.8 to +6.2) | -$131,972 |
+| *shrunk* (chosen) | 97 | +15% | +0.3% (-19.3% to +23.9%) | -7.3 points (-51.0 to +15.0) | -$8,855 |
+| market | 113 | +15% | +15.7% (-5.7% to +71.3%) | +10.2 (-11.6 to +27.3) | +$15,411 |
+| *cross* | 425 | +15% | -4.2% (-18.9% to +14.4%) | -0.9 (-16.6 to +16.9) | -$37,593 |
+| *history* | 7,436 | +19% | +0.7% (-7.5% to +11.5%) | -0.7 (-7.3 to +6.1) | +$52,389 |
+| *scale* | 5,111 | +19% | -10.7% (-16.4% to -4.5%) | -6.5 (-13.9 to +2.9) | -$100,086 |
+| *quantile* | 15,816 | +25% | -7.0% (-15.9% to +1.5%) | -0.6 (-4.8 to +4.0) | -$128,296 |
+| *net* | 18,238 | +32% | -7.4% (-15.1% to +0.4%) | +1.1 (-3.2 to +5.7) | -$131,972 |
 
 - **The options a model likes most are mostly its own mistakes.** Each expected 15% to 32% and none got that reliably.
 - The market row's profit is one trade (Public Storage calls, +$13,824 of +$15,411). Most of its trades fell in 2021, right after it learned from the 2020 crash.
@@ -59,8 +59,8 @@ results, so they are kept private.
 
 | Forecast | Trades | It expected | It got (95% interval) | Without the best trade | Against random, held to expiry |
 |---|---:|---:|---|---:|---|
-| *shrunk* (chosen) | 24 | +15% | +22.6% (-55.3% to +144.9%) | -3.1% | +34.6 points (-75.9 to +160.1) |
-| market | 13 | +18% | -9.0% (-71.6% to +66.4%) | -24.8% | +43.5 (-118.6 to +219.5) |
+| *shrunk* (chosen) | 24 | +15% | +22.6% (-55.3% to +144.9%) | -3.1% | +25.6 points (-78.5 to +147.9) |
+| market | 13 | +18% | -9.0% (-71.6% to +66.4%) | -24.8% | +54.7 (-107.7 to +229.6) |
 
 - **Not a pass.** The money rules let so few trades through that one put on Target decides the average. A small edge can't be ruled out either.
 - The chosen forecast was slightly worse than the market's own price on 210,777 rows: -0.06% (-0.12 to 0.00).
@@ -70,9 +70,10 @@ results, so they are kept private.
 ## Checks
 
 - `recheck.py` recomputes every trade from the raw quotes and closing prices without the pipeline's code: all 49,260 trades on the old prices and all 47 on the new ones match.
+- `run.sh theta` was run from start to end a second time: the same forecasts, trades and controls.
 - `controls.py`: a forecast secretly told part of each outcome earned +14.5% a trade (12.3 to 16.8), and the same forecast handed to the wrong stocks lost 5.1% (-6.1 to -4.0). So the test can see an edge and does not invent one.
 - Found and fixed on 2026-12-29: open options kept their old strike number after a split (it had not changed any sale), ties were broken at random, saved forecasts could be matched to
-  the wrong rows, and Gap's change of ticker looked like the end of the stock.
+  the wrong rows, Gap's change of ticker looked like the end of the stock, and the random comparison drew 20 options per trade, so it changed from run to run (now the average of all matching options).
 - The splits file has wrong dates for 28 of 173 splits of these stocks, and some tickers changed owner (META was a fund until 2022). `rows.sql` dates a split by the real
   price jump, restarts history when a ticker changes hands, and leaves out windows with ten known spin-offs, mergers and bad ticks. Smaller spin-offs may remain.
 - Fills are at the next quote's ask, not the quote used to decide.
@@ -85,10 +86,14 @@ results, so they are kept private.
 
 ## Reproduce
 
-From `backend/data/options` with `S=../../../experiments/earnings-straddle/anytime`: `duckdb anytime/a.duckdb < $S/build.sql`, then `rows.sql`, then `quotes.sql`.
-In `$S` with `P=../../../backend/data/options/venv/bin/python`: `$P ranges.py dev market history scale quantile cross shrunk`, `$P ranges.py dev net` (alone, or it hangs),
-`$P ranges.py dev` for the table, `$P trade.py NAME` for each, `$P simulate.py market history scale quantile net cross shrunk`, `$P checks.py`, `$P recheck.py CHAINS OHLCV`, `$P news_score.py`, `$P news_test.py`.
-Complete prices: `$P theta_prep.py`, the three SQL files in `theta/work`, then the same scripts with `ANYTIME_DIR`, `QUARTERS="2023Q3 2024Q4"`, `TAG=theta`, `TOP=100`, and `controls.py` before `theta_report.py`.
-Time-stamped news: `$P news_recent.py score|features|control|luck|test`.
+`./run.sh old` (free source, all seven forecasts, about an hour), `./run.sh theta` (complete prices, needs a Theta Data download) and `./run.sh news` (private results). The script shows each step.
+
+| File | Job |
+|---|---|
+| `build.sql`, `rows.sql`, `quotes.sql` | Forward prices, inputs and outcomes, quotes for trading |
+| `ranges.py`, `trade.py`, `simulate.py`, `checks.py` | Forecasts, value of each option, following the trades, comparison with random options |
+| `controls.py`, `recheck.py` | Can the test see an edge, and does every trade match the raw files |
+| `theta_prep.py`, `theta_quotes.sql`, `theta_report.py` | The complete prices in the old format, and both sources side by side |
+| `news_score.py`, `news_test.py`, `news_recent.py` | Old news, and time-stamped news |
 
 Option, price and earnings data: DoltHub `post-no-preference`, CC BY-SA 4.0. Old news: FNSPID, non-commercial research only.
