@@ -1,0 +1,3 @@
+{"frame_index":0,"receive_unix_ns":1700000000000000000,"receive_monotonic_ns":1000000000,"raw_frame":"{\"type\":\"trade\",\"data\":[{\"s\":\"XLK\",\"p\":100.0,\"t\":1700000000000,\"v\":2.0}]}"}
+{"frame_index":1,"receive_unix_ns":1700000000200000000,"receive_monotonic_ns":1200000000,"raw_frame":"{\"type\":\"trade\",\"data\":[{\"s\":\"XLK\",\"p\":100.0,\"t\":1700000000000,\"v\":2.0}]}"}
+{"frame_index":2,"receive_unix_ns":1700000000700000000,"receive_monotonic_ns":1700000000,"raw_frame":"{\"type\":\"trade\",\"data\":[{\"s\":\"XLK\",\"p\":101.0,\"t\":1700000100000,\"v\":3.0}]}"}

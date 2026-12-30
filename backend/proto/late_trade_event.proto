@@ -8,4 +8,15 @@ message LateTradeEvent {
   string trade_event_id = 3;
   int64 source_timestamp_unix_ms = 4;
   string reason = 5;
+  bytes original_payload = 6;
+  string source_topic = 7;
+  int32 source_partition = 8;
+  int64 source_offset = 9;
+  string source_key = 10;
+  string late_output_id = 11;
+  int64 finalized_window_start_unix_ms = 12;
+  int64 finalized_window_end_unix_ms = 13;
+  int64 watermark_unix_ms = 14;
+  string source_occurrence_id = 15;
+  string legacy_content_event_id = 16;
 }

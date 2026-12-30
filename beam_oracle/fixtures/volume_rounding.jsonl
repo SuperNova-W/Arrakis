@@ -1,0 +1,4 @@
+{"type":"trade","occurrence_id":"volume:0","symbol":"XLK","event_id":"volume:0","event_time_ms":30000,"receive_monotonic_ns":100000000,"price":10.0,"volume":10000000000000000.0,"input_ordinal":0}
+{"type":"trade","occurrence_id":"volume:1","symbol":"XLK","event_id":"volume:1","event_time_ms":10000,"receive_monotonic_ns":200000000,"price":8.0,"volume":1.0,"input_ordinal":1}
+{"type":"trade","occurrence_id":"volume:2","symbol":"XLK","event_id":"volume:2","event_time_ms":20000,"receive_monotonic_ns":300000000,"price":9.0,"volume":1.0,"input_ordinal":2}
+{"type":"watermark","symbol":"XLK","watermark_ms":60000,"receive_monotonic_ns":400000000,"terminal":true}

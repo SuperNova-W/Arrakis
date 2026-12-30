@@ -1,36 +1,67 @@
 # Arrakis
 
-Arrakis is a real-time market signal and backtesting platform under active development. The current
-repository contains a React product prototype, a C++20 XGBoost training baseline, and a C++20
-Boost.Beast client for Finnhub's real-time stock-trade WebSocket feed.
+A C++20 platform that streams market data and news through Kafka and publishes daily research signals
+for 11 sector ETFs, plus 7 context ETFs. Educational project: it never places trades, and no model here
+has shown a predictive edge.
 
-## Current interface
-
-- Command Center for portfolio, model, and signal summaries
-- Signal Monitor for confidence, feature influence, and prediction events
-- Backtest Lab for simulated performance and walk-forward diagnostics
-- Data Pipeline view for Kafka topology, service health, lag, and throughput
-
-## Run locally
-
-```bash
-cd frontend
-npm install
-npm run dev
+```mermaid
+flowchart LR
+    F[Finnhub trades or fixture] --> I[market-ingestion] --> K[(Kafka)]
+    K --> B[bar-aggregator] --> P[(PostgreSQL)]
+    B --> K
+    K --> FE[feature-engine]
+    N[Finnhub news] --> NI[news-ingestion] --> K
+    K --> EN[news-enricher: FinBERT + daily features] --> K
+    P --> EN
+    K --> PR[news-prediction-service: XGBoost] --> P
+    P --> A[market-api] --> U[nginx + React UI]
 ```
 
-## Verify
+## What works
 
-```bash
-cd frontend
-npm run lint
-npm run build
+- Event-time bars with deduplication, a transactional outbox, dead-letter and late-trade topics, and
+  replay after crashes. Delivery is at least once; an opt-in hybrid mode adds Kafka transactions.
+- Point-in-time news features from frozen FinBERT, joined with market features, and one XGBoost model
+  per sector.
+- A daily job on a homelab that publishes 18 research documents, served by a C++ API and a React UI.
+- A fault-injection harness, TLA+ models and an Apache Beam oracle for the aggregation path.
+
+## What the measurements say
+
+| Question | Result |
+|---|---|
+| Does any model beat chance? | No. Deployed sector models average test AUC ≈ 0.50. |
+| Does the strategy make money? | No. The 11-sector portfolio returned −47.8% net over 2021–2023 (Sharpe −1.55). |
+| Kafka transport alone | 341–441K events/s in one synthetic July 2026 benchmark |
+| Full trade-to-bar path | p50 243 ms, p99 655 ms at 180 trades/s; the 42 ms target is not met |
+| Crash recovery | 998 of 1,000 randomized fault trials passed; both failures became bug fixes |
+
+Details: [research](docs/research.md) and [benchmarks](docs/benchmarks.md).
+
+## Run it
+
+```sh
+backend/scripts/bootstrap_finbert_assets.sh     # needs the FinBERT files; see backend/models/finbert
+cd backend && cp .env.example .env              # set FINNHUB_API_KEY for live news
+docker compose up --build                       # UI on http://localhost:3000
 ```
 
-See [`frontend/README.md`](frontend/README.md) for frontend details and Vercel deployment settings.
-See [`backend/README.md`](backend/README.md) for the C++ model trainer, live market stream, data
-contracts, and build instructions.
+This base stack starts live ingestion when a key is set. The homelab overlay keeps it off; see
+[operations](docs/operations.md).
 
-> Dashboard market prices come from the Finnhub WebSocket → Kafka → C++ gateway path when those
-> services are running. Model recommendations remain research-only and are shown only when backed
-> by the configured inference artifacts and stored point-in-time features.
+## Documentation
+
+- [AGENTS.md](AGENTS.md): rules, repository map, build and test commands
+- [docs/architecture.md](docs/architecture.md): services, topics, API, guarantees
+- [docs/operations.md](docs/operations.md): deployment, daily job, recovery
+- [docs/research.md](docs/research.md): data, models, results
+- [docs/benchmarks.md](docs/benchmarks.md): performance and fault evidence
+- [DECISIONS.md](DECISIONS.md): design choices and reasons
+- [INTERVIEW.md](INTERVIEW.md) and the [technical report](docs/report/arrakis-streaming-technical-report.md)
+  (snapshot from 2026-12-04)
+
+## Licensing
+
+No repository license has been added yet. FinBERT weights are CC-BY-NC-SA-4.0, FNSPID terms are
+unclear, and Finnhub data and derived results may not be shared without written approval. Do not
+publish data, weights or captures from this project.

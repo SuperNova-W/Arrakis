@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1420" height="850" viewBox="0 0 1420 850">
+<rect width="100%" height="100%" fill="white"/>
+<text x="34" y="40" font-family="Arial,sans-serif" font-size="25" font-weight="700" fill="#0f172a">Consumer throughput before and after the 2.0.2 fix</text>
+<text x="34" y="66" font-family="Arial,sans-serif" font-size="13" fill="#475569">Synthetic open-loop offers; six partitions, one consumer; 60 s offer plus 20 s drain; PostgreSQL synchronous_commit=on.</text>
+<text x="105" y="82" font-family="Arial,sans-serif" font-size="19" font-weight="700" fill="#0f172a">Before fix — Debian librdkafka 2.0.2-1</text>
+<line x1="105" y1="397" x2="1365" y2="397" stroke="#e2e8f0"/>
+<text x="91" y="401" text-anchor="end" font-family="Arial,sans-serif" font-size="11" fill="#64748b">0</text>
+<line x1="105" y1="349.5" x2="1365" y2="349.5" stroke="#e2e8f0"/>
+<text x="91" y="353.5" text-anchor="end" font-family="Arial,sans-serif" font-size="11" fill="#64748b">100</text>
+<line x1="105" y1="302" x2="1365" y2="302" stroke="#e2e8f0"/>
+<text x="91" y="306" text-anchor="end" font-family="Arial,sans-serif" font-size="11" fill="#64748b">200</text>
+<line x1="105" y1="254.5" x2="1365" y2="254.5" stroke="#e2e8f0"/>
+<text x="91" y="258.5" text-anchor="end" font-family="Arial,sans-serif" font-size="11" fill="#64748b">300</text>
+<line x1="105" y1="207" x2="1365" y2="207" stroke="#e2e8f0"/>
+<text x="91" y="211" text-anchor="end" font-family="Arial,sans-serif" font-size="11" fill="#64748b">400</text>
+<line x1="105" y1="159.5" x2="1365" y2="159.5" stroke="#e2e8f0"/>
+<text x="91" y="163.5" text-anchor="end" font-family="Arial,sans-serif" font-size="11" fill="#64748b">500</text>
+<line x1="105" y1="112" x2="1365" y2="112" stroke="#e2e8f0"/>
+<text x="91" y="116" text-anchor="end" font-family="Arial,sans-serif" font-size="11" fill="#64748b">600</text>
+<line x1="105" y1="112" x2="105" y2="397" stroke="#f1f5f9"/>
+<text x="105" y="416" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">180</text>
+<line x1="310.596" y1="112" x2="310.596" y2="397" stroke="#f1f5f9"/>
+<text x="310.596" y="416" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">270</text>
+<line x1="456.468" y1="112" x2="456.468" y2="397" stroke="#f1f5f9"/>
+<text x="456.468" y="416" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">360</text>
+<line x1="662.064" y1="112" x2="662.064" y2="397" stroke="#f1f5f9"/>
+<text x="662.064" y="416" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">540</text>
+<line x1="807.936" y1="112" x2="807.936" y2="397" stroke="#f1f5f9"/>
+<text x="807.936" y="416" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">720</text>
+<line x1="1013.53" y1="112" x2="1013.53" y2="397" stroke="#f1f5f9"/>
+<text x="1013.53" y="416" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">1080</text>
+<line x1="1159.4" y1="112" x2="1159.4" y2="397" stroke="#f1f5f9"/>
+<text x="1159.4" y="416" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">1440</text>
+<line x1="1365" y1="112" x2="1365" y2="397" stroke="#f1f5f9"/>
+<text x="1365" y="416" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">2160</text>
+<path d="M105,311.417 L310.596,268.682 L456.468,225.942 L662.064,144.374 L807.936,146.348 L1013.53,151.835 L1159.4,156.619 L1365,167.815" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+<circle cx="105" cy="311.417" r="5" fill="#2563eb" stroke="#2563eb" stroke-width="2"><title>BEFORE Legacy: offer=180/s, consumed=180.176/s, sustainable=true</title></circle>
+<circle cx="310.596" cy="268.682" r="5" fill="#2563eb" stroke="#2563eb" stroke-width="2"><title>BEFORE Legacy: offer=270/s, consumed=270.143/s, sustainable=true</title></circle>
+<circle cx="456.468" cy="225.942" r="5" fill="#2563eb" stroke="#2563eb" stroke-width="2"><title>BEFORE Legacy: offer=360/s, consumed=360.122/s, sustainable=true</title></circle>
+<circle cx="662.064" cy="144.374" r="5" fill="white" stroke="#2563eb" stroke-width="2"><title>BEFORE Legacy: offer=540/s, consumed=531.845/s, sustainable=false</title></circle>
+<circle cx="807.936" cy="146.348" r="5" fill="white" stroke="#2563eb" stroke-width="2"><title>BEFORE Legacy: offer=720/s, consumed=527.688/s, sustainable=false</title></circle>
+<circle cx="1013.53" cy="151.835" r="5" fill="white" stroke="#2563eb" stroke-width="2"><title>BEFORE Legacy: offer=1080/s, consumed=516.138/s, sustainable=false</title></circle>
+<circle cx="1159.4" cy="156.619" r="5" fill="white" stroke="#2563eb" stroke-width="2"><title>BEFORE Legacy: offer=1440/s, consumed=506.064/s, sustainable=false</title></circle>
+<circle cx="1365" cy="167.815" r="5" fill="white" stroke="#2563eb" stroke-width="2"><title>BEFORE Legacy: offer=2160/s, consumed=482.495/s, sustainable=false</title></circle>
+<path d="M105,311.404 L310.596,287.249 L456.468,287.973 L662.064,287.05 L807.936,290.475 L1013.53,291.535 L1159.4,296.103 L1365,303.783" fill="none" stroke="#d97706" stroke-width="2.5"/>
+<circle cx="105" cy="311.404" r="5" fill="white" stroke="#d97706" stroke-width="2"><title>BEFORE Hybrid per-record: offer=180/s, consumed=180.202/s, sustainable=false</title></circle>
+<circle cx="310.596" cy="287.249" r="5" fill="white" stroke="#d97706" stroke-width="2"><title>BEFORE Hybrid per-record: offer=270/s, consumed=231.055/s, sustainable=false</title></circle>
+<circle cx="456.468" cy="287.973" r="5" fill="white" stroke="#d97706" stroke-width="2"><title>BEFORE Hybrid per-record: offer=360/s, consumed=229.530/s, sustainable=false</title></circle>
+<circle cx="662.064" cy="287.05" r="5" fill="white" stroke="#d97706" stroke-width="2"><title>BEFORE Hybrid per-record: offer=540/s, consumed=231.474/s, sustainable=false</title></circle>
+<circle cx="807.936" cy="290.475" r="5" fill="white" stroke="#d97706" stroke-width="2"><title>BEFORE Hybrid per-record: offer=720/s, consumed=224.262/s, sustainable=false</title></circle>
+<circle cx="1013.53" cy="291.535" r="5" fill="white" stroke="#d97706" stroke-width="2"><title>BEFORE Hybrid per-record: offer=1080/s, consumed=222.032/s, sustainable=false</title></circle>
+<circle cx="1159.4" cy="296.103" r="5" fill="white" stroke="#d97706" stroke-width="2"><title>BEFORE Hybrid per-record: offer=1440/s, consumed=212.416/s, sustainable=false</title></circle>
+<circle cx="1365" cy="303.783" r="5" fill="white" stroke="#d97706" stroke-width="2"><title>BEFORE Hybrid per-record: offer=2160/s, consumed=196.245/s, sustainable=false</title></circle>
+<path d="M105,311.395 L310.596,268.679 L456.468,225.958 L662.064,199.32 L807.936,205.89 L1013.53,205.346 L1159.4,211.425 L1365,222.491" fill="none" stroke="#0f9f73" stroke-width="2.5"/>
+<circle cx="105" cy="311.395" r="5" fill="#0f9f73" stroke="#0f9f73" stroke-width="2"><title>BEFORE Hybrid batch 8: offer=180/s, consumed=180.221/s, sustainable=true</title></circle>
+<circle cx="310.596" cy="268.679" r="5" fill="#0f9f73" stroke="#0f9f73" stroke-width="2"><title>BEFORE Hybrid batch 8: offer=270/s, consumed=270.149/s, sustainable=true</title></circle>
+<circle cx="456.468" cy="225.958" r="5" fill="white" stroke="#0f9f73" stroke-width="2"><title>BEFORE Hybrid batch 8: offer=360/s, consumed=360.089/s, sustainable=false</title></circle>
+<circle cx="662.064" cy="199.32" r="5" fill="white" stroke="#0f9f73" stroke-width="2"><title>BEFORE Hybrid batch 8: offer=540/s, consumed=416.168/s, sustainable=false</title></circle>
+<circle cx="807.936" cy="205.89" r="5" fill="white" stroke="#0f9f73" stroke-width="2"><title>BEFORE Hybrid batch 8: offer=720/s, consumed=402.336/s, sustainable=false</title></circle>
+<circle cx="1013.53" cy="205.346" r="5" fill="white" stroke="#0f9f73" stroke-width="2"><title>BEFORE Hybrid batch 8: offer=1080/s, consumed=403.483/s, sustainable=false</title></circle>
+<circle cx="1159.4" cy="211.425" r="5" fill="white" stroke="#0f9f73" stroke-width="2"><title>BEFORE Hybrid batch 8: offer=1440/s, consumed=390.684/s, sustainable=false</title></circle>
+<circle cx="1365" cy="222.491" r="5" fill="white" stroke="#0f9f73" stroke-width="2"><title>BEFORE Hybrid batch 8: offer=2160/s, consumed=367.388/s, sustainable=false</title></circle>
+<path d="M105,311.392 L310.596,268.672 L456.468,225.936 L662.064,183.411 L807.936,187.266 L1013.53,198.734 L1159.4,200.551 L1365,226.153" fill="none" stroke="#9333ea" stroke-width="2.5"/>
+<circle cx="105" cy="311.392" r="5" fill="#9333ea" stroke="#9333ea" stroke-width="2"><title>BEFORE Hybrid batch 32: offer=180/s, consumed=180.228/s, sustainable=true</title></circle>
+<circle cx="310.596" cy="268.672" r="5" fill="#9333ea" stroke="#9333ea" stroke-width="2"><title>BEFORE Hybrid batch 32: offer=270/s, consumed=270.164/s, sustainable=true</title></circle>
+<circle cx="456.468" cy="225.936" r="5" fill="white" stroke="#9333ea" stroke-width="2"><title>BEFORE Hybrid batch 32: offer=360/s, consumed=360.134/s, sustainable=false</title></circle>
+<circle cx="662.064" cy="183.411" r="5" fill="white" stroke="#9333ea" stroke-width="2"><title>BEFORE Hybrid batch 32: offer=540/s, consumed=449.661/s, sustainable=false</title></circle>
+<circle cx="807.936" cy="187.266" r="5" fill="white" stroke="#9333ea" stroke-width="2"><title>BEFORE Hybrid batch 32: offer=720/s, consumed=441.546/s, sustainable=false</title></circle>
+<circle cx="1013.53" cy="198.734" r="5" fill="white" stroke="#9333ea" stroke-width="2"><title>BEFORE Hybrid batch 32: offer=1080/s, consumed=417.402/s, sustainable=false</title></circle>
+<circle cx="1159.4" cy="200.551" r="5" fill="white" stroke="#9333ea" stroke-width="2"><title>BEFORE Hybrid batch 32: offer=1440/s, consumed=413.577/s, sustainable=false</title></circle>
+<circle cx="1365" cy="226.153" r="5" fill="white" stroke="#9333ea" stroke-width="2"><title>BEFORE Hybrid batch 32: offer=2160/s, consumed=359.678/s, sustainable=false</title></circle>
+<text x="735" y="437" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#64748b">Offered trades/s (log scale)</text>
+<text x="105" y="449" font-family="Arial,sans-serif" font-size="19" font-weight="700" fill="#0f172a">After fix — Debian librdkafka 2.0.2-1</text>
+<line x1="105" y1="764" x2="1365" y2="764" stroke="#e2e8f0"/>
+<text x="91" y="768" text-anchor="end" font-family="Arial,sans-serif" font-size="11" fill="#64748b">0</text>
+<line x1="105" y1="716.5" x2="1365" y2="716.5" stroke="#e2e8f0"/>
+<text x="91" y="720.5" text-anchor="end" font-family="Arial,sans-serif" font-size="11" fill="#64748b">100</text>
+<line x1="105" y1="669" x2="1365" y2="669" stroke="#e2e8f0"/>
+<text x="91" y="673" text-anchor="end" font-family="Arial,sans-serif" font-size="11" fill="#64748b">200</text>
+<line x1="105" y1="621.5" x2="1365" y2="621.5" stroke="#e2e8f0"/>
+<text x="91" y="625.5" text-anchor="end" font-family="Arial,sans-serif" font-size="11" fill="#64748b">300</text>
+<line x1="105" y1="574" x2="1365" y2="574" stroke="#e2e8f0"/>
+<text x="91" y="578" text-anchor="end" font-family="Arial,sans-serif" font-size="11" fill="#64748b">400</text>
+<line x1="105" y1="526.5" x2="1365" y2="526.5" stroke="#e2e8f0"/>
+<text x="91" y="530.5" text-anchor="end" font-family="Arial,sans-serif" font-size="11" fill="#64748b">500</text>
+<line x1="105" y1="479" x2="1365" y2="479" stroke="#e2e8f0"/>
+<text x="91" y="483" text-anchor="end" font-family="Arial,sans-serif" font-size="11" fill="#64748b">600</text>
+<line x1="105" y1="479" x2="105" y2="764" stroke="#f1f5f9"/>
+<text x="105" y="783" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">180</text>
+<line x1="310.596" y1="479" x2="310.596" y2="764" stroke="#f1f5f9"/>
+<text x="310.596" y="783" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">270</text>
+<line x1="456.468" y1="479" x2="456.468" y2="764" stroke="#f1f5f9"/>
+<text x="456.468" y="783" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">360</text>
+<line x1="662.064" y1="479" x2="662.064" y2="764" stroke="#f1f5f9"/>
+<text x="662.064" y="783" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">540</text>
+<line x1="807.936" y1="479" x2="807.936" y2="764" stroke="#f1f5f9"/>
+<text x="807.936" y="783" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">720</text>
+<line x1="1013.53" y1="479" x2="1013.53" y2="764" stroke="#f1f5f9"/>
+<text x="1013.53" y="783" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">1080</text>
+<line x1="1159.4" y1="479" x2="1159.4" y2="764" stroke="#f1f5f9"/>
+<text x="1159.4" y="783" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">1440</text>
+<line x1="1365" y1="479" x2="1365" y2="764" stroke="#f1f5f9"/>
+<text x="1365" y="783" text-anchor="middle" font-family="Arial,sans-serif" font-size="11" fill="#64748b">2160</text>
+<path d="M105,678.396 L310.596,635.674 L456.468,592.945 L662.064,509.899 L807.936,568.056 L1013.53,590.56 L1159.4,615.447 L1365,610.67" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+<circle cx="105" cy="678.396" r="5" fill="#2563eb" stroke="#2563eb" stroke-width="2"><title>AFTER Legacy: offer=180/s, consumed=180.219/s, sustainable=true</title></circle>
+<circle cx="310.596" cy="635.674" r="5" fill="white" stroke="#2563eb" stroke-width="2"><title>AFTER Legacy: offer=270/s, consumed=270.160/s, sustainable=false</title></circle>
+<circle cx="456.468" cy="592.945" r="5" fill="white" stroke="#2563eb" stroke-width="2"><title>AFTER Legacy: offer=360/s, consumed=360.116/s, sustainable=false</title></circle>
+<circle cx="662.064" cy="509.899" r="5" fill="white" stroke="#2563eb" stroke-width="2"><title>AFTER Legacy: offer=540/s, consumed=534.950/s, sustainable=false</title></circle>
+<circle cx="807.936" cy="568.056" r="5" fill="white" stroke="#2563eb" stroke-width="2"><title>AFTER Legacy: offer=720/s, consumed=412.515/s, sustainable=false</title></circle>
+<circle cx="1013.53" cy="590.56" r="5" fill="white" stroke="#2563eb" stroke-width="2"><title>AFTER Legacy: offer=1080/s, consumed=365.137/s, sustainable=false</title></circle>
+<circle cx="1159.4" cy="615.447" r="5" fill="white" stroke="#2563eb" stroke-width="2"><title>AFTER Legacy: offer=1440/s, consumed=312.744/s, sustainable=false</title></circle>
+<circle cx="1365" cy="610.67" r="5" fill="white" stroke="#2563eb" stroke-width="2"><title>AFTER Legacy: offer=2160/s, consumed=322.799/s, sustainable=false</title></circle>
+<path d="M105,678.392 L310.596,647.729 L456.468,647.512 L662.064,649.115 L807.936,651.092 L1013.53,651.592 L1159.4,660.341 L1365,663.554" fill="none" stroke="#d97706" stroke-width="2.5"/>
+<circle cx="105" cy="678.392" r="5" fill="white" stroke="#d97706" stroke-width="2"><title>AFTER Hybrid per-record: offer=180/s, consumed=180.228/s, sustainable=false</title></circle>
+<circle cx="310.596" cy="647.729" r="5" fill="white" stroke="#d97706" stroke-width="2"><title>AFTER Hybrid per-record: offer=270/s, consumed=244.782/s, sustainable=false</title></circle>
+<circle cx="456.468" cy="647.512" r="5" fill="white" stroke="#d97706" stroke-width="2"><title>AFTER Hybrid per-record: offer=360/s, consumed=245.239/s, sustainable=false</title></circle>
+<circle cx="662.064" cy="649.115" r="5" fill="white" stroke="#d97706" stroke-width="2"><title>AFTER Hybrid per-record: offer=540/s, consumed=241.863/s, sustainable=false</title></circle>
+<circle cx="807.936" cy="651.092" r="5" fill="white" stroke="#d97706" stroke-width="2"><title>AFTER Hybrid per-record: offer=720/s, consumed=237.701/s, sustainable=false</title></circle>
+<circle cx="1013.53" cy="651.592" r="5" fill="white" stroke="#d97706" stroke-width="2"><title>AFTER Hybrid per-record: offer=1080/s, consumed=236.648/s, sustainable=false</title></circle>
+<circle cx="1159.4" cy="660.341" r="5" fill="white" stroke="#d97706" stroke-width="2"><title>AFTER Hybrid per-record: offer=1440/s, consumed=218.230/s, sustainable=false</title></circle>
+<circle cx="1365" cy="663.554" r="5" fill="white" stroke="#d97706" stroke-width="2"><title>AFTER Hybrid per-record: offer=2160/s, consumed=211.466/s, sustainable=false</title></circle>
+<path d="M105,678.394 L310.596,635.68 L456.468,592.933 L662.064,559.904 L807.936,568.587 L1013.53,571.106 L1159.4,577.134 L1365,588.078" fill="none" stroke="#0f9f73" stroke-width="2.5"/>
+<circle cx="105" cy="678.394" r="5" fill="#0f9f73" stroke="#0f9f73" stroke-width="2"><title>AFTER Hybrid batch 8: offer=180/s, consumed=180.223/s, sustainable=true</title></circle>
+<circle cx="310.596" cy="635.68" r="5" fill="white" stroke="#0f9f73" stroke-width="2"><title>AFTER Hybrid batch 8: offer=270/s, consumed=270.148/s, sustainable=false</title></circle>
+<circle cx="456.468" cy="592.933" r="5" fill="white" stroke="#0f9f73" stroke-width="2"><title>AFTER Hybrid batch 8: offer=360/s, consumed=360.141/s, sustainable=false</title></circle>
+<circle cx="662.064" cy="559.904" r="5" fill="white" stroke="#0f9f73" stroke-width="2"><title>AFTER Hybrid batch 8: offer=540/s, consumed=429.675/s, sustainable=false</title></circle>
+<circle cx="807.936" cy="568.587" r="5" fill="white" stroke="#0f9f73" stroke-width="2"><title>AFTER Hybrid batch 8: offer=720/s, consumed=411.396/s, sustainable=false</title></circle>
+<circle cx="1013.53" cy="571.106" r="5" fill="white" stroke="#0f9f73" stroke-width="2"><title>AFTER Hybrid batch 8: offer=1080/s, consumed=406.092/s, sustainable=false</title></circle>
+<circle cx="1159.4" cy="577.134" r="5" fill="white" stroke="#0f9f73" stroke-width="2"><title>AFTER Hybrid batch 8: offer=1440/s, consumed=393.402/s, sustainable=false</title></circle>
+<circle cx="1365" cy="588.078" r="5" fill="white" stroke="#0f9f73" stroke-width="2"><title>AFTER Hybrid batch 8: offer=2160/s, consumed=370.361/s, sustainable=false</title></circle>
+<path d="M105,678.404 L310.596,635.676 L456.468,592.952 L662.064,546.867 L807.936,538.687 L1013.53,550.51 L1159.4,554.153 L1365,580.5" fill="none" stroke="#9333ea" stroke-width="2.5"/>
+<circle cx="105" cy="678.404" r="5" fill="white" stroke="#9333ea" stroke-width="2"><title>AFTER Hybrid batch 32: offer=180/s, consumed=180.202/s, sustainable=false</title></circle>
+<circle cx="310.596" cy="635.676" r="5" fill="#9333ea" stroke="#9333ea" stroke-width="2"><title>AFTER Hybrid batch 32: offer=270/s, consumed=270.156/s, sustainable=true</title></circle>
+<circle cx="456.468" cy="592.952" r="5" fill="white" stroke="#9333ea" stroke-width="2"><title>AFTER Hybrid batch 32: offer=360/s, consumed=360.101/s, sustainable=false</title></circle>
+<circle cx="662.064" cy="546.867" r="5" fill="white" stroke="#9333ea" stroke-width="2"><title>AFTER Hybrid batch 32: offer=540/s, consumed=457.122/s, sustainable=false</title></circle>
+<circle cx="807.936" cy="538.687" r="5" fill="white" stroke="#9333ea" stroke-width="2"><title>AFTER Hybrid batch 32: offer=720/s, consumed=474.344/s, sustainable=false</title></circle>
+<circle cx="1013.53" cy="550.51" r="5" fill="white" stroke="#9333ea" stroke-width="2"><title>AFTER Hybrid batch 32: offer=1080/s, consumed=449.453/s, sustainable=false</title></circle>
+<circle cx="1159.4" cy="554.153" r="5" fill="white" stroke="#9333ea" stroke-width="2"><title>AFTER Hybrid batch 32: offer=1440/s, consumed=441.782/s, sustainable=false</title></circle>
+<circle cx="1365" cy="580.5" r="5" fill="white" stroke="#9333ea" stroke-width="2"><title>AFTER Hybrid batch 32: offer=2160/s, consumed=386.315/s, sustainable=false</title></circle>
+<text x="735" y="804" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" fill="#64748b">Offered trades/s (log scale)</text>
+<line x1="220" y1="84" x2="250" y2="84" stroke="#2563eb" stroke-width="2.5"/>
+<circle cx="235" cy="84" r="4" fill="white" stroke="#2563eb" stroke-width="2"/>
+<text x="258" y="88" font-family="Arial,sans-serif" font-size="12" fill="#334155">Legacy</text>
+<line x1="470" y1="84" x2="500" y2="84" stroke="#d97706" stroke-width="2.5"/>
+<circle cx="485" cy="84" r="4" fill="white" stroke="#d97706" stroke-width="2"/>
+<text x="508" y="88" font-family="Arial,sans-serif" font-size="12" fill="#334155">Hybrid per-record</text>
+<line x1="720" y1="84" x2="750" y2="84" stroke="#0f9f73" stroke-width="2.5"/>
+<circle cx="735" cy="84" r="4" fill="white" stroke="#0f9f73" stroke-width="2"/>
+<text x="758" y="88" font-family="Arial,sans-serif" font-size="12" fill="#334155">Hybrid batch 8</text>
+<line x1="970" y1="84" x2="1000" y2="84" stroke="#9333ea" stroke-width="2.5"/>
+<circle cx="985" cy="84" r="4" fill="white" stroke="#9333ea" stroke-width="2"/>
+<text x="1008" y="88" font-family="Arial,sans-serif" font-size="12" fill="#334155">Hybrid batch 32</text>
+<circle cx="1060" cy="829" r="5" fill="#334155"/><text x="1073" y="833" font-family="Arial,sans-serif" font-size="11" fill="#475569">sustainable</text>
+<circle cx="1185" cy="829" r="5" fill="white" stroke="#334155" stroke-width="2"/><text x="1198" y="833" font-family="Arial,sans-serif" font-size="11" fill="#475569">not sustainable</text>
+</svg>

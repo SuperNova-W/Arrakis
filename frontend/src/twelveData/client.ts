@@ -1,13 +1,12 @@
 import { cacheIsFresh, readCache, writeCache } from '../finnhub/cache'
+import { PRICES_URL } from '../finnhub/prices'
 import type { Candle, ChartRange } from '../finnhub/types'
 import { twelveDataRangeRequest } from './ranges'
-
-const BASE_URL = 'https://api.twelvedata.com'
 
 export class TwelveDataError extends Error {
   constructor(
     message: string,
-    readonly code: 'MISSING_KEY' | 'UNAUTHORIZED' | 'RATE_LIMITED' | 'NO_DATA' | 'INVALID_RESPONSE' | 'NETWORK',
+    readonly code: 'NOT_CONFIGURED' | 'UNAUTHORIZED' | 'RATE_LIMITED' | 'NO_DATA' | 'INVALID_RESPONSE' | 'NETWORK',
     readonly status = 0,
   ) {
     super(message)
@@ -53,8 +52,8 @@ function normalizeValues(values: RawValue[], timeZone: string): Candle[] {
   return candles.sort((left, right) => left.time - right.time)
 }
 
-export async function getCandles(symbol: string, range: ChartRange, apiKey: string, signal?: AbortSignal) {
-  if (!apiKey.trim()) throw new TwelveDataError('Missing Twelve Data API key.', 'MISSING_KEY')
+export async function getCandles(symbol: string, range: ChartRange, signal?: AbortSignal) {
+  if (!PRICES_URL) throw new TwelveDataError('Price history is not configured for this deployment.', 'NOT_CONFIGURED')
   const config = twelveDataRangeRequest(range)
   const cacheKey = `td:candles:${symbol}:${config.interval}:${config.outputSize}`
 
@@ -63,16 +62,11 @@ export async function getCandles(symbol: string, range: ChartRange, apiKey: stri
     return { value: normalizeValues(cached.value.values, cached.value.meta.exchange_timezone), cached: true, stale: false, resolutionLabel: config.label }
   }
 
-  const url = new URL(`${BASE_URL}/time_series`)
-  url.searchParams.set('symbol', symbol)
-  url.searchParams.set('interval', config.interval)
-  url.searchParams.set('outputsize', String(config.outputSize))
-  url.searchParams.set('apikey', apiKey)
-
   try {
-    const response = await fetch(url, { signal, headers: { Accept: 'application/json' } })
+    const response = await fetch(`${PRICES_URL}/bars/${symbol}/${config.interval}/${config.outputSize}`, { signal, headers: { Accept: 'application/json' } })
     const body = (await response.json().catch(() => null)) as RawResponse | null
     if (!body) throw new TwelveDataError('Twelve Data returned an unreadable response.', 'INVALID_RESPONSE', response.status)
+    if (response.status === 429) throw new TwelveDataError('Price history limit reached.', 'RATE_LIMITED', 429)
     if (body.status === 'error') {
       if (body.code === 401 || body.code === 403) throw new TwelveDataError(body.message, 'UNAUTHORIZED', body.code)
       if (body.code === 429) throw new TwelveDataError(body.message, 'RATE_LIMITED', body.code)

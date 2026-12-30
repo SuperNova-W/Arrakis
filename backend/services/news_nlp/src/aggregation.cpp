@@ -62,7 +62,9 @@ std::string DailyNewsFeatures::to_combined_json(std::span<const double> market_v
     boost::json::array values_json;
     for (const auto value : combined) values_json.push_back(value);
     const auto combined_names = combined_feature_names();
-    boost::json::object result{{"schema", kCombinedFeatureSchemaHash}, {"values", values_json}};
+    boost::json::object result{{"schema", kCombinedFeatureSchemaHash},
+                               {"feature_schema_sha256", combined_feature_names_sha256()},
+                               {"values", values_json}};
     for (std::size_t index = 0; index < combined_names.size(); ++index) result[combined_names[index]] = combined[index];
     return boost::json::serialize(result);
 }

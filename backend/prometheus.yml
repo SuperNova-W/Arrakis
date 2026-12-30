@@ -1,5 +1,7 @@
 global:
   scrape_interval: 5s
+rule_files:
+  - prometheus-alerts.yml
 scrape_configs:
   - job_name: market-ingestion
     static_configs:
@@ -7,6 +9,12 @@ scrape_configs:
   - job_name: bar-aggregator
     static_configs:
       - targets: ["bar-aggregator:9102"]
+  - job_name: feature-engine
+    static_configs:
+      - targets: ["feature-engine:9103"]
   - job_name: market-api
     static_configs:
       - targets: ["market-api:8080"]
+  - job_name: news-prediction-service
+    static_configs:
+      - targets: ["news-prediction-service:9105"]

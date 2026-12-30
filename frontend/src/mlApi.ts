@@ -1,21 +1,7 @@
 import { useEffect, useState } from 'react'
 
-// Per-ETF research documents are produced by the hourly GitHub Actions pipeline
-// (.github/workflows/hourly-signal.yml) and stored in Supabase. The browser
-// reads them back directly through the `public_research_signal_latest` view
-// using the anon key -- there is no always-on backend, and the whole deployment
-// costs $0/month. See backend/docs/zero-cost-deployment.md.
-//
-// Plain fetch against PostgREST rather than @supabase/supabase-js: this is a
-// single filtered GET against one read-only view, and the client library would
-// add a dependency (and bundle weight) for auth, realtime and storage features
-// that are not used here. The REST shape below is stable PostgREST.
-//
-// The anon key is a public, publishable credential -- it is safe in the bundle
-// precisely because the surface it can reach is exactly the two views granted
-// in migrations/V009__create_research_signal_surface.sql, and nothing else.
-const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL ?? '').trim().replace(/\/$/, '')
-const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim()
+// Research documents come from the C++ market API, same-origin behind nginx or the Vite proxy.
+const MARKET_API_BASE_URL = (import.meta.env.VITE_MARKET_API_BASE_URL ?? '').trim().replace(/\/$/, '')
 
 export type MlErrorCode = 'MODEL_UNAVAILABLE' | 'NO_VALIDATED_MODEL' | 'FEATURE_SCHEMA_MISMATCH' | 'ML_DATABASE_UNAVAILABLE' | 'FEATURES_UNAVAILABLE' | 'INVALID_DATE' | 'NOT_CONFIGURED' | 'NETWORK_ERROR' | 'UNKNOWN'
 
@@ -35,6 +21,8 @@ export interface MlPrediction {
   direction: 'Bullish' | 'Neutral' | 'Bearish' | string
   probability_positive_return: number
   threshold: number
+  /** Absolute distance from the decision threshold; it is not calibrated confidence. */
+  uncalibrated_signal_strength?: number
   model_id: string
 }
 
@@ -48,6 +36,20 @@ export interface MlArticle {
   positive_probability: number
   neutral_probability: number
   negative_probability: number
+  entities?: string[]
+  themes?: MlArticleTheme[]
+}
+
+export interface MlArticleTheme {
+  theme: string
+  label: string
+  matched_terms: string[]
+}
+
+export interface MlSupportingTheme extends MlArticleTheme {
+  article_count: number
+  article_ids: string[]
+  mean_sentiment_score: number
 }
 
 export interface MlFeatureSnapshot {
@@ -62,6 +64,12 @@ export interface MlPredictionError {
   http_status: number
 }
 
+export interface MlAffectedHolding {
+  symbol: string
+  weight_percent: number
+  article_ids: string[]
+}
+
 export interface MlPayload {
   symbol: string
   date: string
@@ -72,6 +80,19 @@ export interface MlPayload {
   prediction?: MlPrediction
   prediction_error?: MlPredictionError | null
   dominant_themes?: string[]
+  supporting_themes?: MlSupportingTheme[]
+  theme_methodology_version?: string
+  theme_coverage_status?: string
+  mentioned_companies?: string[]
+  affected_holdings?: {
+    status: string
+    effective_from?: string
+    available_from?: string
+    last_effective_from?: string
+    last_available_from?: string
+    symbol_mapping_complete?: boolean
+    items: MlAffectedHolding[]
+  }
   articles: MlArticle[]
   features?: MlFeatureSnapshot
   research_only_disclaimer: string
@@ -119,90 +140,75 @@ function asErrorCode(code: string | undefined): MlErrorCode {
   return SUPPORTED_CODES.includes(code as MlErrorCode) ? code as MlErrorCode : 'UNKNOWN'
 }
 
-/** One row of `public_research_signal_latest`. */
-interface SignalRow {
-  trading_date: string
-  generated_at: string
-  run_kind: string
-  model_validated: boolean
-  document: MlPayload
+function hasValidSignalStrength(prediction: MlPrediction) {
+  const strength = prediction.uncalibrated_signal_strength
+  return strength == null || (
+    Number.isFinite(strength) && strength >= 0 && strength <= 1 &&
+    Number.isFinite(prediction.threshold) &&
+    Math.abs(strength - Math.abs(prediction.probability_positive_return - prediction.threshold)) <= 1e-12
+  )
 }
 
 async function fetchDocument(date: string, symbol: string, signal: AbortSignal, latest: boolean): Promise<MlPayload> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     throw new MlApiError('Date must be formatted YYYY-MM-DD.', 'INVALID_DATE')
   }
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-    throw new MlApiError(
-      'VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are not configured for this build.',
-      'NOT_CONFIGURED',
-    )
+  if (!MARKET_API_BASE_URL) {
+    throw new MlApiError('VITE_MARKET_API_BASE_URL is not configured for this build.', 'NOT_CONFIGURED')
   }
-
-  const query = new URLSearchParams({
-    symbol: `eq.${symbol}`,
-    trading_date: latest ? `lte.${date}` : `eq.${date}`,
-    select: 'trading_date,generated_at,run_kind,model_validated,document',
-    limit: '1',
-  })
-  if (latest) query.set('order', 'trading_date.desc,generated_at.desc')
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/public_research_signal_latest?${query}`, {
-    signal,
-    headers: {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-      Accept: 'application/json',
-    },
-    cache: 'no-cache',
-  })
-
+  const query = new URLSearchParams({ date })
+  if (latest) query.set('latest', 'true')
+  const response = await fetch(
+    `${MARKET_API_BASE_URL}/etfs/${encodeURIComponent(symbol)}/insights?${query}`,
+    { signal, headers: { Accept: 'application/json' }, cache: 'no-cache' },
+  )
+  const payload = await response.json().catch(() => null) as (MlPayload & {
+    error?: { code?: string; message?: string }
+  }) | null
   if (!response.ok) {
     throw new MlApiError(
-      `The research store returned HTTP ${response.status}.`,
-      response.status === 401 || response.status === 403 ? 'ML_DATABASE_UNAVAILABLE' : 'UNKNOWN',
+      payload?.error?.message ?? `The market API returned HTTP ${response.status}.`,
+      asErrorCode(payload?.error?.code),
       response.status,
     )
   }
-
-  const rows = await response.json().catch(() => null) as SignalRow[] | null
-  const row = Array.isArray(rows) ? rows[0] : undefined
-  if (!row) {
-    throw new MlApiError(
-      latest
-        ? `No research document has been published on or before ${date} for ${symbol}.`
-        : `No research document has been published for ${date}. Documents are generated on trading days only.`,
-      'FEATURES_UNAVAILABLE',
-      404,
-    )
+  const document = payload
+  if (!document || document.symbol !== symbol || !/^\d{4}-\d{2}-\d{2}$/.test(document.date) ||
+      (latest ? document.date > date : document.date !== date) ||
+      typeof document.feature_schema_hash !== 'string' || !Array.isArray(document.articles)) {
+    throw new MlApiError('The market API returned a malformed research document.', 'FEATURES_UNAVAILABLE', response.status)
   }
-
-  const document = row.document
-  if (!document || document.symbol !== symbol || document.date !== row.trading_date ||
-      (document.articles != null && !Array.isArray(document.articles))) {
-    throw new MlApiError(`The research document for ${date} is malformed.`, 'FEATURES_UNAVAILABLE', response.status)
-  }
-  if (document.prediction && ((row.model_validated !== true && document.prediction_status !== 'experimental') ||
+  if (document.prediction && ((document.model_validated !== true && document.prediction_status !== 'experimental') ||
       !Number.isFinite(document.prediction.probability_positive_return) ||
       document.prediction.probability_positive_return < 0 || document.prediction.probability_positive_return > 1 ||
+      !hasValidSignalStrength(document.prediction) ||
       !['Bullish', 'Neutral', 'Bearish'].includes(document.prediction.direction))) {
-    throw new MlApiError('The published forecast could not be verified.', 'MODEL_UNAVAILABLE')
+    throw new MlApiError('The market API forecast could not be verified.', 'MODEL_UNAVAILABLE')
   }
-  // Trust the indexed columns over the embedded copy: they are what the
-  // pipeline wrote and what the view ordered by.
-  return {
-    ...document,
-    articles: document.articles ?? [],
-    generated_at: row.generated_at ?? document.generated_at,
-    run_kind: row.run_kind ?? document.run_kind,
-    signal_of_record: (row.run_kind ?? document.run_kind) === 'post_close',
-    model_validated: row.model_validated ?? document.model_validated,
-  }
+  return { ...document, articles: document.articles ?? [] }
 }
 
 function toError(error: unknown): MlApiError {
   if (error instanceof MlApiError) return error
   if (error instanceof DOMException && error.name === 'AbortError') return new MlApiError('The request was cancelled.', 'NETWORK_ERROR')
   return new MlApiError(error instanceof Error ? error.message : 'The research document could not be loaded.', 'NETWORK_ERROR')
+}
+
+const REFRESH_INTERVAL_MS = 60_000
+
+function toState(document: MlPayload): Omit<MlState, 'refresh'> {
+  const populated: EndpointState = { data: document, error: null }
+  const prediction: EndpointState = document.prediction
+    ? populated
+    : {
+        data: document,
+        error: new MlApiError(
+          document.prediction_error?.message ?? 'No prediction is available for this date.',
+          asErrorCode(document.prediction_error?.code),
+          document.prediction_error?.http_status,
+        ),
+      }
+  return { loading: false, prediction, news: populated, insights: populated }
 }
 
 /**
@@ -220,6 +226,20 @@ export function useMlRecommendation(date: string, symbol = 'XLK', latest = false
   const requestKey = `${symbol}:${date}:${latest}:${refreshKey}`
   const [result, setResult] = useState<{ key: string; state: Omit<MlState, 'refresh'> } | null>(null)
 
+  // Pick up new intraday predictions without clearing the one on screen. A failed
+  // background check keeps the last good result; its timestamp shows its age.
+  useEffect(() => {
+    if (!latest) return
+    const controller = new AbortController()
+    const timer = window.setInterval(() => {
+      if (window.document.visibilityState === 'hidden') return
+      fetchDocument(date, symbol, controller.signal, latest)
+        .then(payload => { if (!controller.signal.aborted) setResult({ key: requestKey, state: toState(payload) }) })
+        .catch(() => undefined)
+    }, REFRESH_INTERVAL_MS)
+    return () => { window.clearInterval(timer); controller.abort() }
+  }, [date, latest, requestKey, symbol])
+
   useEffect(() => {
     const controller = new AbortController()
     const timeout = window.setTimeout(() => controller.abort(), 20000)
@@ -229,19 +249,7 @@ export function useMlRecommendation(date: string, symbol = 'XLK', latest = false
       try {
         const document = await fetchDocument(date, symbol, controller.signal, latest)
         if (cancelled || controller.signal.aborted) return
-        const populated: EndpointState = { data: document, error: null }
-        const prediction: EndpointState = document.prediction
-          ? populated
-          : {
-              data: document,
-              error: new MlApiError(
-                document.prediction_error?.message
-                  ?? 'No prediction is available for this date.',
-                asErrorCode(document.prediction_error?.code),
-                document.prediction_error?.http_status,
-              ),
-            }
-        setResult({ key: requestKey, state: { loading: false, prediction, news: populated, insights: populated } })
+        setResult({ key: requestKey, state: toState(document) })
       } catch (error) {
         if (cancelled) return
         const failure: EndpointState = { data: null, error: toError(error) }

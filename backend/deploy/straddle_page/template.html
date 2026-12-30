@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Straddle bots</title>
+<style>
+:root{--bg:#f7f7f5;--ink:#1c1e21;--dim:#676c73;--line:#dddfe0;--up:#16734a;--down:#b0372b}
+@media(prefers-color-scheme:dark){:root{--bg:#15171a;--ink:#e9eaec;--dim:#9aa0a8;--line:#2d3136;--up:#5cc492;--down:#ee8b7e}}
+body{margin:0 auto;max-width:1040px;padding:32px 16px;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+h1{font-size:24px;margin:0}p{margin:6px 0 24px;color:var(--dim);max-width:64ch}h2{font-size:16px;margin:32px 0 8px}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--dim);font-weight:500}th:first-child,td:first-child{text-align:left}.up{color:var(--up)}.down{color:var(--down)}
+</style></head><body>
+<h1>Straddle bots</h1><p id="intro"></p>
+<h2>Next reports</h2><div class="wrap"><table id="next"></table></div>
+<h2>Accounts</h2><div class="wrap"><table id="bots"></table></div>
+<script>
+/*__SUMMARY__*/
+/*__UPCOMING__*/
+const $=id=>document.getElementById(id),money=v=>(v<0?'-$':'$')+Math.abs(v).toLocaleString('en-US',{maximumFractionDigits:0});
+function fill(t,head,rows){const tr=(cells,tag)=>{const r=document.createElement('tr');for(const c of cells){const d=document.createElement(tag);const [v,k]=Array.isArray(c)?c:[c];d.textContent=v;if(k)d.className=k;r.append(d)}return r};
+ const h=document.createElement('thead'),b=document.createElement('tbody');h.append(tr(head,'th'));rows.forEach(r=>b.append(tr(r,'td')));$(t).append(h,b)}
+$('intro').textContent=`Prices through ${summary.as_of}. ${summary.bots.length} pretend accounts, ${summary.trades} finished trades, ${money(summary.realized_profit)} total profit. The model did not beat trading costs in past data, so this is a test, not advice.`;
+fill('next',['Stock','Report date','Time','Date confirmed'],upcoming.filter(u=>u.rep||u.finnhub_date).map(u=>[u.s,u.rep||u.finnhub_date,u.w||'Not known',u.confirmed?'Yes':(u.rep&&u.finnhub_date&&u.rep!==u.finnhub_date?`No, other source says ${u.finnhub_date}`:'No')]));
+fill('bots',['Stock','Cash','In open trades','Profit','Trades','Wins','Skipped','Status'],summary.bots.map(b=>[b.symbol,money(b.cash),money(b.open_at_cost),[money(b.realized_profit),b.realized_profit>0?'up':b.realized_profit<0?'down':''],b.trades,b.wins,b.skipped,b.open.length?(b.open.some(o=>o.overdue)?'Waiting for an exit price':'Holding'):b.pending.length?`Deciding ${b.pending[0].entry_date}`:'Waiting for a report']));
+</script></body></html>

@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -16,11 +17,38 @@ namespace arrakis::feature_engine {
 
 using Timestamp = std::chrono::sys_time<std::chrono::milliseconds>;
 
+class EventIdCacheCapacityExceeded final : public std::runtime_error {
+public:
+    EventIdCacheCapacityExceeded()
+        : std::runtime_error("event-ID cache reached its configured capacity") {}
+};
+
+class EventIdCache final {
+public:
+    EventIdCache(std::chrono::milliseconds retention, std::size_t maximum_entries);
+    void ensure_capacity(std::size_t additional_entries) const;
+    [[nodiscard]] bool insert(std::string event_id, Timestamp event_time);
+    [[nodiscard]] bool contains(std::string_view event_id) const;
+    [[nodiscard]] std::optional<Timestamp> find_event_time(std::string_view event_id) const;
+    [[nodiscard]] std::size_t prune(Timestamp now);
+    [[nodiscard]] std::size_t size() const noexcept { return event_times_.size(); }
+    [[nodiscard]] std::size_t maximum_entries() const noexcept { return maximum_entries_; }
+
+private:
+    std::chrono::milliseconds retention_;
+    std::size_t maximum_entries_;
+    std::unordered_map<std::string, std::int64_t> event_times_;
+    std::multimap<std::int64_t, std::string> time_index_;
+};
+
 struct FeatureConfig {
     std::vector<std::string> sector_symbols;
     std::vector<std::string> context_symbols;
     std::size_t maximum_history_bars{120};
     std::size_t deduplication_window_minutes{120};
+    std::size_t maximum_seen_event_ids{100000};
+    std::size_t processed_bar_retention_days{30};
+    std::size_t maximum_processed_bar_ids{200000};
     std::string feature_version{"sector-features-v1"};
     std::string feature_schema_hash;
 };
@@ -41,6 +69,8 @@ struct FeatureVector {
     std::vector<double> values;
     std::vector<std::string> source_symbols;
     bool complete_context{true};
+    std::uint64_t source_min_received_timestamp_unix_ms{};
+    std::uint64_t source_max_received_timestamp_unix_ms{};
 };
 
 class SymbolHistory {
@@ -67,6 +97,7 @@ class TimestampAlignmentBuffer {
 public:
     TimestampAlignmentBuffer(std::vector<std::string> required_symbols, std::chrono::seconds timeout);
     [[nodiscard]] bool add(const bar_aggregator::MarketBar& bar);
+    [[nodiscard]] bool contains_symbol(Timestamp event_time, std::string_view symbol) const;
     [[nodiscard]] std::vector<std::string> missing(Timestamp event_time) const;
     [[nodiscard]] bool complete(Timestamp event_time) const;
     [[nodiscard]] std::optional<AlignmentBucket> take(Timestamp event_time);
@@ -85,6 +116,10 @@ public:
     [[nodiscard]] const FeatureSchema& schema() const noexcept { return schema_; }
     [[nodiscard]] std::vector<FeatureVector> add_aligned(
         Timestamp event_time, const std::map<std::string, bar_aggregator::MarketBar>& bars);
+    void restore_history(std::string_view symbol,
+                         const std::vector<bar_aggregator::MarketBar>& bars);
+    [[nodiscard]] bool contains_bar(std::string_view symbol, Timestamp event_time,
+                                    std::string_view event_id) const;
     [[nodiscard]] std::size_t history_size(std::string_view symbol) const;
 
 private:

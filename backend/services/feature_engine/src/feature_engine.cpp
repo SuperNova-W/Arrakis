@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iomanip>
+#include <limits>
 #include <numeric>
 #include <stdexcept>
 #include <utility>
@@ -39,6 +40,61 @@ std::optional<double> rank(const std::vector<double>& values, double target) {
 }
 }
 
+EventIdCache::EventIdCache(
+    const std::chrono::milliseconds retention, const std::size_t maximum_entries)
+    : retention_(retention), maximum_entries_(maximum_entries) {
+    if (retention_.count() <= 0 || maximum_entries_ == 0U) {
+        throw std::invalid_argument("event-ID cache retention and capacity must be positive");
+    }
+}
+
+bool EventIdCache::insert(std::string event_id, const Timestamp event_time) {
+    if (event_id.empty() || event_time.time_since_epoch().count() <= 0) {
+        throw std::invalid_argument("processed-bar cache entries require an ID and positive event time");
+    }
+    const auto timestamp = event_time.time_since_epoch().count();
+    if (const auto existing = event_times_.find(event_id); existing != event_times_.end()) {
+        if (existing->second != timestamp) {
+            throw std::invalid_argument("processed-bar event ID was reused with a different event time");
+        }
+        return false;
+    }
+    ensure_capacity(1U);
+    time_index_.emplace(timestamp, event_id);
+    event_times_.emplace(std::move(event_id), timestamp);
+    return true;
+}
+
+void EventIdCache::ensure_capacity(const std::size_t additional_entries) const {
+    if (additional_entries > maximum_entries_ - event_times_.size()) {
+        throw EventIdCacheCapacityExceeded{};
+    }
+}
+
+bool EventIdCache::contains(const std::string_view event_id) const {
+    return find_event_time(event_id).has_value();
+}
+
+std::optional<Timestamp> EventIdCache::find_event_time(const std::string_view event_id) const {
+    const auto found = event_times_.find(std::string(event_id));
+    if (found == event_times_.end()) return std::nullopt;
+    return Timestamp{std::chrono::milliseconds{found->second}};
+}
+
+std::size_t EventIdCache::prune(const Timestamp now) {
+    const auto cutoff = (now - retention_).time_since_epoch().count();
+    std::size_t removed = 0;
+    while (!time_index_.empty() && time_index_.begin()->first < cutoff) {
+        const auto time = time_index_.begin()->first;
+        const auto& event_id = time_index_.begin()->second;
+        const auto stored = event_times_.find(event_id);
+        if (stored != event_times_.end() && stored->second == time) event_times_.erase(stored);
+        time_index_.erase(time_index_.begin());
+        ++removed;
+    }
+    return removed;
+}
+
 SymbolHistory::SymbolHistory(std::size_t maximum_bars) : maximum_bars_(maximum_bars) {}
 void SymbolHistory::add(const bar_aggregator::MarketBar& bar) {
     bars_[ms(bar.bar_end)] = bar;
@@ -59,13 +115,20 @@ bool TimestampAlignmentBuffer::add(const bar_aggregator::MarketBar& bar) {
     const auto key = ms(bar.bar_end); auto [it, inserted] = buckets_.try_emplace(key, AlignmentBucket{bar.bar_end, {}, std::chrono::steady_clock::now(), {}});
     it->second.bars_by_symbol[bar.symbol] = bar; return inserted;
 }
+bool TimestampAlignmentBuffer::contains_symbol(const Timestamp event_time, const std::string_view symbol) const {
+    const auto found = buckets_.find(ms(event_time));
+    return found != buckets_.end() && found->second.bars_by_symbol.contains(std::string(symbol));
+}
 bool TimestampAlignmentBuffer::complete(Timestamp event_time) const {
     const auto it = buckets_.find(ms(event_time)); if (it == buckets_.end()) return false;
     return std::all_of(required_symbols_.begin(), required_symbols_.end(), [&](const std::string& symbol) { return it->second.bars_by_symbol.contains(symbol); });
 }
 std::vector<std::string> TimestampAlignmentBuffer::missing(Timestamp event_time) const {
     std::vector<std::string> result; const auto it = buckets_.find(ms(event_time)); if (it == buckets_.end()) return result;
-    for (const auto& symbol : required_symbols_) if (!it->second.bars_by_symbol.contains(symbol)) result.push_back(symbol); return result;
+    for (const auto& symbol : required_symbols_) {
+        if (!it->second.bars_by_symbol.contains(symbol)) result.push_back(symbol);
+    }
+    return result;
 }
 std::optional<AlignmentBucket> TimestampAlignmentBuffer::take(Timestamp event_time) {
     const auto it = buckets_.find(ms(event_time)); if (it == buckets_.end()) return std::nullopt;
@@ -134,6 +197,52 @@ std::optional<FeatureVector> SectorFeatureEngine::calculate(std::string_view tar
 
 std::vector<FeatureVector> SectorFeatureEngine::add_aligned(Timestamp event_time, const std::map<std::string, bar_aggregator::MarketBar>& bars) {
     for (const auto& [symbol,bar] : bars) { const auto it=histories_.find(symbol); if(it!=histories_.end()) it->second.add(bar); }
-    std::vector<FeatureVector> result; for(const auto& target:config_.sector_symbols){const auto feature=calculate(target,event_time);if(feature)result.push_back(*feature);} return result;
+    std::uint64_t source_min_received = 0;
+    std::uint64_t source_max_received = 0;
+    for (const auto& [symbol, bar] : bars) {
+        static_cast<void>(symbol);
+        if (bar.source_min_received_timestamp_unix_ms > 0 &&
+            (source_min_received == 0 ||
+             bar.source_min_received_timestamp_unix_ms < source_min_received)) {
+            source_min_received = bar.source_min_received_timestamp_unix_ms;
+        }
+        source_max_received = std::max(source_max_received,
+                                       bar.source_max_received_timestamp_unix_ms);
+    }
+    std::vector<FeatureVector> result;
+    for (const auto& target : config_.sector_symbols) {
+        const auto feature = calculate(target, event_time);
+        if (feature) {
+            result.push_back(*feature);
+            result.back().source_min_received_timestamp_unix_ms = source_min_received;
+            result.back().source_max_received_timestamp_unix_ms = source_max_received;
+        }
+    }
+    return result;
+}
+void SectorFeatureEngine::restore_history(
+    std::string_view symbol, const std::vector<bar_aggregator::MarketBar>& bars) {
+    const auto found = histories_.find(std::string(symbol));
+    if (found == histories_.end()) throw std::invalid_argument("cannot restore an unknown feature symbol");
+    std::int64_t previous_end = std::numeric_limits<std::int64_t>::min();
+    for (const auto& bar : bars) {
+        if (bar.symbol != symbol || bar.interval != "5m" ||
+            bar.bar_end.time_since_epoch().count() <= previous_end) {
+            throw std::invalid_argument("feature history must contain ordered 5-minute bars for one symbol");
+        }
+        previous_end = bar.bar_end.time_since_epoch().count();
+        found->second.add(bar);
+    }
+}
+bool SectorFeatureEngine::contains_bar(
+    std::string_view symbol, Timestamp event_time, std::string_view event_id) const {
+    const auto* item = history(symbol);
+    if (item == nullptr) return false;
+    const auto* existing = item->get(event_time);
+    if (existing == nullptr) return false;
+    if (existing->event_id != event_id) {
+        throw std::runtime_error("conflicting market bars share the same symbol and event time");
+    }
+    return true;
 }
 }  // namespace arrakis::feature_engine

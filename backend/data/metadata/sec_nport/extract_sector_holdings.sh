@@ -1,5 +1,5 @@
-#!/bin/sh
-set -eu
+#!/usr/bin/env bash
+set -euo pipefail
 
 # Extracts point-in-time constituent snapshots for all 11 Select Sector SPDR
 # funds from SEC DERA N-PORT bulk archives. The output is intentionally a
@@ -24,8 +24,6 @@ printf 'sector,quarter,report_date,available_from,accession,issuer_rows,unresolv
 for archive in "$input_dir"/*_nport.zip; do
     quarter=$(basename "$archive" _nport.zip)
     unzip -p "$archive" FUND_REPORTED_INFO.tsv > "$work_dir/fund_info.tsv"
-    unzip -p "$archive" SUBMISSION.tsv > "$work_dir/submission.tsv"
-    unzip -p "$archive" FUND_REPORTED_HOLDING.tsv > "$work_dir/holding.tsv"
 
     awk -F '\t' '
         function sector(name, upper) {
@@ -49,23 +47,32 @@ for archive in "$input_dir"/*_nport.zip; do
         }
     ' "$work_dir/fund_info.tsv" > "$work_dir/funds.tsv"
 
+    # Keep the small submission rows for selected accessions; do not expand the
+    # full quarterly table into the temporary directory.
+    unzip -p "$archive" SUBMISSION.tsv |
+        awk -F '\t' -v OFS='\t' '
+            NR == FNR { sector[$1] = $2; next }
+            $1 in sector { print $1, sector[$1], $2, $6 }
+        ' "$work_dir/funds.tsv" - > "$work_dir/submission.tsv"
+
     # Join the large holding table to the 11 selected accessions once. The
     # previous XLK-only utility could rescan this table for every fund without
     # consequence; doing that for the full sector universe is unnecessarily
     # expensive.
-    awk -F '\t' '
-        NR == FNR { sector[$1] = $2; next }
-        $1 in sector && $13 != "" { print sector[$1] "\t" $1 "\t" $3 "\t" $13 }
-    ' "$work_dir/funds.tsv" "$work_dir/holding.tsv" > "$work_dir/current_all.tsv"
+    unzip -p "$archive" FUND_REPORTED_HOLDING.tsv |
+        awk -F '\t' -v OFS='\t' '
+            NR == FNR { sector[$1] = $2; next }
+            $1 in sector && $13 != "" { print $1, sector[$1], $3, $13 }
+        ' "$work_dir/funds.tsv" - > "$work_dir/current_all.tsv"
 
-    while IFS='	' read -r accession sector; do
-        report_date=$(awk -F '\t' -v a="$accession" '$1 == a {print $6; exit}' "$work_dir/submission.tsv")
-        filing_date=$(awk -F '\t' -v a="$accession" '$1 == a {print $2; exit}' "$work_dir/submission.tsv")
+    while IFS=$'\t' read -r accession sector; do
+        report_date=$(awk -F '\t' -v a="$accession" '$1 == a {print $4; exit}' "$work_dir/submission.tsv")
+        filing_date=$(awk -F '\t' -v a="$accession" '$1 == a {print $3; exit}' "$work_dir/submission.tsv")
         [ -n "$report_date" ] || continue
         [ -n "$filing_date" ] || continue
         date=$(printf '%s' "$report_date" | tr '[:upper:]' '[:lower:]' | awk -F '-' '{printf "%s-%02d-%02d", $3, (index("janfebmaraprmayjunjulaugsepoctnovdec", substr($2,1,3))+2)/3, $1}')
         available_date=$(printf '%s' "$filing_date" | tr '[:upper:]' '[:lower:]' | awk -F '-' '{printf "%s-%02d-%02d", $3, (index("janfebmaraprmayjunjulaugsepoctnovdec", substr($2,1,3))+2)/3, $1}')
-        awk -F '\t' -v s="$sector" -v a="$accession" '$1 == s && $2 == a {print $3 "\t" $4}' "$work_dir/current_all.tsv" > "$work_dir/current.tsv"
+        awk -F '\t' -v s="$sector" -v a="$accession" '$2 == s && $1 == a {print $3 "\t" $4}' "$work_dir/current_all.tsv" > "$work_dir/current.tsv"
         total=$(wc -l < "$work_dir/current.tsv" | tr -d ' ')
         unresolved_file="$work_dir/unresolved_${quarter}_${sector}.txt"
         awk -F '\t' -v d="$date" -v a_date="$available_date" -v q="$quarter" -v s="$sector" -v unresolved_file="$unresolved_file" '

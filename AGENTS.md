@@ -1,239 +1,129 @@
-# Real-Time Market Signal and Backtesting Platform
+# Arrakis agent guide
 
-## Authoritative Project Goal
+C++20 research platform that turns market data and news into sector-ETF research signals
+(Bullish / Neutral / Bearish). Educational and portfolio project. **It never places trades.**
 
-Build an end-to-end, production-style market-signal research and streaming platform in C++20.
-Apache Kafka must connect market-data ingestion, validation, feature engineering, model training,
-inference, backtesting, persistence, and risk-management components. The finished system must be
-reproducible, leakage-safe, fault-tolerant, observable, benchmarked, containerized, and deployable
-to AWS.
+This file is authoritative. Read it first, then open only the doc you need.
 
-This is an educational and portfolio project. It is not an automated live-trading system, and no
-claim of profitability or predictive edge may be made without reproducible out-of-sample evidence.
+| Need | Read |
+|---|---|
+| Where work stopped, open items, prediction-market findings | [docs/handoff.md](docs/handoff.md) |
+| Current direction: options on any day, rules and results | [experiments/earnings-straddle/anytime/README.md](experiments/earnings-straddle/anytime/README.md) |
+| Earnings straddle bots on 25 stocks, results and how to run | [docs/earnings-straddle-plan.md](docs/earnings-straddle-plan.md) |
+| Services, topics, delivery guarantees, configuration | [docs/architecture.md](docs/architecture.md) |
+| Deploy, daily job, recovery, backups | [docs/operations.md](docs/operations.md) |
+| Data, models, results, closed experiments | [docs/research.md](docs/research.md) |
+| Measured performance and fault evidence | [docs/benchmarks.md](docs/benchmarks.md) |
+| Why something is the way it is | [DECISIONS.md](DECISIONS.md) |
+| Holdout rules and candidate results | [experiments/HOLDOUT_LEDGER.md](experiments/HOLDOUT_LEDGER.md), [experiments/LEADERBOARD.md](experiments/LEADERBOARD.md) |
 
-## Required Technology Direction
+## Current state (2026-12-29)
 
-- C++20 for the complete application and research implementation.
-- Apache Kafka for event transport and replayable stream processing.
-- Protocol Buffers for versioned event schemas.
-- Eigen for numerical routines and the custom Logistic Regression implementation.
-- XGBoost for the nonlinear model baseline and comparison.
-- PostgreSQL for durable market, signal, experiment, and performance data.
-- Docker for local development, integration testing, and packaging.
-- AWS for the eventual deployed environment.
-- Prometheus and Grafana for metrics and operational dashboards.
-- CMake for builds and GoogleTest for automated tests.
+- **ETF work is paused.** The current direction is one pretend-money model that picks option, strike, expiry and size on any day. It is research only,
+  and nothing beat the market's own prices so far, also not on complete option prices. The 25 earnings straddle bots (`backend/services/straddle_bot`) are built, corrected
+  and rehearsed but not scheduled. No model beat trading costs.
+- A homelab cron job saves company news every night (private data) for a later sentiment test.
+- The backend runs on the homelab with Docker Compose. The public UI is on Vercel and reaches the API through
+  Tailscale Funnel, at a permanent address. GitHub Actions and Supabase are no longer used.
+- 18 ETFs get predictions: 11 sectors (FinBERT + XGBoost) and 7 context ETFs (market-only XGBoost). They
+  refresh about every 5 minutes while the market is open (`run_kind: intraday`, provisional); a weekday
+  cron job at 22:30 UTC publishes the final after-close set.
+- Every model is experimental. **No tested model has shown a reproducible edge**; AUCs are about 0.5.
+- The Finnhub live trade feed (`market-ingestion`) runs on the homelab since 2026-12-25, approved by the
+  user. Raw-frame capture to disk (`bench/capture_live.sh`) is still off and needs approval.
+- Two factor-study rounds across all 18 ETFs finished on 2026-12-27: no feature group passed. An ex-dividend correction
+  helps but is not deployed. Results are in
+  [docs/research.md](docs/research.md); rules in
+  [experiments/factor-research/PROTOCOL.md](experiments/factor-research/PROTOCOL.md). The earlier prediction-market work is in
+  [docs/handoff.md](docs/handoff.md).
 
-Do not introduce Python into the target implementation. The existing notebook is legacy research
-reference only; new ingestion, feature generation, model training, validation, backtesting,
-inference, and benchmarking work must be implemented in C++20. External infrastructure and tools
-such as Kafka, PostgreSQL, Docker, Grafana, and AWS are naturally not subject to the C++ constraint.
+## Hard rules
 
-## Target System Capabilities
+1. No brokerage execution and no real trades.
+2. C++20 for application code, including live bots. Shell and SQL for glue. Python is allowed for research in
+   `experiments/earnings-straddle/` only (user, 2026-12-27).
+   The Java Beam code in `beam_oracle/` is a test oracle only.
+3. The ETF news model is frozen FinBERT ONNX plus one XGBoost classifier per sector. The straddle study may compare
+   several sentiment and numbers models (user, 2026-12-27). Do not design, train, evaluate or keep Logistic Regression models.
+4. Never claim profitability, predictive edge, exactly-once delivery, or a performance number without
+   a stored, reproducible artifact. Report negative results.
+5. Do not open a sealed holdout without registering the candidate in `experiments/HOLDOUT_LEDGER.md`.
+   2023 is already spent for many candidates.
+6. Never commit secrets, `.env`, `homelab.env`, FinBERT weights, raw news, or provider captures.
+   Finnhub terms prohibit sharing its data or derived results without written approval. This repo is public: put news-based
+   findings, even in words, in the git-ignored `docs/handoff.private.md`.
+7. No spending on cloud resources without explicit approval.
+8. Keep model status honest in data (`model_validated: false`, `prediction_status: experimental`).
+   The user does not want warning banners in the UI; use plain language there and hide internal IDs.
 
-1. Ingest historical and streaming OHLCV market data through C++ producers.
-2. Validate, normalize, serialize, and publish versioned market events.
-3. Maintain incremental per-symbol state for momentum, volatility, volume, relative-strength, and
-   market-regime features.
-4. Generate leakage-safe targets and reproducible training datasets.
-5. Train an Eigen-based Logistic Regression model with stable optimization, regularization,
-   standardization, and class weighting.
-6. Train and benchmark XGBoost models against Logistic Regression and non-ML strategies.
-7. Perform expanding-window walk-forward evaluation over multiple market regimes.
-8. Run an event-driven backtester with transaction costs, bid-ask spread, slippage, turnover,
-   execution delay, exposure limits, and position limits.
-9. Report classification and financial metrics, including ROC AUC, balanced accuracy, Sharpe,
-   Sortino, CAGR, maximum drawdown, turnover, hit rate, and profit factor.
-10. Serve versioned model inference from C++ and publish signals through Kafka.
-11. Persist events, predictions, model metadata, experiments, and results in PostgreSQL.
-12. Provide structured logs, health checks, Prometheus metrics, Grafana dashboards, and actionable
-    failure diagnostics.
-13. Package services with Docker, test them in CI, and deploy the system to AWS.
-14. Measure throughput and latency with reproducible benchmarks and report p50, p95, and p99 rather
-    than unsubstantiated performance claims.
+## Repository map
 
-## Kafka Engineering Requirements
+| Path | Contents |
+|---|---|
+| `backend/src/` | Ingestion, news enricher, news prediction service, Kafka wrapper, loaders |
+| `backend/services/bar_aggregator/` | Event-time bars, dedup, checkpoints, outbox |
+| `backend/services/feature_engine/` | Incremental market features (not consumed by the models) |
+| `backend/services/market_api/` | REST/WebSocket API and model inference |
+| `backend/services/news_nlp/` | FinBERT, daily aggregation, holdings membership, model runtime |
+| `backend/services/straddle_bot/` | Straddle model runtime, decision rule and pretend accounts |
+| `backend/services/ml_model/` | Dataset builders, trainers, walk-forward, backtests |
+| `backend/libs/`, `backend/include/` | Shared database, serialization, market, capture and streaming code |
+| `backend/proto/`, `backend/migrations/`, `backend/config/` | Schemas, SQL migrations, runtime config |
+| `backend/deploy/{news_models,market_models,straddle_models}/` | Deployed model artifacts and manifests |
+| `backend/deploy/aws/` | Terraform for a single AWS host; validated, never provisioned |
+| `backend/scripts/` | Daily job, asset bootstrap, training runners |
+| `backend/tests/` | Unit tests, Docker integration tests, fixtures |
+| `frontend/` | React/Vite UI, served by nginx |
+| `bench/`, `experiments/`, `formal/`, `beam_oracle/` | Benchmarks, research diagnostics, TLA+ models, Beam oracle |
+| `cloud/` | Optional Pub/Sub adapter, tested on the local emulator only |
 
-Kafka must be a substantive part of the architecture rather than a decorative transport layer.
-The completed platform should demonstrate:
+`config/etf_universe.json` is the only source of the 18-symbol universe.
 
-- Partitioning by symbol or another documented ordering key.
-- Consumer groups and independently scalable services.
-- Explicit offset and acknowledgement behavior.
-- Idempotent production and duplicate-safe consumption.
-- Protocol Buffer schema evolution and compatibility tests.
-- Retry and dead-letter topics with failure metadata.
-- Historical replay and deterministic rebuilding of derived state.
-- Backpressure handling and bounded in-memory queues.
-- Consumer-lag, throughput, error-rate, and processing-latency metrics.
-- Graceful shutdown, rebalance handling, and recovery after forced restarts.
-- Integration tests that exercise duplicates, out-of-order events, malformed messages, service
-  interruption, and replay.
+## Build and test
 
-Do not describe the system as exactly-once unless Kafka transactions or an equivalent end-to-end
-design have been implemented and verified. Document actual delivery semantics precisely.
-
-## ML and Backtesting Standards
-
-- Features on each event may use only information available at that event's prediction time.
-- Preprocessing, scaling, calibration, feature selection, and threshold selection must be fit only
-  on the applicable training window.
-- Random train/test splits are not acceptable for time-series performance claims.
-- Use expanding or rolling walk-forward evaluation with documented fold boundaries.
-- Keep model-selection data separate from the final untouched evaluation period when practical.
-- Compare models with buy-and-hold, momentum, and moving-average baselines.
-- Separate predictive metrics from strategy metrics.
-- Apply costs and execution assumptions before presenting strategy performance.
-- Report negative and inconclusive experiments honestly.
-- Prefer a simple, auditable baseline before increasing model complexity.
-- Preserve determinism where possible through fixed seeds, versioned inputs, and recorded configs.
-
-The legacy IWM notebook produced 43 walk-forward folds over an out-of-sample period beginning in
-2015 and found no stable directional edge. Treat that result as a reference hypothesis to reproduce
-or challenge in C++, not as proof of model quality.
-
-## Implementation Principles
-
-- Build in small, testable vertical slices that run end to end.
-- Keep domain logic independent from Kafka, database, and networking adapters.
-- Use RAII, clear ownership, bounded resources, and explicit error handling.
-- Avoid shared mutable state where message passing or ownership transfer is clearer.
-- Add unit tests for numerical logic and integration tests for service boundaries.
-- Use compiler warnings, formatting, clang-tidy, AddressSanitizer, UndefinedBehaviorSanitizer, and
-  ThreadSanitizer where applicable.
-- Profile before optimizing, then preserve benchmark evidence for every performance claim.
-- Document architectural decisions and tradeoffs as the system evolves.
-- Do not build brokerage execution or place real trades unless the user explicitly changes scope.
-
-## Suggested Build Order
-
-1. Establish the C++20/CMake repository, dependency management, formatting, sanitizers, and tests.
-2. Define canonical Protocol Buffer market-event schemas and validation rules.
-3. Implement historical ingestion and a deterministic local event-replay path.
-4. Implement leakage-safe targets and batch feature calculations in C++ with golden-data tests.
-5. Implement Eigen-based Logistic Regression and walk-forward evaluation.
-6. Implement the cost-aware event-driven backtester and benchmark strategies.
-7. Add XGBoost training and comparison.
-8. Introduce Kafka producers and consumers without changing validated domain calculations.
-9. Convert feature generation to incremental, stateful stream processing and verify parity with
-   batch results.
-10. Add inference, risk constraints, PostgreSQL persistence, and service APIs.
-11. Add failure recovery, replay, dead-letter handling, observability, and load testing.
-12. Containerize the complete local system, add CI/CD, and deploy it to AWS.
-
-## Completion and Resume Evidence
-
-The following is the intended final resume story, not a description of the current repository.
-Each statement becomes usable only after its corresponding implementation and verification exist:
-
-- Architected an end-to-end market-signal platform in C++20, using Apache Kafka to connect
-  real-time ingestion, validation, feature engineering, model training, inference, and
-  risk-management services.
-- Developed a stateful streaming feature engine that incrementally calculated momentum,
-  volatility, volume, relative-strength, and market-regime indicators across partitioned ticker
-  streams.
-- Implemented leakage-safe walk-forward training and event-driven backtesting in C++, evaluating
-  models across 43 or more out-of-sample folds and more than 10 years of market regimes.
-- Built an Eigen-based Logistic Regression classifier with regularization, feature standardization,
-  class weighting, and numerically stable optimization; benchmarked it against XGBoost baselines.
-- Engineered fault-tolerant Kafka consumers with explicit offset management, idempotent processing,
-  schema validation, dead-letter topics, replay support, and consumer-lag monitoring.
-- Modeled transaction costs, spread, slippage, turnover, position limits, and execution delay while
-  evaluating Sharpe, CAGR, Sortino, maximum drawdown, and profit factor.
-- Optimized multithreaded feature and inference services to process a measured number of events per
-  second at a measured p95 latency, supported by profiling and reproducible benchmarks.
-- Containerized and deployed the distributed platform to AWS with automated testing, sanitizers,
-  CI/CD, structured logging, and Prometheus/Grafana monitoring.
-
-Never replace missing measurements with invented values. Record benchmark environment, dataset,
-message size, partition count, concurrency, duration, and percentile methodology alongside results.
-
-## Current Repository Status
-
-At the time this goal was adopted, the repository contained a Python notebook with an initial IWM
-research baseline and `AGENT_CONTEXT.md`. The C++ platform has not yet been implemented. Treat the
-notebook as background evidence and begin the new system from the C++ foundation described above.
-
-## Final Project Goal
-
-The final goal is to build and verify a production-oriented, research-only platform that produces
-sector-specific ETF recommendations such as Bullish, Neutral, or Bearish, together with a calibrated
-confidence level and an explicit research disclaimer. The platform must never execute trades.
-
-The intended end-to-end system is:
-
-```text
-Finnhub WebSocket
-  → C++ market ingestion
-  → Kafka raw market events
-  → C++ validation and bar aggregation
-  → PostgreSQL/Supabase
-  → leakage-safe market and news features
-  → FinBERT ONNX sentiment and embeddings
-  → one XGBoost classifier per supported sector ETF
-  → C++ inference/API service
-  → frontend insights and research recommendations
+```sh
+cd backend
+cmake --preset debug && cmake --build --preset debug
+ctest --preset debug --output-on-failure      # Docker tests skip when Docker is not running
+cd ../frontend && npm ci && npm run lint && npm run build
 ```
 
-### Final deliverables
+Use a Debug build for tests: some rely on `assert()`, which Release strips. FinBERT tests need the
+local weights; see [backend/models/finbert/README.md](backend/models/finbert/README.md).
 
-- Support the sector ETF universe defined in `config/etf_universe.json`, beginning with XLK and
-  generalizing only after the XLK path is reproducible.
-- Produce recommendation direction, probability/confidence, predicted next-close direction, signal
-  strength, supporting news themes, affected holdings, and article citations.
-- Combine price, volume, volatility, momentum, relative-strength, context-ETF, macro, FinBERT
-  sentiment, FinBERT embedding, news coverage, novelty, and freshness features.
-- Use point-in-time publication cutoffs, historical ETF constituent membership, chronological
-  validation, expanding or rolling walk-forward evaluation, and transaction-cost-aware backtesting.
-- Evaluate across 28 or more documented out-of-sample periods spanning multiple market regimes.
-- Measure classification and financial performance, including accuracy, balanced accuracy, ROC AUC,
-  log loss, calibration, Sharpe, Sortino, CAGR, maximum drawdown, turnover, hit rate, and profit factor.
-- Benchmark the complete streaming path and report measured throughput and p50/p95/p99 latency. The
-  target resume evidence is 340K+ market updates/sec and 42 ms end-to-end latency, but those numbers
-  must not be claimed until reproduced with a recorded benchmark artifact.
-- Containerize and verify the complete local system with Docker, Kafka, PostgreSQL, Prometheus,
-  Grafana, market ingestion, aggregation, API, and frontend services.
-- Add restart recovery, Kafka replay, idempotent persistence, bounded queues, structured logs,
-  metrics, health checks, integration tests, and an operational runbook.
+## Engineering standards
 
-### Final model direction
+- Small, testable slices. Domain logic stays independent of Kafka, database and network code.
+- RAII, clear ownership, bounded queues and memory, explicit errors. Fail closed rather than skip data.
+- Warnings are errors on Clang and GCC. Run ASan/UBSan and TSan for streaming changes.
+- Commit Kafka offsets only after the matching output is durable. Consumers must tolerate duplicates.
+- Protobuf changes must be additive and covered by `proto_compatibility_test.cpp`.
+- Migrations are append-only: add a new `V0NN__*.sql`; never edit an applied one.
+- Profile before optimizing and keep the benchmark artifact.
 
-The approved news-prediction architecture is:
+## Research standards
 
-```text
-historical/news articles
-  → point-in-time filtering and deduplication
-  → FinBERT ONNX article probabilities and embeddings
-  → daily ETF news aggregation
-  → market/context feature join
-  → XGBoost next-close classifier
-```
+- Features use only information available at prediction time. Respect publication cutoffs and the
+  `available_from` date of SEC holdings.
+- Fit scaling, calibration, selection and thresholds on the training window only.
+- Chronological expanding or rolling walk-forward only; never random splits. Purge label overlap.
+- Report ML metrics (AUC, balanced accuracy, log loss, calibration) separately from strategy metrics
+  (Sharpe, Sortino, CAGR, drawdown, turnover, hit rate, profit factor), after fee, spread and slippage.
+- Compare with buy-and-hold, momentum, moving average and equal weight.
+- A model artifact records dataset checksum, windows, target, threshold, feature order and hash,
+  FinBERT/tokenizer/aggregation versions, and held-out predictions.
 
-FinBERT remains frozen and versioned. XGBoost must consume a fixed, named, hashed numeric feature
-schema. Model artifacts must include the dataset checksum, training/validation/test windows, target
-definition, threshold, feature order, FinBERT version, tokenizer version, aggregation version, and
-held-out predictions.
+## Goal and targets
 
-For the XLK experiment, use FNSPID where licensed and appropriate, SEC-derived historical XLK
-holdings, and the existing historical market data. The initial verified coverage begins in 2019 due
-to the available SEC N-PORT holdings history; this limitation must be reported until earlier holdings
-history is independently sourced and validated.
+Finish a reproducible, leakage-safe, fault-tolerant, observable platform that ingests streaming data,
+builds point-in-time features, runs FinBERT + XGBoost, and serves cited sector recommendations.
 
-The final target resume statement is:
+These are **targets, not results**: 1.30 net Sharpe over 28+ out-of-sample periods, 340K+ market
+updates/s, 42 ms end-to-end latency, AWS deployment. See
+[docs/benchmarks.md](docs/benchmarks.md) and [docs/research.md](docs/research.md) for what is measured.
 
-> Built a platform that produces sector-specific ETF research recommendations with confidence levels;
-> achieved a 1.30 net Sharpe ratio across 28 out-of-sample periods after transaction costs; built a
-> C++/Apache Kafka real-time streaming system; measured 340K+ market updates/sec with 42 ms
-> end-to-end latency; containerized WebSocket ingestion using Boost.Beast; and built an XGBoost
-> pipeline combining FinBERT news features with price and volume data to predict next-day direction.
+## Keeping docs useful
 
-This statement is aspirational acceptance criteria, not a current-status claim. Each metric must be
-backed by reproducible code, configuration, raw-data manifests, benchmark methodology, held-out
-predictions, and stored evaluation artifacts before it is described as completed.
-
-### Explicit model constraint
-
-For the final FinBERT news system, do not design, train, evaluate, compare, deploy, or retain
-Logistic Regression artifacts. The production research path is FinBERT plus XGBoost only. Any older
-Logistic Regression references in historical repository guidance are legacy context and do not apply
-to the final news-enhanced model direction.
+One topic, one file. Update the existing doc instead of adding a dated copy. Dated notes belong only
+in `docs/operations/evidence/`. Everything removed in the December 2026 cleanup is at the git tag
+`pre-cleanup-2026-12-25`.

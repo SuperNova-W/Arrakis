@@ -9,4 +9,9 @@ message DeadLetterEvent {
   string error_code = 4;
   string error_description = 5;
   int64 received_timestamp_unix_ms = 6;
+  bytes original_payload_bytes = 7;
+  string source_topic = 8;
+  int32 source_partition = 9;
+  int64 source_offset = 10;
+  string source_key = 11;
 }

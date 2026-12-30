@@ -1,0 +1,10 @@
+**
+!backend/
+!backend/**
+backend/build/**
+backend/data/**
+backend/artifacts/**
+backend/models/finbert/**
+!bench/
+!bench/**
+bench/results/**

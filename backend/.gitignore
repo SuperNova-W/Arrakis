@@ -1,6 +1,16 @@
 /build/
-/artifacts/
+/var/spool/
+/artifacts/*
+!/artifacts/xlk_portfolio_backtest_parity_2021_2023.json
+!/artifacts/xlk_portfolio_backtest_parity_2021_2023.returns.csv
+!/artifacts/sector_*_open_to_close_monthly_walk_forward_2026-11-07.json
+!/artifacts/sector_*_open_to_close_monthly_walk_forward_2026-11-07.json.oos_predictions.csv
+!/artifacts/sector_*_open_to_close_strategy_backtest_36fold_2021_2023_2026-11-07.json
+!/artifacts/sector_*_open_to_close_strategy_backtest_36fold_2021_2023_2026-11-07.returns.csv
+!/artifacts/sector_portfolio_open_to_close_36fold_2021_2023_2026-11-07.json
+!/artifacts/sector_portfolio_open_to_close_36fold_2021_2023_2026-11-07.returns.csv
 /data/metadata/sec_nport/*.zip
+/data/metadata/sec_nport/*.zip.partial
 /data/fnspid/raw/
 /data/fnspid/normalized/
 /data/fnspid/manifests/

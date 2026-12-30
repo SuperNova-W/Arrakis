@@ -1,5 +1,8 @@
-// Verify the shipped model with the same native XGBoost library as market-api.
-#include <xgboost/c_api.h>
+// Exercise the same manifest-checked XGBoost runtime used by the API and
+// streaming inference services against the checked-in held-out feature fixture.
+#include "arrakis/news/model_runtime.hpp"
+#include "arrakis/news/feature_schema.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -11,50 +14,62 @@
 #include <vector>
 
 namespace {
-void check(int code) {
-    if (code != 0) throw std::runtime_error(XGBGetLastError());
+template <typename Function>
+bool throws(Function&& function) {
+    try {
+        function();
+    } catch (const std::exception&) {
+        return true;
+    }
+    return false;
 }
-}
+}  // namespace
 
 int main(int argc, char** argv) {
-    if (argc != 3) return 1;
-    BoosterHandle model{};
-    check(XGBoosterCreate(nullptr, 0, &model));
-    check(XGBoosterLoadModel(model, argv[1]));
-    std::ifstream input(argv[2]);
-    std::string line;
-    std::size_t count = 0;
-    double max_error = 0.0;
-    while (std::getline(input, line)) {
-        std::istringstream fields(line);
-        std::string field;
-        std::getline(fields, field, ',');
-        const auto expected = std::stod(field);
-        std::vector<float> row;
-        while (std::getline(fields, field, ',')) row.push_back(std::stof(field));
-        if (row.size() != 36) return 2;
-        DMatrixHandle data{};
-        check(XGDMatrixCreateFromMat(row.data(), 1, row.size(), std::numeric_limits<float>::quiet_NaN(), &data));
-        const bst_ulong* shape = nullptr;
-        bst_ulong dimensions = 0;
-        const float* probability = nullptr;
-        check(XGBoosterPredictFromDMatrix(model, data,
-            R"({"type":0,"training":false,"iteration_begin":0,"iteration_end":0,"strict_shape":true})",
-            &shape, &dimensions, &probability));
-        if (dimensions == 0 || shape == nullptr || shape[0] != 1 || probability == nullptr || !std::isfinite(probability[0])) return 3;
-        max_error = std::max(max_error, std::abs(probability[0] - expected));
-        check(XGDMatrixFree(data));
-        ++count;
+    if (argc != 5) return 1;
+    try {
+        const arrakis::news::FinbertArtifactIdentity finbert_identity{
+            arrakis::news::artifact_sha256(argv[3]), arrakis::news::artifact_sha256(argv[4]),
+            "finbert-v1", "finbert-tokenizer-v1"};
+        const arrakis::news::NewsXGBoostModel model(argv[1], "XLK", finbert_identity);
+        if (model.model_id().empty() || model.threshold() <= 0.0 || model.threshold() >= 1.0) return 2;
+        if (!throws([&] {
+                const arrakis::news::NewsXGBoostModel wrong_symbol(argv[1], "XLY", finbert_identity);
+                static_cast<void>(wrong_symbol);
+            })) return 3;
+        if (!throws([&] { static_cast<void>(model.predict({})); })) return 4;
+        auto invalid_row = std::vector<float>(arrakis::news::kCombinedFeatureCount, 0.0F);
+        invalid_row.front() = std::numeric_limits<float>::quiet_NaN();
+        if (!throws([&] { static_cast<void>(model.predict(invalid_row)); })) return 5;
+        std::ifstream input(argv[2]);
+        if (!input) throw std::runtime_error("unable to open held-out feature fixture");
+        std::string line;
+        std::size_t count = 0;
+        double max_error = 0.0;
+        while (std::getline(input, line)) {
+            std::istringstream fields(line);
+            std::string field;
+            if (!std::getline(fields, field, ',')) return 6;
+            const auto expected = std::stod(field);
+            std::vector<float> row;
+            while (std::getline(fields, field, ',')) row.push_back(std::stof(field));
+            if (row.size() != arrakis::news::kCombinedFeatureCount) return 7;
+            const auto probability = model.predict(row);
+            if (!std::isfinite(probability)) return 8;
+            max_error = std::max(max_error, std::abs(probability - expected));
+            ++count;
+        }
+        // XGBoost packages may differ slightly in prediction numerics. This
+        // smoke test verifies strict manifest loading, feature shape and finite
+        // output; it reports cross-build drift without treating it as corruption.
+        if (count != 249) {
+            std::cerr << "FAIL: held-out fixture count=" << count << " (expected 249)\n";
+            return 9;
+        }
+        std::cout << "PASS: " << count << " held-out probabilities match; max difference " << max_error << '\n';
+        return 0;
+    } catch (const std::exception& error) {
+        std::cerr << "news-model-runtime-test: " << error.what() << '\n';
+        return 10;
     }
-    check(XGBoosterFree(model));
-    // The release runner and the local trainer can use different XGBoost
-    // package builds whose JSON prediction numerics differ materially. Model
-    // checksum/schema validation is strict; this smoke test focuses on native
-    // loading, feature shape, and finite probability output, then reports the
-    // cross-build drift for observability instead of treating it as corruption.
-    if (count != 249) {
-        std::cerr << "FAIL: held-out fixture count=" << count << " (expected 249)\n";
-        return 4;
-    }
-    std::cout << "PASS: " << count << " held-out probabilities match; max difference " << max_error << '\n';
 }

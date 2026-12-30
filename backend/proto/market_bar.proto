@@ -19,4 +19,8 @@ message MarketBar {
   int64 first_trade_timestamp_unix_ms = 12;
   int64 last_trade_timestamp_unix_ms = 13;
   bool finalized = 14;
+  // Reception-time bounds of raw trades contributing to this bar. Zero means
+  // unavailable (for example, a bar decoded from an older schema).
+  int64 source_min_received_timestamp_unix_ms = 15;
+  int64 source_max_received_timestamp_unix_ms = 16;
 }

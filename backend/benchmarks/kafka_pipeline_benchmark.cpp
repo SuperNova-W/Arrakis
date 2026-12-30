@@ -110,7 +110,9 @@ int main(int argc, char** argv) {
                     if (received >= options.warmup) {
                         latency_ms.push_back(static_cast<double>(arrival_ms - trade.received_timestamp_unix_ms));
                     }
-                    if (options.commit_offsets) consumer.commit(*record);
+                    if (options.commit_offsets && !consumer.commit(*record)) {
+                        throw std::runtime_error("benchmark consumer offset commit was deferred");
+                    }
                     ++received;
                     received_count = received;
                 }

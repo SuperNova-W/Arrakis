@@ -13,6 +13,18 @@ using arrakis::database::DailyMarketBar;
 constexpr const char* kXlkRow =
     "\"XLK\",1469712600,23.155000686645508,23.209999084472656,23.049999237060547,23.139999389648438,12658600";
 
+TEST(DailyBarMerge, UsesRecentAverageVolumeForAnUnfinishedSession) {
+    std::vector<DailyMarketBar> completed;
+    for (int day = 1; day <= 6; ++day)
+        completed.push_back({"2021-06-0" + std::to_string(day), 1.0, day * 100.0});
+    const std::vector<DailyMarketBar> intraday{{"2021-06-07", 2.5, 3.0}};
+    const auto merged = arrakis::database::merge_daily_and_intraday(completed, intraday);
+    ASSERT_EQ(merged.size(), 7U);
+    EXPECT_DOUBLE_EQ(merged.back().close, 2.5);
+    EXPECT_DOUBLE_EQ(merged.back().volume, 400.0);  // mean of 200..600
+    EXPECT_DOUBLE_EQ(merged[5].volume, 600.0);
+}
+
 }  // namespace
 
 TEST(DailyBarTradingDate, MatchesTrainingDatasetDerivationInDaylightTime) {

@@ -26,7 +26,7 @@ type ModelManifest = { feature_names: string[]; symbol: string }
 type ModelMetrics = {
   train_rows: number; validation_rows: number; test_rows: number
   validation: { roc_auc: number; accuracy: number; log_loss: number }
-  test: { roc_auc: number; accuracy: number; log_loss: number }
+  test: { roc_auc: number; accuracy: number; log_loss: number; positive_rate: number }
   validation_start: string; validation_end: string; test_start: string; test_end: string
   selected_best_iteration: number; rounds_run: number
 }
@@ -36,7 +36,7 @@ export type SignalModel = {
   featureNames: string[]; marketFeatureCount: number; newsFeatureCount: number; textRepresentationCount: number
   trainingRows: number; validationRows: number; testRows: number
   validationAuc: number; validationAccuracy: number; validationLogLoss: number
-  testAuc: number; testAccuracy: number; testLogLoss: number
+  testAuc: number; testAccuracy: number; testLogLoss: number; testMajorityBaselineAccuracy: number
   validationStart: string; validationEnd: string; testStart: string; testEnd: string
   selectedIteration: number; trainingRounds: number
 }
@@ -54,6 +54,7 @@ function makeSignalModel(manifest: ModelManifest, metrics: ModelMetrics): Signal
     validationAuc: metrics.validation.roc_auc, validationAccuracy: metrics.validation.accuracy,
     validationLogLoss: metrics.validation.log_loss, testAuc: metrics.test.roc_auc,
     testAccuracy: metrics.test.accuracy, testLogLoss: metrics.test.log_loss,
+    testMajorityBaselineAccuracy: Math.max(metrics.test.positive_rate, 1 - metrics.test.positive_rate),
     validationStart: metrics.validation_start, validationEnd: metrics.validation_end,
     testStart: metrics.test_start, testEnd: metrics.test_end,
     selectedIteration: metrics.selected_best_iteration, trainingRounds: metrics.rounds_run,

@@ -1,0 +1,10 @@
+name=google-cloud-cpp
+version=3.14.2
+git_revision=39804ce158aa11f84b375f8eabd84c6e8ce791e8
+repository=https://github.com/googleapis/google-cloud-cpp
+archive_url=https://github.com/googleapis/google-cloud-cpp/archive/refs/tags/v3.14.2.tar.gz
+archive_sha256=156895c3d3c11c78eac4881454715fef01837889bb2d19226b94d66545f53519
+otel_name=opentelemetry-cpp
+otel_version=1.24.0
+otel_archive_url=https://github.com/open-telemetry/opentelemetry-cpp/archive/refs/tags/v1.24.0.tar.gz
+otel_archive_sha256=7b8e966affca1daf1906272f4d983631cad85fb6ea60fb6f55dcd1811a730604

@@ -1,0 +1,34 @@
+#!/bin/bash
+set -euo pipefail
+exec > >(tee -a /var/log/arrakis-bootstrap.log | logger -t arrakis-bootstrap -s 2>/dev/console) 2>&1
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update
+apt-get install -y --no-install-recommends docker.io docker-compose-v2 awscli git jq curl ca-certificates
+systemctl enable --now docker
+if ! systemctl list-unit-files | grep -q '^amazon-ssm-agent\.service'; then
+  apt-get install -y --no-install-recommends snapd
+  systemctl enable --now snapd.socket
+  snap install amazon-ssm-agent --classic || true
+fi
+systemctl enable --now amazon-ssm-agent.service 2>/dev/null \
+  || systemctl enable --now snap.amazon-ssm-agent.amazon-ssm-agent.service
+
+install -d -m 0755 /opt/arrakis
+printf '%s' '${deploy_script_base64}' | base64 -d > /usr/local/sbin/arrakis-deploy
+chmod 0750 /usr/local/sbin/arrakis-deploy
+
+cat > /etc/arrakis-deploy.env <<'ARRAKIS_ENV'
+ARRAKIS_AWS_REGION=${aws_region}
+ARRAKIS_AWS_ACCOUNT_ID=${account_id}
+ARRAKIS_BACKEND_REPOSITORY=${backend_repo}
+ARRAKIS_FRONTEND_REPOSITORY=${frontend_repo}
+ARRAKIS_RUNTIME_SECRET_ARN=${runtime_secret_arn}
+ARRAKIS_RUNTIME_ORIGIN=${public_origin}
+ARRAKIS_LOG_GROUP=${log_group_name}
+ARRAKIS_GIT_REMOTE=https://github.com/${github_repository}.git
+ARRAKIS_STACK_DIRECTORY=/opt/arrakis
+ARRAKIS_COMPOSE_DIRECTORY=/opt/arrakis/backend
+ARRAKIS_DEFAULT_BRANCH=${github_branch}
+ARRAKIS_ENV
+chmod 0600 /etc/arrakis-deploy.env

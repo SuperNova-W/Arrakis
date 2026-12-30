@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <chrono>
 #include <cstddef>
 #include <cstdlib>
 #include <ctime>
@@ -34,6 +35,7 @@ void check_xgboost(const int result, const std::string_view operation) {
 
 struct Dataset final {
     std::vector<std::string> dates;
+    std::vector<std::string> target_dates;
     std::vector<std::string> feature_names;
     std::vector<float> features;
     std::vector<float> targets;
@@ -61,11 +63,51 @@ struct Options final {
     std::filesystem::path output{"artifacts/xlk_volatility_regression.json"};
     std::string test_month_start;
     std::string test_month_end;
+    std::string feature_date_end;
+    std::string market_date_end;
     int purge_sessions{1};
     int rounds{400};
     int early_stopping_rounds{30};
     int seed{42};
 };
+
+[[nodiscard]] std::chrono::sys_days parse_iso_date(const std::string_view value) {
+    if (value.size() != 10 || value[4] != '-' || value[7] != '-') {
+        throw std::invalid_argument{"Date must use YYYY-MM-DD"};
+    }
+    const auto digits = [&](const std::size_t begin, const std::size_t count) {
+        int number = 0;
+        for (std::size_t index = begin; index < begin + count; ++index) {
+            const auto character = value[index];
+            if (character < '0' || character > '9') {
+                throw std::invalid_argument{"Date must use YYYY-MM-DD"};
+            }
+            number = number * 10 + (character - '0');
+        }
+        return number;
+    };
+    const std::chrono::year_month_day date{
+        std::chrono::year{digits(0, 4)},
+        std::chrono::month{static_cast<unsigned int>(digits(5, 2))},
+        std::chrono::day{static_cast<unsigned int>(digits(8, 2))}};
+    if (!date.ok()) throw std::invalid_argument{"Invalid calendar date"};
+    return std::chrono::sys_days{date};
+}
+
+void validate_date_cutoffs(const std::string_view feature_end, const std::string_view market_end) {
+    if (feature_end.empty() || market_end.empty()) {
+        throw std::invalid_argument{"--feature-date-end and --market-date-end are required"};
+    }
+    if (parse_iso_date(market_end) < parse_iso_date(feature_end)) {
+        throw std::invalid_argument{"--market-date-end must be on or after --feature-date-end"};
+    }
+    if (feature_end > "2022-11-30") {
+        throw std::invalid_argument{"--feature-date-end must be no later than 2022-11-30"};
+    }
+    if (market_end > "2022-12-31") {
+        throw std::invalid_argument{"--market-date-end must be no later than 2022-12-31"};
+    }
+}
 
 constexpr std::array<std::string_view, 12> kVolatilityFeatureNames{
     "overnight_gap_1", "intraday_range_1", "open_to_close_abs_1", "realized_vol_5",
@@ -221,7 +263,10 @@ struct Booster final {
     return buffer.data();
 }
 
-[[nodiscard]] PriceHistory load_market(const std::filesystem::path& path) {
+[[nodiscard]] PriceHistory load_market(
+    const std::filesystem::path& path,
+    const std::string_view date_end
+) {
     std::ifstream input{path};
     if (!input) throw std::runtime_error{"Could not open market history"};
     std::string line;
@@ -232,6 +277,7 @@ struct Booster final {
         const auto fields = split_csv_line(line);
         if (fields.size() < 7) throw std::runtime_error{"Market row has too few fields"};
         const auto date = date_from_epoch(std::stoll(fields[1]));
+        if (date > date_end) break;
         if (!result.dates.empty() && date <= result.dates.back()) {
             throw std::runtime_error{"Market dates are not strictly increasing"};
         }
@@ -246,7 +292,10 @@ struct Booster final {
     return result;
 }
 
-[[nodiscard]] PriceHistory load_vix(const std::filesystem::path& path) {
+[[nodiscard]] PriceHistory load_vix(
+    const std::filesystem::path& path,
+    const std::string_view date_end
+) {
     std::ifstream input{path};
     if (!input) throw std::runtime_error{"Could not open VIX history"};
     std::string line;
@@ -257,6 +306,8 @@ struct Booster final {
         const auto fields = split_csv_line(line);
         if (fields.size() < 2 || fields[1].empty()) continue;
         const auto date = fields[0];
+        (void)parse_iso_date(date);
+        if (date > date_end) break;
         const auto value = std::stod(fields[1]);
         if (!result.dates.empty() && date <= result.dates.back()) {
             throw std::runtime_error{"VIX dates are not strictly increasing"};
@@ -316,7 +367,9 @@ struct Booster final {
     const PriceHistory& market,
     const PriceHistory& spy,
     const PriceHistory& qqq,
-    const PriceHistory& vix
+    const PriceHistory& vix,
+    const std::string_view feature_date_end,
+    const std::string_view market_date_end
 ) {
     std::ifstream input{path};
     if (!input) throw std::runtime_error{"Could not open feature dataset"};
@@ -339,6 +392,8 @@ struct Booster final {
         if (line.empty()) continue;
         const auto fields = split_csv_line(line);
         if (fields.size() <= *std::ranges::max_element(feature_indices)) continue;
+        (void)parse_iso_date(fields[0]);
+        if (fields[0] > feature_date_end) continue;
         const auto market_it = market.index_by_date.find(fields[0]);
         if (market_it == market.index_by_date.end()) continue;
         const auto index = market_it->second;
@@ -353,6 +408,7 @@ struct Booster final {
             continue;
         }
         result.dates.push_back(fields[0]);
+        result.target_dates.push_back(market.dates[index + 1]);
         for (const auto feature_index : feature_indices) {
             result.features.push_back(std::stof(fields[feature_index]));
         }
@@ -376,6 +432,9 @@ struct Booster final {
         };
         result.features.insert(result.features.end(), values.begin(), values.end());
         const auto next_return = std::log(market.closes[index + 1] / market.opens[index + 1]);
+        if (result.target_dates.back() > market_date_end) {
+            throw std::logic_error{"Regression label exceeds market date cutoff"};
+        }
         result.targets.push_back(static_cast<float>(std::log(next_return * next_return + 1.0e-8)));
     }
     if (result.row_count() < 100) throw std::runtime_error{"Too few regression rows"};
@@ -387,6 +446,7 @@ struct Booster final {
     Dataset result;
     result.feature_names = source.feature_names;
     result.dates.assign(source.dates.begin() + static_cast<std::ptrdiff_t>(begin), source.dates.begin() + static_cast<std::ptrdiff_t>(end));
+    result.target_dates.assign(source.target_dates.begin() + static_cast<std::ptrdiff_t>(begin), source.target_dates.begin() + static_cast<std::ptrdiff_t>(end));
     result.targets.assign(source.targets.begin() + static_cast<std::ptrdiff_t>(begin), source.targets.begin() + static_cast<std::ptrdiff_t>(end));
     const auto feature_begin = begin * source.feature_count();
     const auto feature_end = end * source.feature_count();
@@ -561,6 +621,31 @@ struct AggregateMetrics final {
     return means[index];
 }
 
+[[nodiscard]] std::pair<double, double> paired_fold_bootstrap_ci(
+    const std::vector<double>& fold_differences,
+    const std::size_t samples,
+    const unsigned int seed
+) {
+    if (fold_differences.empty() || samples == 0) {
+        throw std::invalid_argument{"Invalid fold bootstrap input"};
+    }
+    std::mt19937 generator{seed};
+    std::uniform_int_distribution<std::size_t> index_distribution(0, fold_differences.size() - 1);
+    std::vector<double> means;
+    means.reserve(samples);
+    for (std::size_t sample = 0; sample < samples; ++sample) {
+        double total = 0.0;
+        for (std::size_t index = 0; index < fold_differences.size(); ++index) {
+            total += fold_differences[index_distribution(generator)];
+        }
+        means.push_back(total / static_cast<double>(fold_differences.size()));
+    }
+    std::ranges::sort(means);
+    const auto lower_index = static_cast<std::size_t>(std::floor(0.025 * static_cast<double>(samples - 1)));
+    const auto upper_index = static_cast<std::size_t>(std::floor(0.975 * static_cast<double>(samples - 1)));
+    return {means[lower_index], means[upper_index]};
+}
+
 [[nodiscard]] Options parse_options(const int argc, char** argv) {
     Options options;
     for (int index = 1; index < argc; ++index) {
@@ -578,6 +663,8 @@ struct AggregateMetrics final {
         else if (argument == "--output") options.output = require_value();
         else if (argument == "--test-month-start") options.test_month_start = require_value();
         else if (argument == "--test-month-end") options.test_month_end = require_value();
+        else if (argument == "--feature-date-end") options.feature_date_end = require_value();
+        else if (argument == "--market-date-end") options.market_date_end = require_value();
         else if (argument == "--purge-sessions") options.purge_sessions = std::stoi(std::string{require_value()});
         else if (argument == "--rounds") options.rounds = std::stoi(std::string{require_value()});
         else if (argument == "--early-stopping-rounds") options.early_stopping_rounds = std::stoi(std::string{require_value()});
@@ -585,7 +672,8 @@ struct AggregateMetrics final {
         else if (argument == "--help") {
             std::cout << "Usage: arrakis-train-volatility-regression --input <csv> --market-data <csv> "
                          "--benchmark-data <csv> --qqq-data <csv> --vix-data <csv> "
-                         "--output <json> [--test-month-start YYYY-MM --test-month-end YYYY-MM]\n";
+                         "--output <json> --feature-date-end YYYY-MM-DD --market-date-end YYYY-MM-DD "
+                         "[--test-month-start YYYY-MM --test-month-end YYYY-MM]\n";
             std::exit(0);
         } else throw std::invalid_argument{"Unknown argument: " + std::string{argument}};
     }
@@ -597,6 +685,10 @@ struct AggregateMetrics final {
     }
     if (options.rounds <= 0 || options.early_stopping_rounds < 0 || options.purge_sessions < 0) {
         throw std::invalid_argument{"Invalid regression training option"};
+    }
+    validate_date_cutoffs(options.feature_date_end, options.market_date_end);
+    if (!options.test_month_end.empty() && options.test_month_end > "2022-11") {
+        throw std::invalid_argument{"--test-month-end must be no later than 2022-11"};
     }
     return options;
 }
@@ -610,14 +702,18 @@ void write_metric(std::ostream& output, const AggregateMetrics& metrics) {
 
 }  // namespace
 
+#ifndef ARRAKIS_VOLATILITY_REGRESSION_NO_MAIN
 int main(const int argc, char** argv) {
     try {
         const auto options = parse_options(argc, argv);
-        const auto market = load_market(options.market_data);
-        const auto spy = load_market(options.benchmark_data);
-        const auto qqq = load_market(options.qqq_data);
-        const auto vix = load_vix(options.vix_data);
-        const auto dataset = load_dataset(options.input, market, spy, qqq, vix);
+        const auto market = load_market(options.market_data, options.market_date_end);
+        const auto spy = load_market(options.benchmark_data, options.market_date_end);
+        const auto qqq = load_market(options.qqq_data, options.market_date_end);
+        const auto vix = load_vix(options.vix_data, options.market_date_end);
+        const auto dataset = load_dataset(
+            options.input, market, spy, qqq, vix,
+            options.feature_date_end, options.market_date_end
+        );
         const auto ranges = month_ranges(dataset);
         if (ranges.size() < 12) throw std::runtime_error{"Need at least 12 months"};
 
@@ -630,6 +726,7 @@ int main(const int argc, char** argv) {
         std::vector<double> qlike_differences;
         std::vector<AggregateMetrics> model_fold_metrics;
         std::vector<AggregateMetrics> ewma_fold_metrics;
+        std::vector<double> fold_qlike_differences;
         const auto first_year = std::stoi(ranges.front().month.substr(0, 4));
 
         for (std::size_t test_index = 0; test_index < ranges.size(); ++test_index) {
@@ -725,9 +822,15 @@ int main(const int argc, char** argv) {
             }
             model_fold_metrics.push_back(evaluate(fold_actual_variances, fold_model_predictions));
             ewma_fold_metrics.push_back(evaluate(fold_actual_variances, fold_ewma_predictions));
+            fold_qlike_differences.push_back(
+                ewma_fold_metrics.back().qlike - model_fold_metrics.back().qlike
+            );
         }
 
         if (actual_variances.empty()) throw std::runtime_error{"No regression test folds"};
+        if (std::ranges::any_of(prediction_dates, [](const auto& date) { return date >= "2023-01-01"; })) {
+            throw std::logic_error{"Regression test output contains a 2023 or later row"};
+        }
         if (options.output.has_parent_path()) std::filesystem::create_directories(options.output.parent_path());
         std::ofstream predictions_file{options.output.string() + ".oos_predictions.csv"};
         if (!predictions_file) throw std::runtime_error{"Could not write regression predictions"};
@@ -743,8 +846,8 @@ int main(const int argc, char** argv) {
         const auto ewma_metrics = evaluate(actual_variances, ewma_predictions);
         const auto previous_metrics = evaluate(actual_variances, previous_predictions);
         const auto mean_qlike_improvement = ewma_metrics.qlike - model_metrics.qlike;
-        const auto bootstrap_lower = paired_block_bootstrap_lower_bound(
-            qlike_differences, 20, 1000, static_cast<unsigned int>(options.seed)
+        const auto fold_bootstrap_ci = paired_fold_bootstrap_ci(
+            fold_qlike_differences, 10000, static_cast<unsigned int>(options.seed)
         );
         const auto favorable_folds = static_cast<std::size_t>(std::ranges::count_if(
             model_fold_metrics,
@@ -767,7 +870,11 @@ int main(const int argc, char** argv) {
                << "    \"test_month_end\": \"" << options.test_month_end << "\"\n  },\n"
                << "  \"rows\": " << actual_variances.size() << ",\n"
                << "  \"qlike_improvement_over_ewma\": " << mean_qlike_improvement << ",\n"
-               << "  \"paired_block_bootstrap_lower_2_5_percentile\": " << bootstrap_lower << ",\n"
+               << "  \"paired_fold_bootstrap_95_ci_qlike_improvement_over_ewma\": ["
+               << fold_bootstrap_ci.first << ',' << fold_bootstrap_ci.second << "],\n"
+               << "  \"paired_row_block_bootstrap_lower_2_5_percentile_secondary\": "
+               << paired_block_bootstrap_lower_bound(qlike_differences, 20, 1000,
+                    static_cast<unsigned int>(options.seed)) << ",\n"
                << "  \"favorable_months\": " << favorable_folds << ",\n"
                << "  \"total_months\": " << model_fold_metrics.size() << ",\n"
                << "  \"metrics\": {\n    \"model\": ";
@@ -784,7 +891,7 @@ int main(const int argc, char** argv) {
                   << ", model QLIKE=" << model_metrics.qlike
                   << ", EWMA QLIKE=" << ewma_metrics.qlike
                   << ", improvement=" << mean_qlike_improvement
-                  << ", bootstrap lower=" << bootstrap_lower
+                  << ", fold CI=[" << fold_bootstrap_ci.first << ',' << fold_bootstrap_ci.second << ']'
                   << ", favorable folds=" << favorable_folds << "/"
                   << model_fold_metrics.size() << '\n';
         return 0;
@@ -793,3 +900,4 @@ int main(const int argc, char** argv) {
         return 1;
     }
 }
+#endif

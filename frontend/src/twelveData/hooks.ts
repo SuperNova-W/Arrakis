@@ -11,9 +11,9 @@ type ResourceState = {
   error: TwelveDataError | null
 }
 
-export function useTwelveDataCandles(symbol: string, range: ChartRange, apiKey: string) {
-  const resourceKey = `${symbol}:${range}:${apiKey ? 'key' : 'none'}`
-  const enabled = Boolean(symbol && apiKey)
+export function useTwelveDataCandles(symbol: string, range: ChartRange) {
+  const resourceKey = `${symbol}:${range}`
+  const enabled = Boolean(symbol)
   const [refreshKey, setRefreshKey] = useState(0)
   const [state, setState] = useState<ResourceState>({
     key: resourceKey,
@@ -24,7 +24,7 @@ export function useTwelveDataCandles(symbol: string, range: ChartRange, apiKey: 
     error: null,
   })
 
-  const loader = useCallback((signal: AbortSignal) => getCandles(symbol, range, apiKey, signal), [symbol, range, apiKey])
+  const loader = useCallback((signal: AbortSignal) => getCandles(symbol, range, signal), [symbol, range])
 
   useEffect(() => {
     if (!enabled) return

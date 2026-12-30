@@ -1,0 +1,11 @@
+# News attention factors
+
+The C++20 builder uses daily Wikimedia pageview counts and the Daily Economic Policy Uncertainty series. It writes one row per SPY session and symbol, with `*` rows for shared series. No returns are read or scored. `queries.tsv` is the fixed 24-query plan recorded before retrieval; GDELT was dropped after two requests returned the same rate-limit refusal, so no GDELT tone or coverage feature is claimed.
+
+Wikimedia daily counts are grouped into the following Monday's bucket for weekend dates. Buckets become available after two calendar days; therefore a Monday bucket first appears on Wednesday's session. EPU is a revised/back-filled daily series and is admitted with a conservative seven calendar day lag. All scaling is trailing over the preceding 63 calendar days, excluding unavailable inputs. Five-session changes compare as-of values exactly five calendar days apart.
+
+GDELT was tried once and refused the request with its rate-limit response; it is dropped and its exact response is recorded in `backend/data/factors/news_attention/source_status.tsv`. The Economic Policy Uncertainty source is retained. Wikimedia returned HTTP 429 during retrieval, so the downloader backs off for three minutes and stops requesting that source if the retry is refused. Failed pages and the exact curl error are recorded. The GPR XLS and SF Fed XLSX sources are dropped because this environment has no existing XLS conversion tool.
+
+Terms and methods checked: [Wikimedia API access policy](https://www.mediawiki.org/wiki/Wikimedia_APIs/Access_policy) and [Terms of Use](https://foundation.wikimedia.org/wiki/Terms_of_Use) apply; pageview counts are aggregate statistics. The [US EPU source page](https://www.policyuncertainty.com/us_monthly.html) says daily data are updated over the prior 30 days, so EPU stays `revised` despite its seven-day lag. [GDELT's about page](https://www.gdeltproject.org/about.html) describes its data as open for research with citation, but both attempts were rate-limited. No provider captures are tracked by git.
+
+Run `download.sh`, then `build.sh <repo_root> <data_dir>`. `check_family.sh news_attention` builds with ASan/UBSan and runs the CTest suite; `check_prefix.sh news_attention` cuts ISO-date-first CSV inputs at four dates and checks earlier rows.

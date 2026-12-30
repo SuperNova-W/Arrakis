@@ -1,0 +1,67 @@
+syntax = "proto3";
+
+package market.events.v1;
+
+import "event_metadata.proto";
+
+message ResearchArticleCitation {
+  string article_id = 1;
+  string headline = 2;
+  string canonical_url = 3;
+  int64 published_at_unix_ms = 4;
+  repeated string company_symbols = 5;
+  string source = 6;
+  double sentiment_score = 7;
+  double positive_probability = 8;
+  double neutral_probability = 9;
+  double negative_probability = 10;
+}
+
+message ResearchAffectedHolding {
+  string symbol = 1;
+  double weight_percent = 2;
+  repeated string article_ids = 3;
+}
+
+message ResearchSupportingTheme {
+  string theme = 1;
+  string label = 2;
+  repeated string article_ids = 3;
+  repeated string matched_terms = 4;
+  double mean_sentiment_score = 5;
+  int32 article_count = 6;
+}
+
+message ResearchSignal {
+  EventMetadata metadata = 1;
+  string symbol = 2;
+  string trading_date = 3;
+  int64 cutoff_unix_ms = 4;
+  int64 window_start_unix_ms = 5;
+  string run_kind = 6;
+  string coverage_status = 7;
+  int32 article_count = 8;
+  bool model_validated = 9;
+  string model_id = 10;
+  string direction = 11;
+  string model_direction = 12;
+  double probability_positive_return = 13;
+  double classification_threshold = 14;
+  double uncalibrated_signal_strength = 15;
+  string feature_schema_hash = 16;
+  string finbert_version = 17;
+  string tokenizer_version = 18;
+  repeated ResearchArticleCitation article_citations = 19;
+  string research_only_disclaimer = 20;
+  bool confidence_calibrated = 21;
+  string feature_names_sha256 = 22;
+  string holding_membership_status = 23;
+  string holdings_effective_from = 24;
+  string holdings_available_from = 25;
+  bool holding_symbol_mapping_complete = 26;
+  repeated string affected_companies = 27;
+  repeated ResearchAffectedHolding affected_holdings = 28;
+  repeated ResearchSupportingTheme supporting_themes = 29;
+  string theme_methodology_version = 30;
+  string theme_coverage_status = 31;
+}

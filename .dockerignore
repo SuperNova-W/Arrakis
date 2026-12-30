@@ -1,0 +1,43 @@
+**
+!frontend/
+!frontend/**
+frontend/node_modules/
+frontend/node_modules/**
+frontend/dist/
+frontend/dist/**
+!backend/
+backend/**
+!backend/deploy/
+backend/deploy/*
+!backend/deploy/news_models/
+!backend/deploy/news_models/**
+!backend/models/
+!backend/models/finbert/
+backend/models/finbert/*
+!backend/models/finbert/manifest.json
+
+!bench/
+!bench/**
+bench/results/
+bench/results/**
+
+# frontend/Dockerfile is built with the repository root as its context, so
+# frontend/.dockerignore is not consulted. Keep secrets and local artifacts out
+# of the builder context while retaining the checked-in example environment.
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+frontend/**/.env
+frontend/**/.env.*
+!frontend/**/.env.example
+frontend/.git
+frontend/node_modules/
+frontend/node_modules/**
+frontend/dist/
+frontend/dist/**
+frontend/**/*.pem
+frontend/**/*.key
+frontend/**/*.p12
+frontend/**/*.pfx
+frontend/**/*.arrcap
+frontend/**/*.partial

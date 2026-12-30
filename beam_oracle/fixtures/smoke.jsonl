@@ -1,0 +1,2 @@
+{"type":"trade","occurrence_id":"smoke:0:1","symbol":"XLK","event_id":"t1","event_time_ms":1000,"receive_monotonic_ns":1000000,"price":10.0,"volume":2.0}
+{"type":"trade","occurrence_id":"smoke:1:2","symbol":"XLK","event_id":"t2","event_time_ms":61000,"receive_monotonic_ns":2000000,"price":11.0,"volume":3.0}

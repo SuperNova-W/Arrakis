@@ -1,0 +1,1 @@
+{"bar_id":"XLK:1m:0","symbol":"XLK","interval":"1m","window_start_ms":0,"window_end_ms":60000,"open":100.0,"high":101.0,"low":100.0,"close":100.0,"volume":3.0,"trade_count":2,"first_trade_time_ms":10000,"last_trade_time_ms":10000,"source_min_received_timestamp_unix_ms":100,"source_max_received_timestamp_unix_ms":100,"trade_event_ids":["tie:0:0","tie:1:1"]}

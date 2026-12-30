@@ -1,39 +1,26 @@
-# Arrakis ETF research dashboard
+# Frontend
 
-React, TypeScript and Vite frontend for ETF prices and published research. Quotes come from
-Finnhub; historical charts come from Twelve Data. Recommendations read the latest per-fund
-research document from the public Supabase view. No always-on inference WebSocket is required.
+React, TypeScript and Vite dashboard for ETF prices and published research. It reads research and live bars from
+the C++ API. Quotes (Finnhub) and price charts (Twelve Data) come through the `edge` gateway, which holds the keys.
 
-The interface shows research dates and update times, distinguishes partial-day updates, and explains
-forecast availability in plain language. Models that have not passed validation produce no forecast.
-XLK has news coverage; other funds currently have market-only research. Article links cite sources.
+The 11 sector ETFs have news-based forecasts; the 7 context ETFs have market-only forecasts. Text is plain
+language: no internal IDs or warning banners. Each article links to its source. The app never executes trades.
 
-Keyboard users can skip navigation, inspect selected chart controls, and open a recent-prices table
-as an alternative to the chart. Prices can also be downloaded as CSV. Research never executes trades.
-
-## Local development
-
-Copy `.env.example` to `.env`, configure the providers, then run:
+## Develop
 
 ```sh
+cp .env.example .env
 npm ci
-npm run dev
+npm run dev        # proxies /api and /ws; use http://localhost:3000 (the Compose UI) to include prices
+npm run lint && npm run build
 ```
 
-- `VITE_FINNHUB_API_KEY`: quotes and fund metadata.
-- `VITE_TWELVE_DATA_API_KEY`: historical prices.
-- `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`: read-only published research.
+| Variable | Purpose |
+|---|---|
+| `VITE_MARKET_API_BASE_URL` | API root, normally `/api/v1` |
+| `VITE_MARKET_API_WS_URL` | WebSocket path, normally `/ws/v1/market` |
+| `VITE_MARKET_API_PROXY_TARGET` | Dev-server proxy target only |
 
-Vite embeds these values in browser JavaScript. The Supabase anon key is publishable; never use
-a service-role key. Provider keys embedded in the frontend are visible to visitors.
+Vite puts every `VITE_*` value in the browser bundle, so anyone who can open the site can read it. Never put a key there.
 
-## Verify and deploy
-
-```sh
-npm run lint
-npm run build
-```
-
-Vercel uses `frontend/` as its root; `vercel.json` builds the app and serves client routes.
-Configure the variables above for each deployed environment. The hourly workflow publishes research
-independently. A successful deployment of the frontend does not imply a successful research run.
+`Dockerfile` builds the app and serves it with nginx, which proxies the API and the gateway.

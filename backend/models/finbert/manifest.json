@@ -1,6 +1,6 @@
 {
   "artifact_id": "arrakis-finbert-v1",
-  "license": "Apache-2.0 (ProsusAI FinBERT derivative; verify the source license before redistribution)",
+  "license": "CC-BY-NC-SA-4.0 (upstream ProsusAI/finbert model weights; noncommercial use and share-alike conditions apply)",
   "model_filename": "model.onnx",
   "vocabulary_filename": "vocab.txt",
   "model_sha256": "4a8d58ba2f8d74c7fca30fdb49fbbe367b64760104b64e8623e896a007229a6e",
@@ -13,5 +13,7 @@
     "logits_output_order": ["positive", "negative", "neutral"],
     "pooled_embedding_output": "[batch, embedding_dimensions]"
   },
-  "distribution": "The exact Arrakis export is fetched from an operator-controlled HTTPS or S3-compatible URL; see scripts/fetch_finbert_model.sh."
+  "upstream_source": "https://huggingface.co/Xenova/finbert/tree/5459c7bf307c4948a2c697ba7a4cd94e13fa04b4",
+  "upstream_base_model": "https://huggingface.co/ProsusAI/finbert",
+  "distribution": "Fetch the pinned public base model and vocabulary, then derive the serving graph with scripts/bootstrap_finbert_assets.sh. The upstream FinBERT card declares CC-BY-NC-SA-4.0; no commercial-use permission or redistribution right is asserted here."
 }

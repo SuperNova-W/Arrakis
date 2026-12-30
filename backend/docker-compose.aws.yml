@@ -1,0 +1,45 @@
+x-awslogs: &awslogs
+  driver: awslogs
+  options:
+    awslogs-region: ${ARRAKIS_AWS_REGION:-us-east-1}
+    awslogs-group: ${ARRAKIS_LOG_GROUP:-/arrakis/research/compose}
+    awslogs-stream-prefix: compose
+    awslogs-create-group: "false"
+
+services:
+  kafka:
+    logging: *awslogs
+    restart: unless-stopped
+  kafka-init:
+    logging: *awslogs
+  postgres:
+    logging: *awslogs
+    restart: unless-stopped
+  postgres-migrations:
+    logging: *awslogs
+  market-ingestion:
+    logging: *awslogs
+  news-ingestion:
+    logging: *awslogs
+  bar-aggregator:
+    logging: *awslogs
+  feature-engine:
+    logging: *awslogs
+  market-api:
+    logging: *awslogs
+  daily-bar-loader:
+    logging: *awslogs
+  news-enricher:
+    logging: *awslogs
+  market-ui:
+    logging: *awslogs
+    restart: unless-stopped
+  kafka-ui:
+    logging: *awslogs
+    restart: unless-stopped
+  prometheus:
+    logging: *awslogs
+    restart: unless-stopped
+  grafana:
+    logging: *awslogs
+    restart: unless-stopped

@@ -18,4 +18,8 @@ message FeatureEvent {
   repeated NamedFeature features = 8;
   repeated string source_symbols = 9;
   bool complete_context = 10;
+  // Reception-time bounds propagated from the raw market trades used by the
+  // aligned feature event. Zero means unavailable.
+  int64 source_min_received_timestamp_unix_ms = 11;
+  int64 source_max_received_timestamp_unix_ms = 12;
 }

@@ -206,13 +206,8 @@ void test_sector_training_and_inference_roundtrip() {
     require(std::isfinite(prediction.predicted_return), "Prediction should be finite");
 }
 
-// Regression coverage for the FNSPID importer's point-in-time XLK membership.
-//
-// `arrakis-import-fnspid` used to build per-symbol intervals that were closed at
-// the next row for the same symbol, leaving the final row of every symbol open
-// on the file's 2099-12-31 sentinel. That kept departed constituents "held"
-// forever and bridged re-entry gaps. The importer now links the single shared
-// resolver exercised below, so these assertions cover the importer's filter.
+// Point-in-time XLK membership: departed constituents must not stay "held" and
+// re-entry gaps must not be bridged.
 void test_point_in_time_xlk_membership() {
     const auto history =
         arrakis::news::XlkMembershipResolver::from_csv(ARRAKIS_XLK_HOLDINGS_HISTORY_PATH);
