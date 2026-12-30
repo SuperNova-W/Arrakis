@@ -37,8 +37,27 @@ def boost(X,y,w,obj,rounds,mono=None,**k):
 def shaped(s_tr,z,w,e_tr,s_te,e_te):  # shape of the move, learned apart for expiries with and without a report
     Q=np.empty((len(s_te),len(TAU)),'float32')
     for e in (0,1):
-        m=e_tr==e; t=e_te==e; Q[t]=s_te[t,None]*wq(z[m]/s_tr[m],w[m],TAU)
+        t=e_te==e
+        if not t.sum(): continue
+        m=e_tr==e
+        if not m.sum(): m=np.ones(len(z),dtype=bool)
+        Q[t]=s_te[t,None]*wq(z[m]/s_tr[m],w[m],TAU)
     return Q
+def causal_oof_shrink(X_tr,y_tr,z_tr,w_tr,e_tr,d_tr,x_tr,xd_tr,fit_fn,n_blocks=4,grid=(0.,.1,.25,.5,.75,1.)):
+    """Select shrinkage weight p toward market using strictly causal past-only blocks inside tr (no overlap or m60/own leakage)."""
+    ud=np.sort(np.unique(d_tr)); blocks=np.array_split(ud,n_blocks); oof=np.full(len(y_tr),np.nan)
+    for B in blocks:
+        if not len(B): continue
+        v=(d_tr>=B[0])&(d_tr<=B[-1]); f=(x_tr<B[0])&(xd_tr<B[0])
+        if f.sum()>5000 and v.sum()>0:
+            m=fit_fn(X_tr.iloc[f],y_tr[f],w_tr[f]); oof[v]=m.predict(xgb.DMatrix(X_tr.iloc[v]),output_margin=True)
+    k=np.isfinite(oof)
+    if k.sum()==0: return 0.,oof,k
+    zc=z_tr[k].clip(-6,6); best=None
+    for p in grid:
+        l=np.average(loss(zc,shaped(np.exp(p*oof[k]),z_tr[k],w_tr[k],e_tr[k],np.exp(p*oof[k]),e_tr[k])),weights=w_tr[k])
+        if best is None or l<best[0]: best=(l,p)
+    return best[1],oof,k
 def fit_predict(name,b,X,tr,te):
     z=b.z.values[tr]; w=b.wt.values[tr]*tr.sum()/b.wt.values[tr].sum(); e=(b.nrep.values>0).astype(int); az=b.az.values[tr]+.01
     if name=='market': return shaped(np.ones(tr.sum()),z,w,e[tr],np.ones(te.sum()),e[te])
@@ -46,9 +65,16 @@ def fit_predict(name,b,X,tr,te):
         P=X[PAST].drop(columns='iv').copy(); P[['rv5','rv21','rv252','pk21','maxr','hm']]=P[['rv5','rv21','rv252','pk21','maxr','hm']].sub(P.rv63,axis=0); u=(b.rv63/b.dv).clip(.05,20).values; P=P.drop(columns='rv63'); ok=np.isfinite(u); uu=np.where(ok,u,1)
         m=boost(P[tr],(az/uu[tr]).clip(max=20),w*ok[tr],'reg:gamma',200,mcw=100); f=lambda k: np.exp(m.predict(xgb.DMatrix(P[k]),output_margin=True))*uu[k]
         return shaped(f(tr),z,w,e[tr],f(te),e[te])
-    if name=='scale':
+    if name=='scale_raw':
         m=boost(X[tr],az,w,'reg:gamma',200,mcw=100); f=lambda k: np.exp(m.predict(xgb.DMatrix(X[k]),output_margin=True))
         return shaped(f(tr),z,w,e[tr],f(te),e[te])
+    if name=='scale':
+        fit_fn=lambda Xf,yf,wf: boost(Xf,yf,wf,'reg:gamma',200,mcw=100)
+        p,oof,k=causal_oof_shrink(X[tr],az,z,w,e[tr],b.d.values[tr],b.x.values[tr],b.xd.values[tr],fit_fn)
+        print(f'  scale trust={p}',flush=True)
+        if p==0.: return shaped(np.ones(tr.sum()),z,w,e[tr],np.ones(te.sum()),e[te])
+        m=fit_fn(X[tr],az,w); s_te=np.exp(p*m.predict(xgb.DMatrix(X[te]),output_margin=True))
+        return shaped(np.exp(p*oof[k]),z[k],w[k],e[tr][k],s_te,e[te])
     if name in ('cross','shrunk'):
         c=[k for k in X if k not in ('vix','vixch','vixrel','mret','mrv','m60','dow')]; dm=(b.az*b.wt)[tr].groupby(b.d[tr]).sum()/b.wt[tr].groupby(b.d[tr]).sum(); y=az/b.d[tr].map(dm).values
         m=xgb.train(dict(objective='reg:gamma',eta=.05,max_depth=3,min_child_weight=2000,subsample=.5,colsample_bytree=.5,reg_lambda=50,max_bin=128,nthread=NT,seed=0),xgb.QuantileDMatrix(X.loc[tr,c],y.clip(max=10),weight=w,max_bin=128),200)

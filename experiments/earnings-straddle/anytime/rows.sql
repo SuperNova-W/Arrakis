@@ -1,6 +1,6 @@
 -- Inputs and outcome for every stock, day and expiry. Inputs stop at the close of day d. Run after build.sql, same database and folder.
 set memory_limit='5GB'; set threads=4; set temp_directory='anytime/tmp'; set preserve_insertion_order=false;
-create or replace table cal as select d,row_number() over(order by d) i from (select distinct date d from 'parquet/ohlcv.parquet' where act_symbol='SPY');
+create or replace table cal as select d,row_number() over(order by d) i from (select date d from 'parquet/ohlcv.parquet' where date<'2026-07-01' group by date having count(*)>=1000);
 create or replace table etf as select act_symbol s from read_csv('parquet/symbol.csv',header=true,quote='"') where is_etf=1 or is_test_issue=1;
 -- prices up to 2026-06-30 only: nothing sealed is read
 create or replace table a as select o.date d,o.act_symbol s,close c,volume::double v,high h,low l,open op,lag(close) over (partition by act_symbol order by date) pc from 'parquet/ohlcv.parquet' o semi join (select distinct s from atm) q on q.s=o.act_symbol semi join cal on cal.d=o.date where date<'2026-07-01' and close>0 and low>0;
@@ -18,9 +18,16 @@ create or replace table ft as select d,s,sk,c,cf,
   sqrt(avg(r*r) over w5) rv5,sqrt(avg(r*r) over w21) rv21,sqrt(avg(r*r) over w63) rv63,sqrt(avg(r*r) over w252) rv252,sqrt(avg(pk) over w21) pk21,abs(r) r1a,r r1,
   sum(r) over w5 ret5,sum(r) over w21 ret21,sum(r) over w63 ret63,sum(r) over w252 ret252,lp-max(lp) over w252 dhi,ln(avg(c*v) over w21+1) ldv,avg(v) over w5/nullif(avg(v) over w63,0) vsurge,max(abs(r)) over w252 maxr,count(*) over w252 nd
  from pf window w5 as (partition by sk order by d rows 4 preceding),w21 as (partition by sk order by d rows 20 preceding),w63 as (partition by sk order by d rows 62 preceding),w252 as (partition by sk order by d rows 251 preceding);
--- the session in which each report first moves the price
-create or replace table er as select distinct e.act_symbol s,(select min(d) from cal where case when e."when" like 'After%' then d>e.date else d>=e.date end) d from read_csv('parquet/earnings_calendar.csv',header=true) e semi join (select distinct s from atm) q on q.s=e.act_symbol where e.date<'2026-10-01';
-create or replace table em as select er.s,er.d,abs(px.r) mv from er join px using(s,d);
+-- the session in which each report first moves the price; missing timing falls back causally to the stock's prior known timing (within 400 days)
+create or replace table eraw as select e.act_symbol s,e.date ed,e."when" w,
+  case when e.date-last_value(case when e."when" is not null then e.date end ignore nulls) over(partition by e.act_symbol order by e.date rows between unbounded preceding and 1 preceding)<=400
+       then last_value(e."when" ignore nulls) over(partition by e.act_symbol order by e.date rows between unbounded preceding and 1 preceding) end prev_w
+ from read_csv('parquet/earnings_calendar.csv',header=true) e semi join (select distinct s from atm) q on q.s=e.act_symbol where e.date<'2026-10-01';
+create or replace table er as select s,d,bool_or(w is not null) w_known from (
+  select e.s,e.w,(select min(d) from cal where case when coalesce(e.w,e.prev_w) like 'After%' then d>e.ed else d>=e.ed end) d from eraw e
+ ) where d is not null group by 1,2;
+-- historical earnings moves use reports with known timing only, so unknown-timing reports do not mix ordinary days into hm
+create or replace table em as select er.s,er.d,abs(px.r) mv from er join px using(s,d) where er.w_known;
 -- market's expected move at the forward price; f = forward, sd = expected standard deviation of the log move to expiry
 create or replace table m as
  with q as (select d,s,x,k+cp f,pr,gap/pr gap,k,cp,n from atm anti join etf using(s) where pr>0 and gap/pr<=.25 and d>='2020-02-18'),
@@ -40,7 +47,7 @@ create or replace table rows as select r0.* exclude(c,nx,sk),r0.c px,least(nx-r0
  from r0 asof join (select d,s,sk,c,cf from ft) o on o.sk=r0.sk and o.d<=r0.x
  left join lateral (select avg(mv) hm,count(*) hn from em where em.s=r0.s and em.d<=r0.d and em.d>r0.d-800) h on true
  asof left join dv b1 on b1.s=r0.s and b1.d<=r0.d-6 asof left join dv b2 on b2.s=r0.s and b2.d<=r0.d-27
- left join vix on vix.d=r0.d left join spy on spy.d=r0.d left join skew on skew.d=r0.d and skew.s=r0.s and skew.x=r0.x
+ left join vix on vix.d=r0.d asof left join spy on spy.d<=r0.d left join skew on skew.d=r0.d and skew.s=r0.s and skew.x=r0.x
  -- a merged or delisted stock keeps its last price
  where o.d>r0.d and (o.d>=r0.x-4 or not exists(select 1 from ft z where z.sk=r0.sk and z.d>o.d)) and not exists(select 1 from odd where odd.s=r0.s and odd.d>r0.d and odd.d<=r0.x) and abs(ln(r0.f/r0.c))<=.03 and r0.sd>.003;
 copy rows to 'anytime/rows.parquet';
