@@ -226,6 +226,19 @@ std::vector<std::byte> serialize_late_trade(
     return encode(message);
 }
 
+bool same_late_trade(std::span<const std::byte> left, std::span<const std::byte> right) {
+    const auto stable_content = [](std::span<const std::byte> bytes, std::string& content) {
+        ::market::events::v1::LateTradeEvent message;
+        if (!message.ParseFromArray(bytes.data(), static_cast<int>(bytes.size()))) return false;
+        message.mutable_metadata()->clear_produced_time_unix_ms();
+        message.clear_watermark_unix_ms();
+        return message.SerializeToString(&content);
+    };
+    std::string left_content;
+    std::string right_content;
+    return stable_content(left, left_content) && stable_content(right, right_content) && left_content == right_content;
+}
+
 std::vector<std::byte> serialize_dead_letter(std::string_view service, std::span<const std::byte> original,
                                              std::string_view code, std::string_view description,
                                              std::int64_t received_time_ms, std::string_view source_topic,

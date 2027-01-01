@@ -542,11 +542,14 @@ bool PostgresPool::persist_late_trade_intent(
             "INSERT INTO market_bar_outbox AS stored(event_id,topic,message_key,payload) "
             "VALUES($1,$2,$3,decode($4,'hex')) "
             "ON CONFLICT(event_id) DO UPDATE SET event_id=stored.event_id "
-            "WHERE stored.topic=EXCLUDED.topic AND stored.message_key=EXCLUDED.message_key AND stored.payload=EXCLUDED.payload "
-            "RETURNING published_at IS NULL",
+            "WHERE stored.topic=EXCLUDED.topic AND stored.message_key=EXCLUDED.message_key "
+            "RETURNING published_at IS NULL,encode(payload,'hex')",
             4, nullptr, output_values, nullptr, nullptr, 0));
         require_result(saved.get(), PGRES_TUPLES_OK);
-        if (PQntuples(saved.get()) != 1) {
+        // A replayed record gets a new production time and watermark, so its bytes
+        // differ from the stored intent. Only a different source record is a conflict.
+        if (PQntuples(saved.get()) != 1 ||
+            !streaming::same_late_trade(hex_decode(PQgetvalue(saved.get(), 0, 1)), output.payload)) {
             throw std::runtime_error("late output identity conflicts with a different durable payload");
         }
         const bool is_pending = std::string_view(PQgetvalue(saved.get(), 0, 0)) == "t";
