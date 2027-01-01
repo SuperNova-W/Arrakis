@@ -20,6 +20,10 @@ namespace arrakis::streaming {
     std::span<const std::byte> original_payload,
     std::int64_t finalized_window_start_ms, std::int64_t finalized_window_end_ms,
     std::int64_t watermark_ms);
+// True when two serialized LateTradeEvents describe the same late source record.
+// The production time and watermark are ignored because a replay changes them;
+// any other difference, or an unreadable payload, is a mismatch.
+[[nodiscard]] bool same_late_trade(std::span<const std::byte> left, std::span<const std::byte> right);
 [[nodiscard]] std::vector<std::byte> serialize_dead_letter(std::string_view service, std::span<const std::byte> original,
                                                             std::string_view code, std::string_view description,
                                                             std::int64_t received_time_ms,

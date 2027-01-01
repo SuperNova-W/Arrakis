@@ -764,6 +764,33 @@ TEST(ProtobufSerializationTest, LateTradeCarriesRawRecordAndDeterministicSourceI
     EXPECT_EQ(event.watermark_unix_ms(), 1'800'000'065'000LL);
 }
 
+TEST(ProtobufSerializationTest, SameLateTradeIgnoresOnlyReplayFields) {
+    const arrakis::market::NormalizedTrade trade{
+        "legacy-content-hash", "finnhub", "XLK", 100.25, 3.0, 1'800'000'000'010ULL,
+        {}, "correlation", 1'800'000'000'020ULL
+    };
+    const std::vector<std::byte> raw{std::byte{0x00}, std::byte{0xff}, std::byte{0x41}};
+    const std::vector<std::byte> other_raw{std::byte{0x00}, std::byte{0xff}, std::byte{0x42}};
+    const auto serialize = [&](std::int64_t offset, const std::vector<std::byte>& payload, std::int64_t watermark) {
+        return arrakis::streaming::serialize_late_trade(
+            trade, "finalized", "market.raw.trades", 4, offset, "XLK", payload,
+            1'800'000'000'000LL, 1'800'000'060'000LL, watermark);
+    };
+    const auto stored = serialize(88, raw, 1'800'000'065'000LL);
+    market::events::v1::LateTradeEvent replay;
+    const auto later_watermark = serialize(88, raw, 1'800'000'099'000LL);
+    ASSERT_TRUE(replay.ParseFromArray(later_watermark.data(), static_cast<int>(later_watermark.size())));
+    replay.mutable_metadata()->set_produced_time_unix_ms(1);
+    const auto text = replay.SerializeAsString();
+    const auto replayed = std::as_bytes(std::span(text.data(), text.size()));
+
+    EXPECT_TRUE(arrakis::streaming::same_late_trade(stored, replayed));
+    EXPECT_FALSE(arrakis::streaming::same_late_trade(stored, serialize(89, raw, 1'800'000'065'000LL)));
+    EXPECT_FALSE(arrakis::streaming::same_late_trade(stored, serialize(88, other_raw, 1'800'000'065'000LL)));
+    const std::vector<std::byte> unreadable{std::byte{0xff}};
+    EXPECT_FALSE(arrakis::streaming::same_late_trade(unreadable, unreadable));
+}
+
 TEST(OffsetCommitFrontierTest, HoldsPartitionUntilBarIsDurable) {
     arrakis::streaming::OffsetCommitFrontier frontier;
     const arrakis::streaming::KafkaRecord first{"market.raw.trades", "XLK", {}, 2, 100};

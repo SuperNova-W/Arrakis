@@ -287,4 +287,42 @@ TEST(AggregationCheckpointApi, BatchCasAndUncommittedTailReplay) {
                   .processed_next_offset,
               3);
 }
+
+TEST(LateTradeIntentApi, AcceptsReplayAndRejectsDifferentSourceRecord) {
+    auto database = arrakis::database::PostgresPool(arrakis::database::database_config_from_environment());
+    const auto unique = std::to_string(::getpid()) + "-" + std::to_string(
+        std::chrono::steady_clock::now().time_since_epoch().count());
+    const auto now = static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count());
+    arrakis::market::NormalizedTrade trade;
+    trade.event_id = "late-replay:" + unique;
+    trade.source = "finnhub";
+    trade.symbol = "XLK";
+    trade.price = 101.5;
+    trade.volume = 1.0;
+    trade.source_timestamp_unix_ms = now;
+    trade.received_timestamp_unix_ms = now + 1U;
+    const auto id = "bar-aggregator:late:" + unique;
+    const auto intent = [&](const arrakis::market::NormalizedTrade& source, std::int64_t watermark) {
+        return arrakis::database::BarOutput{id, "market.late.trades", id,
+            arrakis::streaming::serialize_late_trade(source, "finalized", "market.raw.trades", 0, 7, "XLK",
+                arrakis::streaming::serialize_trade(source), 0, 60'000, watermark)};
+    };
+    const auto occurrence = [](const arrakis::market::NormalizedTrade& source) {
+        return arrakis::bar_aggregator::DeduplicationEntry{source.symbol, source.event_id,
+            source.source_timestamp_unix_ms, arrakis::market::semantic_trade_sha256(source)};
+    };
+    EXPECT_TRUE(database.persist_late_trade_intent(occurrence(trade), intent(trade, 65'000)));
+    // Crash before publication: the replay has a new watermark and is still pending.
+    EXPECT_TRUE(database.persist_late_trade_intent(occurrence(trade), intent(trade, 99'000)));
+    database.mark_bar_outputs_published({id});
+    // Crash before the offset commit: the replay is accepted and not published again.
+    EXPECT_FALSE(database.persist_late_trade_intent(occurrence(trade), intent(trade, 120'000)));
+
+    auto other = trade;
+    other.event_id += ":other";
+    other.price = 102.5;
+    EXPECT_THROW(static_cast<void>(
+        database.persist_late_trade_intent(occurrence(other), intent(other, 65'000))), std::runtime_error);
+}
 } // namespace
